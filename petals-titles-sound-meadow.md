@@ -1,7 +1,7 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T20:38:33.383Z
-Next ids: c5 D6 R3 S4
+Updated: 2026-12-04T20:39:15.669Z
+Next ids: c5 D6 R3 S5
 
 ## Goal
 
@@ -16,13 +16,11 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-Petals (D1), sound (D2), naming concept D (D4) and meadow v2 generation (D5) are approved. Final mock-up published on the same artifact, version 1796416680-be86, with the waterfall restored to reach the lake, animated, with foam, mist and rising spray. Round two's page held: meadow v2 generator (one climate per meadow, snow depth from height with rock spurs and gully tongues, no fringe, one continuous fall fed by a widening stream, four compositions that rescale front and back range heights) and two new naming concepts, D Kept as (the status line becomes a fill-in line; recommended) and E Its own card (the real Today card rises with its name line open). Suggested name recommended as weekday and part of day, for example Friday evening. Balancing changes existing meadows' range heights once. Open on the final page: waterfall (as shown, mist only, or more changes), suggested name, existing meadows (rebalance all recommended). No code changed.
+The final mock-up is published and awaits the owner's choices. Its waterfall runs from a snow tongue or spring down a widening stream, curves over the lip, drops through a dark wet-rock cleft in the forest to the lake surface, and keeps the app's flowing streaks, foam pool and 18-second drifting mist, adding rising droplets, puffs and rings. Wet meadows (moisture above 0.55) get a second, thinner fall where another gully reaches the lake. New fall randomness uses its own seeded generators, so the approved generation is unchanged. Open choices: waterfall as shown or mist only, suggested name (weekday and part of day recommended, for example Friday evening), existing meadows (rebalance all once recommended). No app code changed.
 
 ## Next step
 
 Wait for the owner's pasted choices from the final mock-up (waterfall as shown or mist only, suggested name, existing meadows) and the four Freesound originals in a folder they name. Then run the pencil boost test, copy the scratchpad prototypes into the run, and start the full-lane pipeline with all four fixes.
-
-Needs: D1, D2, D4, D5, R2.
 
 ## Decisions in force
 
@@ -41,8 +39,9 @@ Needs: D1, D2, D4, D5, R2.
 - S1 Round one's naming concepts A, B and C are rejected: A and C were bland; B's stock props (instant photo, tape label, tilted keepsake) and the app offering a name as its own made it feel generated.
 - S2 A rounded name field with a send button reads as a chat box.
 - S3 Two-step waterfalls read as a sword guard at meadow scale with a ledge, a splash or a foam pool between steps; falls are one drop.
+- S4 A fall that ends in the forest above the lake, or is drawn still, reads as the waterfall removed; every fall reaches the lake surface with its flow, foam and mist.
 
 ## Where the details live
 
-- Proposal page: claude-artifacts slug 8dcaa84f-8c87-450a-b1ee-c028f5796ab9 (round-two choices, naming mock-ups, meadow comparison).
-- Session scratchpad: proposal2/ holds the round-two page, meadow.js (v2 generator), meadow-r1.js (round one) and seeds/ (exported meadow geometry); mtest/ holds the v2 sources head.js, before.js, body.js; petal/ holds the Impeller probe tests and render strips.
+- Proposal page: claude-artifacts slug 8dcaa84f-8c87-450a-b1ee-c028f5796ab9 (final mock-up: animated meadow and waterfall comparisons, naming D mock-ups, remaining choices).
+- Session scratchpad: proposal2/ holds the published page, meadow.js (final generator), meadow-r1.js (round one) and seeds/ (exported meadow geometry); mtest/ holds the generator sources head.js, before.js, body.js and the fall.html close-up harness; petal/ holds the Impeller probe tests and render strips.
