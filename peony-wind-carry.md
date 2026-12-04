@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
-Status: parked
-Updated: 2026-12-04T20:48:18.284Z
+Status: done
+Updated: 2026-12-04T20:48:19.223Z
 Next ids: c6 D2 R2 S1
 
 ## Goal
