@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T20:38:27.975Z
+Updated: 2026-12-04T20:38:33.383Z
 Next ids: c5 D6 R3 S4
 
 ## Goal
@@ -16,7 +16,7 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-Superseded below by the final mock-up. Round-two proposal page published on the same artifact, version 1796415351-393b: meadow v2 generator (one climate per meadow, snow depth from height with rock spurs and gully tongues, no fringe, one continuous fall fed by a widening stream, four compositions that rescale front and back range heights) and two new naming concepts, D Kept as (the status line becomes a fill-in line; recommended) and E Its own card (the real Today card rises with its name line open). Suggested name recommended as weekday and part of day, for example Friday evening. Balancing changes existing meadows' range heights once; the page offers rebalance-all (recommended) or a stored generator version. No code changed.
+Petals (D1), sound (D2), naming concept D (D4) and meadow v2 generation (D5) are approved. Final mock-up published on the same artifact, version 1796416680-be86, with the waterfall restored to reach the lake, animated, with foam, mist and rising spray. Round two's page held: meadow v2 generator (one climate per meadow, snow depth from height with rock spurs and gully tongues, no fringe, one continuous fall fed by a widening stream, four compositions that rescale front and back range heights) and two new naming concepts, D Kept as (the status line becomes a fill-in line; recommended) and E Its own card (the real Today card rises with its name line open). Suggested name recommended as weekday and part of day, for example Friday evening. Balancing changes existing meadows' range heights once. Open on the final page: waterfall (as shown, mist only, or more changes), suggested name, existing meadows (rebalance all recommended). No code changed.
 
 ## Next step
 
