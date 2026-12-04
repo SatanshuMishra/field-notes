@@ -1,7 +1,7 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T18:58:27.526Z
-Next ids: c5 D1 R1 S1
+Updated: 2026-12-04T19:30:05.050Z
+Next ids: c5 D1 R3 S1
 
 ## Goal
 
@@ -16,15 +16,18 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-Not started.
+All four diagnosed and a proposal page published for the owner's approval (artifact 8dcaa84f-8c87-450a-b1ee-c028f5796ab9). Petals: Impeller 4-sample edges plus per-frame redraw of sub-pixel veins; fix is a cached 4x-density picture per petal shape. Titles: concept B (recording becomes a tilted card you name), suggested title is the reflection question else day and time of day. Sound: assets/sounds files are 0.1 s of silence; recommend keeping with CC0 pencil and chime. Meadow: JS prototype of ridge-reading snow, saddle fingers, ledges, gully fans and a sourced waterfall, on its own random stream. No code changed.
 
 ## Next step
 
-Finish diagnosing all four issues and show the owner mock-ups and options for approval before any code changes.
+Wait for the owner's choices from the proposal page, then run the full-lane pipeline (interphase spec from the approved choices, one MSP per fix); prototype sources are in the session scratchpad proposal folder and must be copied into the run before the scratchpad is cleared.
 
 ## Decisions in force
 
 ## Open risks
+
+- R1 Owner's display density is unknown; if the pixelation was seen on a Retina screen or on Windows (Skia), the cached-picture fix may not be the whole cause. Bears on c1.
+- R2 Freesound downloads need the owner's sign-in; sound files cannot land until the owner downloads them or approves each download. Bears on c3.
 
 ## Settled, do not reopen
 
