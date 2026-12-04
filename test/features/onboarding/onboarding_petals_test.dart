@@ -1,7 +1,10 @@
+import 'dart:ui' as ui;
+
 import 'package:field_notes/app/app.dart';
 import 'package:field_notes/app/shell/app_shell.dart';
 import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/design/flowers/petal_art.dart';
+import 'package:field_notes/design/flowers/petal_sprite.dart';
 import 'package:field_notes/design/motion/motion.dart';
 import 'package:field_notes/domain/mood/mood.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
@@ -121,31 +124,46 @@ FlowerKind? _shedding(WidgetTester tester) => _framePetals.evaluate().isEmpty
     ? null
     : tester.widget<PetalDrift>(_framePetals).flower;
 
-Set<int> _coloursOf(FlowerKind kind) => <int>{
-  for (final PetalPiece piece in petalArtFor(kind)!.pieces) ...<int>[
-    if (piece.fill case final Color fill) fill.toARGB32() & 0xFFFFFF,
-    if (piece.outline case final Color outline) outline.toARGB32() & 0xFFFFFF,
-  ],
-};
+FlowerKind? _flowerOf(ui.Image drawn) {
+  for (final FlowerKind kind in FlowerKind.values) {
+    final PetalArt? art = petalArtFor(kind);
+    if (art == null) {
+      continue;
+    }
+    for (final PetalScreen screen in PetalScreen.values) {
+      for (final bool alternate in <bool>[false, true]) {
+        final ui.Image sprite = petalSprite(
+          art,
+          size: art.sizeOn(screen),
+          pixelRatio: 1,
+          alternate: alternate,
+        );
+        if (identical(drawn, sprite)) {
+          return kind;
+        }
+      }
+    }
+  }
+  return null;
+}
 
-Set<int> _paintedColours(WidgetTester tester) {
+Set<FlowerKind?> _paintedFlowers(WidgetTester tester) {
   final Finder layer = find.descendant(
     of: _framePetals,
     matching: find.byType(CustomPaint),
   );
   if (layer.evaluate().isEmpty) {
-    return const <int>{};
+    return const <FlowerKind?>{};
   }
   final RenderCustomPaint render = tester.renderObject<RenderCustomPaint>(
     layer,
   );
   final TestRecordingCanvas canvas = TestRecordingCanvas();
   render.painter!.paint(canvas, render.size);
-  return <int>{
+  return <FlowerKind?>{
     for (final RecordedInvocation call in canvas.invocations)
-      if (call.invocation.memberName == #drawPath)
-        (call.invocation.positionalArguments[1] as Paint).color.toARGB32() &
-            0xFFFFFF,
+      if (call.invocation.memberName == #drawImageRect)
+        _flowerOf(call.invocation.positionalArguments[0] as ui.Image),
   };
 }
 
@@ -154,11 +172,11 @@ void _expectShedding(
   FlowerKind kind, {
   required String reason,
 }) {
-  final Set<int> painted = _paintedColours(tester);
+  final Set<FlowerKind?> painted = _paintedFlowers(tester);
   expect(painted, isNotEmpty, reason: '$reason paints no petals');
   expect(
-    _coloursOf(kind).containsAll(painted),
-    isTrue,
+    painted,
+    everyElement(kind),
     reason: '$reason paints petals that are not ${kind.name}',
   );
 }
@@ -198,7 +216,7 @@ Future<Duration> _growPeony(
     step++
   ) {
     expect(
-      _paintedColours(tester),
+      _paintedFlowers(tester),
       isEmpty,
       reason: '$reason paints petals ${elapsed.inMilliseconds} ms into growth',
     );
@@ -215,7 +233,7 @@ Future<void> _expectPetalsAfterThePeonyHasGrown(
 ) async {
   final String name = layout.name;
   final ProviderContainer container = await _pumpApp(tester, layout);
-  expect(_paintedColours(tester), isEmpty, reason: '$name before planting');
+  expect(_paintedFlowers(tester), isEmpty, reason: '$name before planting');
 
   final Duration grew = await _growPeony(tester, container, reason: name);
   expect(
@@ -240,7 +258,7 @@ Future<void> _expectNoPetalsWithReduceMotion(
   await _settle(tester);
   expect(_running(container).draft.grown, isTrue, reason: name);
   await tester.pump(_shown);
-  expect(_paintedColours(tester), isEmpty, reason: name);
+  expect(_paintedFlowers(tester), isEmpty, reason: name);
   await _unmount(tester);
 }
 
@@ -392,7 +410,7 @@ Future<void> _expectSkipKeepsWhatGrew(
   expect(find.byType(ThemeChapter), findsOneWidget, reason: name);
   expect(_framePetals, findsNothing, reason: '$name skip before planting');
   await tester.pump(_shown);
-  expect(_paintedColours(tester), isEmpty, reason: '$name skip unplanted');
+  expect(_paintedFlowers(tester), isEmpty, reason: '$name skip unplanted');
   await _unmount(tester);
 }
 
