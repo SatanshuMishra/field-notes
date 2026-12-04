@@ -1,7 +1,7 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T22:08:37.314Z
-Next ids: c5 D10 R3 S5
+Updated: 2026-12-04T22:08:38.402Z
+Next ids: c5 D11 R3 S5
 
 ## Goal
 
@@ -30,6 +30,7 @@ The drive entered amend-spec and runs it next.
 - D7 Naming: concept D with weekday and part of day as the suggested name: Concept D, Kept as: Keep saves at once, the status line becomes Kept as over a hand-inked rule, the grey default is weekday and part of day, typing replaces it, Save stands where Keep was, Esc or back keeps the grey name, and the saved toast has no Add a title action.
 - D8 Existing meadows: rebalance every meadow once: Every meadow is regenerated with the new generator; the far range, forest, lake, sky and flowers stay as they are, and the same seed always gives the same meadow.
 - D9 hand-off: build the petals-naming-sound-meadow spec through the pipeline drive: Hand the spec to pipeline setup and the drive: 6 Steps in four MSPs (petals, naming, sound, meadow), 15 criteria with 44 named tests, criterion 5.10 (the recordings) unproven until the owner downloads them; the drive carries the run to pull requests and never merges.
+- D10 repair: plan fail: amend-spec: Plan refused to start because the spec's kept-as Step lists six files under test/accessibility/baselines/ (capture android-light, macos-dark, macos-light, windows-dark, windows-light and immersive android-dark) in its write set, these match the referee marker *baseline*, and no Step may write the referee; only a spec amendment can change a Step's files (no build has started yet), so a rerun or a run-home correction would hit the same validation.
 
 ## Open risks
 
