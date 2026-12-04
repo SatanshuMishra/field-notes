@@ -4,6 +4,8 @@ import 'dart:ui';
 import 'package:field_notes/design/flowers/bloom_part.dart';
 
 import 'opening_art.dart';
+import 'opening_easing.dart';
+import 'opening_pose.dart';
 
 enum OpeningInk {
   disc0,
@@ -45,15 +47,29 @@ class OpeningSpan {
   final double end;
 }
 
+class OpeningGust {
+  const OpeningGust({
+    required this.start,
+    required this.speed,
+    required this.comet,
+  });
+
+  final double start;
+  final double speed;
+  final double comet;
+}
+
 class OpeningPlan {
   const OpeningPlan({
     required this.still,
     required this.strokes,
     required this.washes,
     required this.windStart,
-    required this.gustStarts,
+    required this.gusts,
     required this.windArrival,
+    required this.lift,
     required this.bend,
+    required this.spin,
     required this.bendRelease,
     required this.sheds,
     required this.reveal,
@@ -64,9 +80,11 @@ class OpeningPlan {
   final List<OpeningStroke> strokes;
   final Map<OpeningInk, OpeningSpan> washes;
   final double windStart;
-  final List<double> gustStarts;
+  final List<OpeningGust> gusts;
   final double windArrival;
+  final double lift;
   final OpeningSpan bend;
+  final OpeningSpan spin;
   final double bendRelease;
   final Map<OpeningInk, double> sheds;
   final OpeningSpan reveal;
@@ -84,26 +102,37 @@ const double _liftAfterTuft = 0.012;
 const double _washDelay = 0.04;
 const double _washLength = 0.36;
 const double _windBeforeLastWashEnd = 0.3;
-const List<double> _gustOffsets = <double>[0, 0.09, 0.18];
-const double _windTravel = 0.33;
+const List<double> _gustSpeeds = <double>[660, 560, 520];
+const List<double> _gustComets = <double>[210, 180, 160];
+const double _thirdGustAfterLift = 0.05;
+const double _arrivalX = 16;
 const double _bendLead = 0.08;
-const double _bendPeak = 0.25;
-const double _shedAfterArrival = 0.1;
+const double _bendRise = 0.33;
+const double _releaseDamping = 3.2;
+const double _releaseRate = 8;
+const double _spinAtLift = 80;
+const double _spinSettle = 0.25;
+const int _wrapSolveSteps = 5;
+const double _wrapShedAfterLoop = 0.03;
+const double _wrapShedAfterSettle = 0.04;
 const double _releaseAfterLastShed = 0.06;
-const double _revealStartAfterLastShed = 0.08;
-const double _revealEndAfterLastShed = 0.62;
-const double _piecesAfterReveal = 0.55;
+const double _revealStartAfterLastShed = 0.06;
+const double _revealEndAfterLastShed = 0.6;
+const double _piecesAfterReveal = 0.6;
 const OpeningSpan _stillReveal = OpeningSpan(0.4, 0.7);
 
-const Map<OpeningInk, double> _shedOffsets = <OpeningInk, double>{
+const List<OpeningInk> _wrapSheds = <OpeningInk>[
+  OpeningInk.disc0,
+  OpeningInk.disc2,
+  OpeningInk.disc3,
+];
+
+const Map<OpeningInk, double> _afterLiftSheds = <OpeningInk, double>{
   OpeningInk.disc1: 0,
-  OpeningInk.disc0: 0.06,
-  OpeningInk.disc3: 0.12,
-  OpeningInk.disc2: 0.18,
-  OpeningInk.disc4: 0.24,
-  OpeningInk.disc5: 0.3,
-  OpeningInk.leftLeaf: 0.22,
-  OpeningInk.rightLeaf: 0.33,
+  OpeningInk.disc4: 0.06,
+  OpeningInk.leftLeaf: 0.1,
+  OpeningInk.disc5: 0.14,
+  OpeningInk.rightLeaf: 0.2,
 };
 
 const List<OpeningInk> _washedInks = <OpeningInk>[
@@ -333,14 +362,36 @@ OpeningPlan _buildMovingPlan() {
     for (final OpeningInk part in _washedInks)
       part: _washAfter(_lastEndOf(strokes, part)),
   };
-  final double windStart =
-      washes.values.map((OpeningSpan wash) => wash.end).reduce(math.max) -
-      _windBeforeLastWashEnd;
-  final double windArrival = windStart + _windTravel;
-  final double firstShed = windArrival + _shedAfterArrival;
+  final double lastWashEnd = washes.values
+      .map((OpeningSpan wash) => wash.end)
+      .reduce(math.max);
+  final double windStart = lastWashEnd - _windBeforeLastWashEnd;
+  final List<double> exitStarts = <double>[
+    for (final List<Offset> approach in openingGustApproaches)
+      polylineLength(approach),
+  ];
+  final double lift = windStart + exitStarts[0] / _gustSpeeds[0];
+  final List<double> gustStarts = <double>[
+    windStart,
+    lift - exitStarts[1] / _gustSpeeds[1],
+    lift + _thirdGustAfterLift - exitStarts[2] / _gustSpeeds[2],
+  ];
+  final double windArrival =
+      windStart + _arrivalAlong(openingGustApproaches[0]) / _gustSpeeds[0];
+  final double settle = math.max(windArrival, lastWashEnd);
+  final double bendStart = math.max(windArrival - _bendLead, lastWashEnd);
+  final OpeningSpan spin = OpeningSpan(settle, lift);
+  final double loopStart = polylineLength(openingGustEntries[0]);
+  final double loopLength = exitStarts[0] - loopStart;
   final Map<OpeningInk, double> sheds = <OpeningInk, double>{
-    for (final MapEntry<OpeningInk, double> offset in _shedOffsets.entries)
-      offset.key: firstShed + offset.value,
+    for (final OpeningInk disc in _wrapSheds)
+      disc: math.max(
+        settle + _wrapShedAfterSettle,
+        _loopReaches(disc, spin, windStart, loopStart, loopLength) +
+            _wrapShedAfterLoop,
+      ),
+    for (final MapEntry<OpeningInk, double> after in _afterLiftSheds.entries)
+      after.key: lift + after.value,
   };
   final double lastShed = sheds.values.reduce(math.max);
   final OpeningSpan reveal = OpeningSpan(
@@ -352,16 +403,95 @@ OpeningPlan _buildMovingPlan() {
     strokes: List<OpeningStroke>.unmodifiable(strokes),
     washes: Map<OpeningInk, OpeningSpan>.unmodifiable(washes),
     windStart: windStart,
-    gustStarts: List<double>.unmodifiable(<double>[
-      for (final double offset in _gustOffsets) windStart + offset,
+    gusts: List<OpeningGust>.unmodifiable(<OpeningGust>[
+      for (int i = 0; i < gustStarts.length; i++)
+        OpeningGust(
+          start: gustStarts[i],
+          speed: _gustSpeeds[i],
+          comet: _gustComets[i],
+        ),
     ]),
     windArrival: windArrival,
-    bend: OpeningSpan(windArrival - _bendLead, windArrival + _bendPeak),
+    lift: lift,
+    bend: OpeningSpan(bendStart, bendStart + _bendRise),
+    spin: spin,
     bendRelease: lastShed + _releaseAfterLastShed,
     sheds: Map<OpeningInk, double>.unmodifiable(sheds),
     reveal: reveal,
     total: reveal.end + _piecesAfterReveal,
   );
+}
+
+double _arrivalAlong(List<Offset> approach) {
+  final OpeningPolyline line = OpeningPolyline(approach);
+  for (int i = 0; i < line.points.length; i++) {
+    if (line.points[i].dx >= _arrivalX) {
+      return line.lengths[i];
+    }
+  }
+  throw StateError('The first gust never reaches plant x $_arrivalX.');
+}
+
+double _loopReaches(
+  OpeningInk disc,
+  OpeningSpan spin,
+  double start,
+  double loopStart,
+  double loopLength,
+) {
+  final BloomDisc shape = openingDiscs[openingDiscIndex(disc)];
+  final Offset centre = OpeningPose.of(
+    openingFullBend,
+    0,
+  ).head(Offset(shape.cx, shape.cy));
+  final Offset hub = openingGustHub;
+  final double rest = math.atan2(
+    centre.dy - hub.dy,
+    (centre.dx - hub.dx) / openingGustLoopStretch,
+  );
+  double reachedAt(double share) =>
+      start + (loopStart + share * loopLength) / _gustSpeeds[0];
+  double share = 0;
+  for (int i = 0; i < _wrapSolveSteps; i++) {
+    final double angle = rest + _spinAt(spin, reachedAt(share)) * math.pi / 180;
+    share =
+        ((((angle + math.pi / 2) % (2 * math.pi)) + 2 * math.pi) %
+            (2 * math.pi)) /
+        (2 * math.pi);
+  }
+  return reachedAt(share);
+}
+
+double openingBendAt(OpeningPlan plan, double seconds) {
+  final OpeningSpan bend = plan.bend;
+  if (!(seconds >= bend.start)) {
+    return 0;
+  }
+  final double value =
+      openingFullBend *
+      openingEaseOutCubic(openingProgress(seconds, bend.start, bend.end));
+  if (seconds > plan.bendRelease) {
+    final double u = seconds - plan.bendRelease;
+    return value * math.exp(-_releaseDamping * u) * math.cos(_releaseRate * u);
+  }
+  return value;
+}
+
+double openingHeadSpinAt(OpeningPlan plan, double seconds) =>
+    _spinAt(plan.spin, seconds);
+
+double _spinAt(OpeningSpan spin, double seconds) {
+  if (!(seconds > spin.start)) {
+    return 0;
+  }
+  final double span = spin.end - spin.start;
+  if (seconds < spin.end) {
+    final double k = (seconds - spin.start) / span;
+    return _spinAtLift * k * k;
+  }
+  final double rate = 2 * _spinAtLift / span;
+  return _spinAtLift +
+      rate * _spinSettle * (1 - math.exp(-(seconds - spin.end) / _spinSettle));
 }
 
 double _lastEndOf(List<OpeningStroke> strokes, OpeningInk part) => strokes
@@ -392,9 +522,11 @@ OpeningPlan _buildStillPlan() {
       for (final OpeningInk part in _washedInks) part: const OpeningSpan(0, 0),
     }),
     windStart: double.infinity,
-    gustStarts: const <double>[],
+    gusts: const <OpeningGust>[],
     windArrival: double.infinity,
+    lift: double.infinity,
     bend: const OpeningSpan(double.infinity, double.infinity),
+    spin: const OpeningSpan(double.infinity, double.infinity),
     bendRelease: double.infinity,
     sheds: const <OpeningInk, double>{},
     reveal: _stillReveal,
