@@ -29,6 +29,11 @@ double _lastEnd(OpeningPlan plan, Set<OpeningInk> inks) => plan.strokes
     .map((OpeningStroke stroke) => stroke.end)
     .reduce(math.max);
 
+double _latestWashEnd(OpeningPlan plan) =>
+    plan.washes.values.map((OpeningSpan wash) => wash.end).reduce(math.max);
+
+double _lastShed(OpeningPlan plan) => plan.sheds.values.reduce(math.max);
+
 void main() {
   test('the pen inks the core, the crease, the petals front to back, the stem, '
       'the mound and tufts, then each leaf and its vein', () {
@@ -203,58 +208,146 @@ void main() {
     }
   });
 
+  test('the wind starts as the last colour settles and blows in three gusts '
+      'that never stop', () {
+    final OpeningPlan plan = openingPlan();
+
+    expect(plan.windStart, closeTo(_latestWashEnd(plan) - 0.3, _exact));
+    expect(plan.gusts, hasLength(3));
+    expect(plan.gusts.map((OpeningGust gust) => gust.speed).toList(), <double>[
+      660,
+      560,
+      520,
+    ]);
+    expect(plan.gusts.map((OpeningGust gust) => gust.comet).toList(), <double>[
+      210,
+      180,
+      160,
+    ]);
+    expect(plan.gusts[0].start, closeTo(plan.windStart, _exact));
+    expect(plan.windArrival - plan.windStart, closeTo(0.2286, 0.002));
+    expect(plan.lift - plan.windStart, closeTo(0.7041, 0.002));
+    expect(plan.gusts[1].start - plan.windStart, closeTo(0.3113, 0.002));
+    expect(plan.gusts[2].start - plan.windStart, closeTo(0.4055, 0.002));
+  });
+
+  test('the bloom turns clockwise with the wind', () {
+    final OpeningPlan plan = openingPlan();
+    final double start = plan.spin.start;
+    final double lift = plan.lift;
+    final double w0 = 160 / (lift - start);
+
+    expect(
+      start,
+      closeTo(math.max(plan.windArrival, _latestWashEnd(plan)), _exact),
+    );
+    expect(plan.spin.end, closeTo(lift, _exact));
+    expect(openingHeadSpinAt(plan, start), closeTo(0, _exact));
+    expect(openingHeadSpinAt(plan, start - 0.1), closeTo(0, _exact));
+    expect(openingHeadSpinAt(plan, (start + lift) / 2), closeTo(20, _exact));
+    expect(openingHeadSpinAt(plan, lift), closeTo(80, _exact));
+    expect(
+      openingHeadSpinAt(plan, lift + 0.25),
+      closeTo(80 + w0 * 0.25 * (1 - math.exp(-1)), _exact),
+    );
+    double previous = openingHeadSpinAt(plan, start);
+    for (double t = start; t <= plan.total; t += 0.01) {
+      final double turn = openingHeadSpinAt(plan, t);
+      expect(turn, greaterThanOrEqualTo(previous), reason: 'at $t s');
+      expect(turn, lessThan(80 + w0 * 0.25), reason: 'at $t s');
+      previous = turn;
+    }
+  });
+
+  test('the stem bends with the gusts and springs back after the last piece '
+      'leaves', () {
+    final OpeningPlan plan = openingPlan();
+    final OpeningSpan bend = plan.bend;
+    final double release = plan.bendRelease;
+
+    expect(
+      bend.start,
+      closeTo(math.max(plan.windArrival - 0.08, _latestWashEnd(plan)), _exact),
+    );
+    expect(bend.end, closeTo(bend.start + 0.33, _exact));
+    expect(release, closeTo(_lastShed(plan) + 0.06, _exact));
+    expect(openingBendAt(plan, bend.start - 0.01), closeTo(0, _exact));
+    expect(
+      openingBendAt(plan, (bend.start + bend.end) / 2),
+      closeTo(0.85 * (1 - math.pow(0.5, 3)), _exact),
+    );
+    expect(openingBendAt(plan, bend.end), closeTo(0.85, _exact));
+    expect(openingBendAt(plan, bend.end + 0.05), closeTo(0.85, _exact));
+    expect(openingBendAt(plan, release), closeTo(0.85, _exact));
+    expect(
+      openingBendAt(plan, release + 0.1),
+      closeTo(0.85 * math.exp(-3.2 * 0.1) * math.cos(0.8), _exact),
+    );
+  });
+
   test(
-    'the wind starts as the last colour settles and curls in three gusts',
+    'the bloom sheds into the wrapping gust and the next gusts take the rest',
     () {
       final OpeningPlan plan = openingPlan();
-      final double lastWashEnd = plan.washes.values
-          .map((OpeningSpan wash) => wash.end)
-          .reduce(math.max);
+      final Map<OpeningInk, double> sheds = plan.sheds;
+      final double lift = plan.lift;
 
-      expect(plan.windStart, closeTo(lastWashEnd - 0.3, _exact));
-      expect(plan.gustStarts, hasLength(3));
-      expect(plan.gustStarts[0], closeTo(plan.windStart, _exact));
-      expect(plan.gustStarts[1], closeTo(plan.windStart + 0.09, _exact));
-      expect(plan.gustStarts[2], closeTo(plan.windStart + 0.18, _exact));
-      expect(plan.windArrival, closeTo(plan.windStart + 0.33, _exact));
-      expect(plan.bend.start, closeTo(plan.windArrival - 0.08, _exact));
-      expect(plan.bend.end, closeTo(plan.windArrival + 0.25, _exact));
+      expect(sheds.keys.toSet(), <OpeningInk>{
+        OpeningInk.disc0,
+        OpeningInk.disc1,
+        OpeningInk.disc2,
+        OpeningInk.disc3,
+        OpeningInk.disc4,
+        OpeningInk.disc5,
+        OpeningInk.leftLeaf,
+        OpeningInk.rightLeaf,
+      });
+      final Map<OpeningInk, double> wrapped = <OpeningInk, double>{
+        OpeningInk.disc0: 0.3455,
+        OpeningInk.disc2: 0.4372,
+        OpeningInk.disc3: 0.6521,
+      };
+      for (final MapEntry<OpeningInk, double> shed in wrapped.entries) {
+        final double at = sheds[shed.key]!;
+        expect(
+          at - plan.windStart,
+          closeTo(shed.value, 0.003),
+          reason: '${shed.key}',
+        );
+        expect(
+          at,
+          greaterThanOrEqualTo(plan.spin.start + 0.04),
+          reason: '${shed.key}',
+        );
+      }
+      expect(sheds[OpeningInk.disc0]!, lessThan(sheds[OpeningInk.disc2]!));
+      expect(sheds[OpeningInk.disc2]!, lessThan(sheds[OpeningInk.disc3]!));
+      expect(sheds[OpeningInk.disc3]!, lessThan(lift));
+      final Map<OpeningInk, double> afterLift = <OpeningInk, double>{
+        OpeningInk.disc1: 0,
+        OpeningInk.disc4: 0.06,
+        OpeningInk.leftLeaf: 0.1,
+        OpeningInk.disc5: 0.14,
+        OpeningInk.rightLeaf: 0.2,
+      };
+      for (final MapEntry<OpeningInk, double> shed in afterLift.entries) {
+        expect(
+          sheds[shed.key],
+          closeTo(lift + shed.value, _exact),
+          reason: '${shed.key}',
+        );
+      }
     },
   );
 
-  test('the petals and leaves shed in order', () {
+  test('Today is ready at about 2.8 seconds', () {
     final OpeningPlan plan = openingPlan();
-    final double s = plan.windArrival + 0.1;
-    final Map<OpeningInk, double> expected = <OpeningInk, double>{
-      OpeningInk.disc1: s,
-      OpeningInk.disc0: s + 0.06,
-      OpeningInk.disc3: s + 0.12,
-      OpeningInk.disc2: s + 0.18,
-      OpeningInk.disc4: s + 0.24,
-      OpeningInk.disc5: s + 0.3,
-      OpeningInk.leftLeaf: s + 0.22,
-      OpeningInk.rightLeaf: s + 0.33,
-    };
+    final double lastShed = _lastShed(plan);
 
-    expect(plan.sheds.keys.toSet(), expected.keys.toSet());
-    for (final MapEntry<OpeningInk, double> shed in expected.entries) {
-      expect(
-        plan.sheds[shed.key],
-        closeTo(shed.value, _exact),
-        reason: '${shed.key}',
-      );
-    }
-    expect(plan.bendRelease, closeTo(s + 0.33 + 0.06, _exact));
-  });
-
-  test('Today is revealed in under three seconds', () {
-    final OpeningPlan plan = openingPlan();
-    final double lastShed = plan.sheds.values.reduce(math.max);
-
-    expect(plan.reveal.start, closeTo(lastShed + 0.08, _exact));
-    expect(plan.reveal.end, closeTo(lastShed + 0.62, _exact));
-    expect(plan.reveal.end, inInclusiveRange(2.4, 2.9));
-    expect(plan.total, closeTo(plan.reveal.end + 0.55, _exact));
+    expect(plan.reveal.start, closeTo(lastShed + 0.06, _exact));
+    expect(plan.reveal.end, closeTo(lastShed + 0.6, _exact));
+    expect(plan.reveal.end, inInclusiveRange(2.75, 2.81));
+    expect(plan.total, closeTo(plan.reveal.end + 0.6, _exact));
   });
 
   test(
@@ -276,8 +369,12 @@ void main() {
         expect(wash.start, 0);
         expect(wash.end, 0);
       }
-      expect(still.gustStarts, isEmpty);
+      expect(still.gusts, isEmpty);
       expect(still.sheds, isEmpty);
+      for (final double t in <double>[0, 1, 2, 3]) {
+        expect(openingBendAt(still, t), 0, reason: 'at $t s');
+        expect(openingHeadSpinAt(still, t), 0, reason: 'at $t s');
+      }
       expect(still.reveal.start, closeTo(0.4, _exact));
       expect(still.reveal.end, closeTo(0.7, _exact));
       expect(still.total, closeTo(0.7, _exact));

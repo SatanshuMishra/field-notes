@@ -5,8 +5,12 @@ A private journal for Mac, Windows and Android where each day holds logs of text
 ## Opening
 
 **Opening**:
-The short drawing played once over the app when it starts fresh: one pen inks a planted peony, then three curls of wind blow it away to reveal Today.
+The short drawing played once over the app when it starts fresh: one pen inks a planted peony, then three gusts carry its petals and leaves away to reveal Today.
 _Avoid_: Splash, intro, launch animation, launch screen
+
+**Gust**:
+One of the three tapered ink lines of the opening's wind, which runs in from the left, past the flower and off the screen, carrying the pieces that shed into it.
+_Avoid_: Curl, ribbon, wind stroke
 
 ## Capture
 
