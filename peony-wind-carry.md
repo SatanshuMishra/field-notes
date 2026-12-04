@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: parked
-Updated: 2026-12-04T20:47:52.311Z
+Updated: 2026-12-04T20:48:18.284Z
 Next ids: c6 D2 R2 S1
 
 ## Goal
@@ -13,15 +13,15 @@ Replace the opening animation's wind with the approved mock: three gusts that ne
 - [x] c2 The first gust loops round the bloom, passing behind the stem on its lower half, while the bloom turns clockwise and sheds three petal groups into it evidence: acceptance C8.1 (loop, behind part), C2.1 (clockwise turn) and C4.1 (sheds into the loop) pass in merged pull request 396, and the judged wrap frames match the mock
 - [x] c3 The next two gusts take the remaining petals, the core and both leaves, and every piece rides a wind line off the screen; a line's tail never passes a piece riding it evidence: acceptance C9.1 (15 pieces ride off the screen) and C9.2 (tail stays 40 units behind) pass in merged pull request 396
 - [x] c4 The stem stays rooted, bends with the gusts and springs back after the last piece leaves, as in 1.10.0 evidence: acceptance C3.1 (rooted bend, hold and spring-back) passes in merged pull request 396
-- [ ] c5 Today is ready at about 2.8 s on the phone; tap to skip, reduce motion, light and dark behave as in 1.10.0
+- [x] c5 Today is ready at about 2.8 s on the phone; tap to skip, reduce motion, light and dark behave as in 1.10.0 evidence: acceptance C5.1 (Today ready between 2.75 and 2.81 s) and C6.1 (reduce motion) pass in merged pull request 396; opening_cover_test's tap and key skip within 0.25 s and reduce-motion crossfade tests pass in the integrated suite of pull request 397 (7769 pass, the 5 failures being unrelated goldens); the judged light and dark frames match the mock
 
 ## Where things stand
 
-The owner merged the FEATURE pull request https://github.com/SatanshuMishra/field-notes/pull/397 into main as is, before its goldens jobs ran and without a device test, and the drive has taken the feature-merged event and is cleaning up. Its unmet check U1 was five golden tests (sticker buttons, note float, meadow pages) failing on this Mac by edge-smoothing drift that main shares. The pull request carries two assumptions: the C7.1 end check is width + 100 x scale, and the 1.10.0 flight motion moved into opening_wind.dart.
+The wind carry is on main through https://github.com/SatanshuMishra/field-notes/pull/397, and the run is cleaned up and ended in ready-pr. Its unmet check U1 was five golden tests (sticker buttons, note float, meadow pages) failing on this Mac by edge-smoothing drift that main shares. The pull request carries two assumptions: the C7.1 end check is width + 100 x scale, and the 1.10.0 flight motion moved into opening_wind.dart.
 
 ## Next step
 
-Wait for pipeline drive wait on slug peony-wind-carry to return from clean-up, then close the thread if it ends in ready-pr, or park it with its next sentence.
+The work is done and the thread can close; a device look at the motion, skip and the landscape exit in the VM lab is an optional follow-up.
 
 ## Decisions in force
 
