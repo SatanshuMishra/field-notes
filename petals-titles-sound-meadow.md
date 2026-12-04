@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T22:13:44.943Z
+Updated: 2026-12-04T22:13:47.322Z
 Next ids: c5 D11 R3 S5
 
 ## Goal
@@ -20,7 +20,7 @@ The owner said to work autonomously, so interphase runs unattended (intent infer
 
 ## Next step
 
-The drive entered plan and runs it next.
+The drive entered build and runs it next.
 
 ## Decisions in force
 
