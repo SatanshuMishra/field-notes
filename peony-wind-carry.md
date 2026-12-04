@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: parked
-Updated: 2026-12-04T20:35:49.211Z
+Updated: 2026-12-04T20:36:03.006Z
 Next ids: c6 D2 R1 S1
 
 ## Goal
@@ -9,10 +9,10 @@ Replace the opening animation's wind with the approved mock: three gusts that ne
 
 ## Done when
 
-- [ ] c1 The gusts run into, over and past the flower and off the screen; none ends beside it
-- [ ] c2 The first gust loops round the bloom, passing behind the stem on its lower half, while the bloom turns clockwise and sheds three petal groups into it
-- [ ] c3 The next two gusts take the remaining petals, the core and both leaves, and every piece rides a wind line off the screen; a line's tail never passes a piece riding it
-- [ ] c4 The stem stays rooted, bends with the gusts and springs back after the last piece leaves, as in 1.10.0
+- [x] c1 The gusts run into, over and past the flower and off the screen; none ends beside it evidence: acceptance C7.1 and C7.2 pass in merged pull request 396 at seven covers, and the judged wind and away frames match the mock
+- [x] c2 The first gust loops round the bloom, passing behind the stem on its lower half, while the bloom turns clockwise and sheds three petal groups into it evidence: acceptance C8.1 (loop, behind part), C2.1 (clockwise turn) and C4.1 (sheds into the loop) pass in merged pull request 396, and the judged wrap frames match the mock
+- [x] c3 The next two gusts take the remaining petals, the core and both leaves, and every piece rides a wind line off the screen; a line's tail never passes a piece riding it evidence: acceptance C9.1 (15 pieces ride off the screen) and C9.2 (tail stays 40 units behind) pass in merged pull request 396
+- [x] c4 The stem stays rooted, bends with the gusts and springs back after the last piece leaves, as in 1.10.0 evidence: acceptance C3.1 (rooted bend, hold and spring-back) passes in merged pull request 396
 - [ ] c5 Today is ready at about 2.8 s on the phone; tap to skip, reduce motion, light and dark behave as in 1.10.0
 
 ## Where things stand
