@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T22:45:32.910Z
+Updated: 2026-12-04T23:33:44.552Z
 Next ids: c5 D12 R3 S5
 
 ## Goal
@@ -20,9 +20,7 @@ The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 
 
 ## Next step
 
-Act on what pipeline drive wait returns: when the run rests in awaiting-merge, park the thread naming the pull requests the owner merges; otherwise follow the wait's next sentence.
-
-Needs: D9, D11.
+The drive entered review and runs it next.
 
 ## Decisions in force
 
