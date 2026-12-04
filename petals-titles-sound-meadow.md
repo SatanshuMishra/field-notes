@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T22:37:03.331Z
+Updated: 2026-12-04T22:45:32.910Z
 Next ids: c5 D12 R3 S5
 
 ## Goal
@@ -16,7 +16,7 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow), written unattended with intent inferred and gaps filled as assumptions. The three real recordings and their NOTICE entry are on main (SatanshuMishra/field-notes#399, merged); planting a mood plays the new pencil sound, and the chime and page turn play once the run's naming and sound pull requests add their triggers. The pipeline drive holds the run on FEATURE branch feat/petals-naming-sound-meadow (run home ~/.mitosis/fireplace/petals-naming-sound-meadow); the code graph is stale at 91dcff4a because its rebuild stalls, so the drive plans without fresh import coupling.
+The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow), written unattended with intent inferred and gaps filled as assumptions. The three real recordings and their NOTICE entry are on main (SatanshuMishra/field-notes#399, merged); planting a mood plays the new pencil sound, and the chime and page turn play once the run's naming and sound pull requests add their triggers. The pipeline drive holds the run on FEATURE branch feat/petals-naming-sound-meadow (run home ~/.mitosis/fireplace/petals-naming-sound-meadow) and is building the four MSPs; it amended the spec once to pass planning, keeping its 6 Steps, 15 criteria and 44 named tests; the code graph is stale at 91dcff4a because its rebuild stalls, so the drive plans without fresh import coupling.
 
 ## Next step
 
