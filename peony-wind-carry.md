@@ -1,7 +1,7 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: active
-Updated: 2026-12-04T19:23:46.362Z
-Next ids: c6 D1 R1 S1
+Updated: 2026-12-04T19:42:56.152Z
+Next ids: c6 D2 R1 S1
 
 ## Goal
 
@@ -24,6 +24,8 @@ The interphase package (docs/specs/peony-wind-carry.*) is written from the mock 
 Apply the spec review's findings, hand the package off, then set up the run under slug peony-wind-carry with ~/.mitosis/fireplace/peony-wind-carry/facts.json and start the drive.
 
 ## Decisions in force
+
+- D1 hand-off: build the wind carry as one unattended drive under slug peony-wind-carry: Hand the package to pipeline setup with ~/.mitosis/fireplace/peony-wind-carry/facts.json and start the drive; it runs unattended to the pull request, and only the owner merges.
 
 ## Open risks
 
