@@ -1,7 +1,7 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T19:30:25.317Z
-Next ids: c5 D1 R3 S1
+Updated: 2026-12-04T19:48:31.837Z
+Next ids: c5 D2 R3 S1
 
 ## Goal
 
@@ -23,6 +23,8 @@ All four diagnosed and a proposal page published for the owner's approval. Petal
 Wait for the owner's choices from the proposal page, then run the full-lane pipeline (interphase spec from the approved choices, one MSP per fix); prototype sources are in the session scratchpad proposal folder and must be copied into the run before the scratchpad is cleared.
 
 ## Decisions in force
+
+- D1 Petals: cached supersampled pictures: Owner approved the cached-picture fix as recommended; it ships together with the other three fixes.
 
 ## Open risks
 
