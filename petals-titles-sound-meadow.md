@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T20:43:30.240Z
+Updated: 2026-12-04T20:44:15.742Z
 Next ids: c5 D9 R3 S5
 
 ## Goal
@@ -16,11 +16,11 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-The final mock-up is published and awaits the owner's choices. Its waterfall runs from a snow tongue or spring down a widening stream, curves over the lip, drops through a dark wet-rock cleft in the forest to the lake surface, and keeps the app's flowing streaks, foam pool and 18-second drifting mist, adding rising droplets, puffs and rings. Wet meadows (moisture above 0.55) get a second, thinner fall where another gully reaches the lake. New fall randomness uses its own seeded generators, so the approved generation is unchanged. Open choices: waterfall as shown or mist only, suggested name (weekday and part of day recommended, for example Friday evening), existing meadows (rebalance all once recommended). No app code changed.
+The owner approved the final mock-up as recommended (D6, D7, D8); the full-lane pipeline is starting, with the readiness gate clear and receipts already configured in the repository. Its waterfall runs from a snow tongue or spring down a widening stream, curves over the lip, drops through a dark wet-rock cleft in the forest to the lake surface, and keeps the app's flowing streaks, foam pool and 18-second drifting mist, adding rising droplets, puffs and rings. Wet meadows (moisture above 0.55) get a second, thinner fall where another gully reaches the lake. New fall randomness uses its own seeded generators, so the approved generation is unchanged. No app code changed.
 
 ## Next step
 
-Wait for the owner's pasted choices from the final mock-up (waterfall as shown or mist only, suggested name, existing meadows) and the four Freesound originals in a folder they name. Then run the pencil boost test, copy the scratchpad prototypes into the run, and start the full-lane pipeline with all four fixes.
+Run interphase:feature in the full lane with an interview: intent, frontier rounds (including the four sound files and the do-not-flag entry), read-back; then pipeline setup and the drive.
 
 ## Decisions in force
 
