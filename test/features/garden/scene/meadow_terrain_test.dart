@@ -192,10 +192,9 @@ void main() {
         expect(falls, inInclusiveRange(1, 2), reason: 'seed $seed');
         fallCounts.add(falls);
         for (final MeadowFall fall in terrain.mountains.falls) {
-          expect(fall.base, terrain.water.lakeTopAt(fall.x) + 1);
-          expect(fall.top, lessThan(fall.bend));
-          expect(fall.bend, lessThan(fall.base));
-          expect(fall.centreLine, hasLength(25));
+          expect(fall.base, terrain.water.lakeTopAt(fall.lipX) + 1);
+          expect(fall.top, lessThan(fall.base));
+          expect(fall.stream, hasLength(41));
         }
         final int clouds = terrain.sky.clouds.length;
         expect(clouds, inInclusiveRange(fewest, most), reason: 'seed $seed');

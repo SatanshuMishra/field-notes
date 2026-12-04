@@ -19,8 +19,8 @@ const double _macRatio = 2;
 const Size _phoneScreen = Size(1080 / _phoneRatio, 2280 / _phoneRatio);
 const Size _sidebarCard = Size(1100, 502.9);
 const Size _bottomBarCard = Size(400, 300);
-const int _lap = 21;
 const int _lakeTiles = 7;
+const int _imagesOutsideFalls = 135;
 
 int _changedPixels(Uint8List first, Uint8List second) {
   int changed = 0;
@@ -60,6 +60,19 @@ List<Image> _everyImage(MeadowLayers layers) => <Image>[
   for (final MeadowFallLayer fall in layers.falls) ..._fallImages(fall),
   for (final MeadowCloudImage cloud in layers.clouds) cloud.image.image,
 ];
+
+int _fallParts(MeadowFallLayer fall) => 2 + fall.streaks.length;
+
+int _everyFallPart(MeadowLayers layers) => layers.falls.fold(
+  0,
+  (int sum, MeadowFallLayer fall) => sum + _fallParts(fall),
+);
+
+int _lapOf(MeadowLayers layers) =>
+    1 + layers.water.length + _everyFallPart(layers) + layers.clouds.length;
+
+int _imagesBuilt(MeadowLayers layers) =>
+    _imagesOutsideFalls + 2 * _everyFallPart(layers);
 
 List<int> _redrawn(List<Image> before, List<Image> after) => <int>[
   for (int i = 0; i < before.length; i++)
@@ -264,9 +277,24 @@ void main() {
       previous = now;
     }
     expect(layers.isRecolouring, isFalse);
-    expect(steps, 21);
+    expect(steps, _lapOf(layers));
     expect(order, <int>[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
-    expect(ownSteps, <int>[1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 1, 1, 1, 1]);
+    expect(ownSteps, <int>[
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      for (final MeadowFallLayer fall in layers.falls) _fallParts(fall),
+      1,
+      1,
+      1,
+      1,
+      1,
+    ]);
     expect(layers.step(), isFalse);
     expect(_redrawn(previous, _pieces(layers)), isEmpty);
   });
@@ -291,19 +319,20 @@ void main() {
       );
     }
     expect(layers.isReady, isTrue);
-    expect(steps, 21);
+    expect(steps, _lapOf(layers));
   });
 
   test('while the sky keeps changing every piece keeps up and the lake follows the mountains', () async {
     final MeadowLayers layers = colouredLayers(noon);
     final int count = _pieces(layers).length;
+    final int lap = _lapOf(layers);
     expect(count, 15);
     expect(layers.water, hasLength(_lakeTiles));
     final List<MeadowPalette> sweep = <MeadowPalette>[dusk, midnight, noon];
     final List<int> lastDrawn = List<int>.filled(count, 0);
     final List<int> order = <int>[];
     List<Image> previous = _pieces(layers);
-    for (int step = 1; step <= 3 * _lap; step++) {
+    for (int step = 1; step <= 3 * lap; step++) {
       layers.recolour(sweep[step % sweep.length]);
       expect(
         _redrawn(previous, _pieces(layers)),
@@ -318,11 +347,11 @@ void main() {
         lastDrawn[piece] = step;
         order.add(piece);
       }
-      if (step >= _lap) {
+      if (step >= lap) {
         for (int i = 0; i < count; i++) {
           expect(
             step - lastDrawn[i],
-            lessThan(_lap),
+            lessThan(lap),
             reason: 'piece $i at step $step',
           );
         }
@@ -348,12 +377,12 @@ void main() {
     layers.recolour(midnight);
     int calls = 0;
     bool more = true;
-    while (more && calls <= 24) {
+    while (more && calls <= lap + 3) {
       more = layers.step();
       calls++;
     }
     expect(more, isFalse);
-    expect(calls, lessThanOrEqualTo(24));
+    expect(calls, lessThanOrEqualTo(lap + 3));
 
     await expectSameImages(layers, colouredLayers(midnight), 'midnight');
   });
@@ -376,7 +405,7 @@ void main() {
         );
       }
       expect(layers.isReady, isTrue);
-      expect(count.created, 151);
+      expect(count.created, _imagesBuilt(layers));
 
       final int built = count.created;
       layers.recolour(midnight);
@@ -392,7 +421,7 @@ void main() {
         );
       }
       expect(layers.isRecolouring, isFalse);
-      expect(count.created - built, 21);
+      expect(count.created - built, _lapOf(layers));
     },
   );
 
@@ -400,14 +429,15 @@ void main() {
       'after its last part', () {
     final MeadowLayers layers = colouredLayers(noon);
     layers.recolour(midnight);
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 1 + _lakeTiles; i++) {
       layers.step();
     }
     final ImageCount count = _countImages();
     final List<Image> shown = _fallImages(layers.falls.first);
-    expect(shown, hasLength(4));
+    final int parts = _fallParts(layers.falls.first);
+    expect(shown, hasLength(parts));
     final int revision = layers.revision;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < parts - 1; i++) {
       final int before = count.created;
       layers.step();
       expect(count.created - before, 1, reason: 'part ${i + 1}');
@@ -439,7 +469,8 @@ void main() {
 
     final MeadowLayers recolouring = colouredLayers(noon);
     recolouring.recolour(midnight);
-    for (int i = 0; i < 10; i++) {
+    final int parts = _fallParts(recolouring.falls.first);
+    for (int i = 0; i < 1 + _lakeTiles + parts - 2; i++) {
       recolouring.step();
     }
     final List<Image> shown = _fallImages(recolouring.falls.first);
@@ -449,16 +480,13 @@ void main() {
     expect(
       _redrawn(shown, _fallImages(recolouring.falls.first)),
       isEmpty,
-      reason: 'the third part is kept aside',
+      reason: 'the part before the last is kept aside',
     );
     expect(recolouring.revision, revision);
     recolouring.step();
     expect(_redrawn(shown, _fallImages(recolouring.falls.first)), <int>[
-      0,
-      1,
-      2,
-      3,
-    ], reason: 'the fourth part swaps every part at once');
+      for (int image = 0; image < parts; image++) image,
+    ], reason: 'the last part swaps every part at once');
     expect(recolouring.revision, revision + 1);
     expect(recolouring.isRecolouring, isTrue);
     int steps = 0;
@@ -502,8 +530,9 @@ void main() {
         steps++;
       }
       expect(layers.isReady, isTrue);
-      expect(count.created, 151);
-      expect(pacer.debugSnapshots, 151);
+      final int built = _imagesBuilt(layers);
+      expect(count.created, built);
+      expect(pacer.debugSnapshots, built);
       expect(meadowPacer.debugSnapshots, count.created);
 
       layers.recolour(midnight);
@@ -513,8 +542,8 @@ void main() {
         steps++;
       }
       expect(layers.isRecolouring, isFalse);
-      expect(count.created, 172);
-      expect(pacer.debugSnapshots, 172);
+      expect(count.created, built + _lapOf(layers));
+      expect(pacer.debugSnapshots, built + _lapOf(layers));
       expect(meadowPacer.debugSnapshots, count.created);
     },
   );

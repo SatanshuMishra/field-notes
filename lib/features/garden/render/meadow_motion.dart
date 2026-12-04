@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:field_notes/features/garden/scene/meadow_falls.dart';
 import 'package:flutter/animation.dart';
 
 const double meadowSwayPeriod = 9;
@@ -18,7 +19,10 @@ const double meadowGrowSeconds = 1;
 const double meadowHighlightSeconds = 0.35;
 const double meadowRevealSeconds = 1.6;
 
+const double meadowStillRingOpacity = 0.35;
+
 const double _degrees = math.pi / 180;
+const double _stillRingScale = 1;
 const double _growFrom = 0.04;
 const double _growOpaque = 0.35;
 const Cubic _growCurve = Cubic(0.2, 0.9, 0.3, 1.12);
@@ -86,6 +90,25 @@ const List<_Key> _shootingOpacityKeys = <_Key>[
   _Key(0.93, 0),
   _Key(0.94, 1),
   _Key(0.98, 0),
+  _Key(1, 0),
+];
+const List<_Key> _riseKeys = <_Key>[_Key(0, 0), _Key(1, 1)];
+const List<_Key> _dropletOpacityKeys = <_Key>[
+  _Key(0, 0),
+  _Key(0.15, 0.95),
+  _Key(1, 0),
+];
+const List<_Key> _puffScaleKeys = <_Key>[_Key(0, 0.6), _Key(1, 1.7)];
+const List<_Key> _puffOpacityKeys = <_Key>[
+  _Key(0, 0),
+  _Key(0.25, 0.6),
+  _Key(1, 0),
+];
+const List<_Key> _fallRingScaleKeys = <_Key>[_Key(0, 0.3), _Key(1, 1.5)];
+const List<_Key> _fallRingOpacityKeys = <_Key>[
+  _Key(0, 0),
+  _Key(0.1, 0.85),
+  _Key(0.6, 0),
   _Key(1, 0),
 ];
 
@@ -214,3 +237,51 @@ double meadowRaysBreath(double time) =>
 
 double meadowFade(double elapsed, double seconds) =>
     Curves.ease.transform((elapsed / seconds).clamp(0.0, 1.0));
+
+({Offset offset, double opacity}) meadowDropletAt(
+  MeadowDroplet droplet,
+  double time, {
+  bool still = false,
+}) {
+  if (still) {
+    return (offset: Offset.zero, opacity: 0);
+  }
+  final double progress = _cycle(time - droplet.delay, droplet.duration);
+  final double rise = _between(_riseKeys, progress, Curves.easeOut);
+  return (
+    offset: Offset(droplet.dx, -droplet.rise) * rise,
+    opacity: _between(_dropletOpacityKeys, progress, Curves.easeOut),
+  );
+}
+
+({double scale, Offset offset, double opacity}) meadowPuffAt(
+  MeadowPuff puff,
+  double time, {
+  bool still = false,
+}) {
+  if (still) {
+    return (scale: _puffScaleKeys.first.value, offset: Offset.zero, opacity: 0);
+  }
+  final double progress = _cycle(time - puff.delay, puff.duration);
+  final double rise = _between(_riseKeys, progress, Curves.easeOut);
+  return (
+    scale: _between(_puffScaleKeys, progress, Curves.easeOut),
+    offset: Offset(0, -puff.rise * rise),
+    opacity: _between(_puffOpacityKeys, progress, Curves.easeOut),
+  );
+}
+
+({double scale, double opacity}) meadowRingAt(
+  MeadowFallRing ring,
+  double time, {
+  bool still = false,
+}) {
+  if (still) {
+    return (scale: _stillRingScale, opacity: meadowStillRingOpacity);
+  }
+  final double progress = _cycle(time - ring.delay, ring.period);
+  return (
+    scale: _between(_fallRingScaleKeys, progress, Curves.easeOut),
+    opacity: _between(_fallRingOpacityKeys, progress, Curves.easeOut),
+  );
+}

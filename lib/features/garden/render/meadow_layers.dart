@@ -37,12 +37,28 @@ const double _waterStopShare = 0.7;
 const double _deepOpacity = 0.32;
 const double _shallowOpacity = 0.42;
 const double _blurReach = 4;
-const double _streakTravel = 28;
 const int _spriteSheetWidth = 1024;
 const int _spritePad = 2;
 const double _rippleStroke = 0.9;
 
 const Color _white = Color(0xFFFFFFFF);
+const Color _snow = Color.fromARGB(255, 248, 246, 242);
+const Color _snowShade = Color.fromARGB(255, 176, 186, 214);
+const Color _snowHighShade = Color.fromARGB(255, 186, 194, 222);
+const Color _snowLit = Color.fromARGB(255, 255, 236, 200);
+const double _wetRockMix = 0.45;
+const double _farSnowOpacity = 0.6;
+const double _snowShadeOpacity = 0.92;
+const double _snowLitOpacity = 0.16;
+const double _highRibOpacity = 0.38;
+const double _massifRibOpacity = 0.62;
+const double _dotShare = 0.55;
+const double _dotWidth = 1.1;
+const List<double> _sheetAlphas = <double>[0.96, 0, 0.88, 0.8, 0];
+const List<double> _sheetGlossAlphas = <double>[0, 0.97, 0, 0, 0.92];
+const double _glossOpacity = 0.28;
+const double _sheetHighlight = 9;
+const double _fallBodySupersample = 4;
 const Color _black = Color(0xFF000000);
 const Color _outerBank = Color(0xFF66753F);
 const double _outerBankOpacity = 0.32;
@@ -686,7 +702,9 @@ class MeadowLayers {
         if (clip != null) {
           canvas.clipPath(_paths.polygon(clip, clip));
         }
-        final bool layered = item.opacity < 1;
+        final bool layered =
+            item.opacity < 1 ||
+            shapes.any((MeadowShape shape) => shape.onlyOver);
         if (layered) {
           canvas.saveLayer(
             null,
@@ -714,7 +732,11 @@ class MeadowLayers {
     final Color colour = tint(shape.role, shape.colour);
     final Paint paint = Paint()
       ..color = colour.withValues(alpha: colour.a * shape.opacity)
-      ..blendMode = blendMode;
+      ..blendMode = shape.onlyOver ? BlendMode.srcATop : blendMode;
+    final MeadowShade? shade = shape.shade;
+    if (shade != null) {
+      paint.shader = _shadeShader(shade, shape.geometry, tint);
+    }
     final double? width = shape.strokeWidth;
     if (width != null) {
       paint
@@ -875,7 +897,7 @@ class MeadowLayers {
     _parts.add(switch (part) {
       0 => _recordFallBody(fall, frames.body),
       1 => _record(frames.pool, (Canvas canvas) {
-        _drawShape(canvas, fall.pool, _whiteTint);
+        _drawShapes(canvas, _poolShapes(fall), _whiteTint);
       }),
       _ => _recordStreakTile(fall.streaks[part - 2], frames.streaks[part - 2]),
     });
@@ -888,24 +910,48 @@ class MeadowLayers {
       tiles: List<Image>.unmodifiable(_parts.sublist(2)),
       vertices: <Vertices>[
         for (int i = 0; i < fall.streaks.length; i++)
-          _streakVertices(fall.centreLine, frames.streaks[i]),
+          _streakVertices(fall.streaks[i].line, frames.streaks[i]),
       ],
     );
     _parts.clear();
   }
 
   Image _recordFallBody(MeadowFall fall, _Frame frame) {
-    final List<MeadowShape> sheet = fall.sheet;
+    final Path sheet = _paths.polygon(fall.sheet, fall.sheet);
+    final Path gloss = _paths.polygon(fall.gloss, fall.gloss);
+    final double highlight =
+        meadowTenth(
+          math.min(0.2, _sheetHighlight / (fall.base - fall.top)) * 100,
+        ) /
+        100;
+    final List<double> stops = <double>[0, highlight, 0.45, 0.86, 1];
+    Paint fill(List<double> alphas) => Paint()
+      ..shader = Gradient.linear(
+        Offset(0, meadowTenth(fall.top)),
+        Offset(0, meadowTenth(fall.base)),
+        <Color>[
+          for (final double alpha in alphas) _white.withValues(alpha: alpha),
+        ],
+        stops,
+      );
+    final Paint glaze = Paint()
+      ..color = _white.withValues(alpha: _glossOpacity);
     return _record(frame, (Canvas canvas) {
       _packBase(canvas, frame.rect);
       _intoChannel(canvas, frame.rect, _sheetChannel, () {
-        _drawShape(canvas, sheet.first, _whiteTint);
-        for (final MeadowShape shape in sheet.skip(1)) {
-          _drawShape(canvas, shape, _whiteTint, blendMode: BlendMode.dstOut);
-        }
+        canvas
+          ..drawPath(sheet, fill(_sheetAlphas))
+          ..drawPath(
+            gloss,
+            Paint()
+              ..color = glaze.color
+              ..blendMode = BlendMode.dstOut,
+          );
       });
       _intoChannel(canvas, frame.rect, _glossChannel, () {
-        _drawShapes(canvas, sheet.skip(1), _whiteTint);
+        canvas
+          ..drawPath(sheet, fill(_sheetGlossAlphas))
+          ..drawPath(gloss, glaze);
       });
     });
   }
@@ -1614,8 +1660,8 @@ class _FallParts {
           tile: tiles[i],
           vertices: vertices[i],
           seconds: fall.streaks[i].period,
-          delay: fall.streaks[i].phase,
-          travel: _streakTravel,
+          delay: fall.streaks[i].delay,
+          travel: fall.streaks[i].travel,
           pixelsPerUnit: frames.streaks[i].pixelsPerUnit,
         ),
     ]),
@@ -1703,6 +1749,7 @@ Color _roleColour(MeadowPalette palette, MeadowRole role) => switch (role) {
   MeadowRole.wfHi => palette.wfHi,
   MeadowRole.fog => palette.fog,
   MeadowRole.lkHi => palette.lkHi,
+  MeadowRole.wetRock => Color.lerp(palette.rS, palette.fo3, _wetRockMix)!,
 };
 
 class _HorizonPalettes {
@@ -1909,39 +1956,241 @@ class _Facets extends _Item {
   final MeadowFacets facets;
 }
 
-List<_Item> _mountainItems(MeadowMountains mountains) =>
-    List<_Item>.unmodifiable(<_Item>[
-      _Range(mountains.far),
-      _Fog(mountains.fogBands[0]),
-      _Range(mountains.high),
-      _Shapes(
-        mountains.snowfield.shapes,
-        clip: mountains.snowfield.clip,
-        opacity: mountains.snowfield.opacity,
-        inside: mountains.high,
+List<MeadowShape> _snowShapes(
+  MeadowSnow snow,
+  MeadowFacets facets, {
+  required Color shade,
+  required MeadowRole rock,
+  required double ribOpacity,
+}) {
+  final List<List<Offset>> outlines = <List<Offset>>[
+    ...snow.body,
+    ...snow.fringe,
+    ...snow.ledges,
+    for (final MeadowSnowTongue tongue in snow.tongues) tongue.outline,
+  ];
+  if (outlines.isEmpty) {
+    return const <MeadowShape>[];
+  }
+  return List<MeadowShape>.unmodifiable(<MeadowShape>[
+    for (final List<Offset> outline in outlines)
+      MeadowShape.fill(MeadowOutline.polygon(outline), colour: _snow),
+    for (final MeadowOutline outline in facets.right)
+      MeadowShape.fill(
+        outline,
+        colour: shade,
+        opacity: _snowShadeOpacity,
+        onlyOver: true,
       ),
-      _Facets(mountains.highFacets),
-      _Shapes(<MeadowShape>[mountains.highGullies]),
-      _Fog(mountains.fogBands[1]),
-      _Range(mountains.massif),
-      _Shapes(
-        mountains.strata.shapes,
-        clip: mountains.strata.clip,
-        opacity: mountains.strata.opacity,
-        inside: mountains.massif,
+    for (final MeadowOutline outline in facets.left)
+      MeadowShape.fill(
+        outline,
+        colour: _snowLit,
+        opacity: _snowLitOpacity,
+        onlyOver: true,
       ),
-      _Shapes(
-        mountains.scree.shapes,
-        clip: mountains.scree.clip,
-        opacity: mountains.scree.opacity,
+    for (final List<Offset> rib in snow.ribs)
+      MeadowShape.fill(
+        MeadowOutline.polygon(rib),
+        role: rock,
+        opacity: ribOpacity,
       ),
-      _Shapes(mountains.couloirs),
-      _Facets(mountains.massifFacets),
-      _Shapes(<MeadowShape>[mountains.massifGullies]),
-      _Shapes(mountains.skirt),
-      for (final MeadowFall fall in mountains.falls) _Shapes(fall.gorge),
-      _Fog(mountains.fogBands[2]),
-    ]);
+    if (snow.dots.isNotEmpty)
+      MeadowShape.stroke(
+        MeadowOutline(
+          List<MeadowSegment>.unmodifiable(<MeadowSegment>[
+            for (final MeadowSnowDot dot in snow.dots) ...<MeadowSegment>[
+              MeadowSegment.move(dot.from),
+              MeadowSegment.line(dot.to),
+            ],
+          ]),
+        ),
+        width: _dotWidth,
+        role: rock,
+        opacity: ribOpacity * _dotShare,
+        rounded: true,
+      ),
+  ]);
+}
+
+List<_Item> _mountainItems(MeadowMountains mountains) {
+  final MeadowMountainSnow snow = mountains.snow;
+  return List<_Item>.unmodifiable(<_Item>[
+    _Range(mountains.far),
+    _Shapes(
+      List<MeadowShape>.unmodifiable(<MeadowShape>[
+        for (final List<Offset> outline in <List<Offset>>[
+          ...snow.far.body,
+          ...snow.far.fringe,
+        ])
+          MeadowShape.fill(MeadowOutline.polygon(outline), colour: _snow),
+      ]),
+      clip: mountains.far.outline,
+      opacity: _farSnowOpacity,
+      inside: mountains.far,
+    ),
+    _Fog(mountains.fogBands[0]),
+    _Range(mountains.high),
+    _Shapes(
+      _snowShapes(
+        snow.high,
+        mountains.highFacets,
+        shade: _snowHighShade,
+        rock: MeadowRole.m1d,
+        ribOpacity: _highRibOpacity,
+      ),
+      clip: mountains.high.outline,
+      inside: mountains.high,
+    ),
+    _Facets(mountains.highFacets),
+    _Shapes(<MeadowShape>[mountains.highGullies]),
+    _Fog(mountains.fogBands[1]),
+    _Range(mountains.massif),
+    _Shapes(
+      mountains.strata.shapes,
+      clip: mountains.strata.clip,
+      opacity: mountains.strata.opacity,
+      inside: mountains.massif,
+    ),
+    _Shapes(
+      <MeadowShape>[for (final MeadowFall fall in mountains.falls) fall.alcove],
+      clip: mountains.massif.outline,
+      inside: mountains.massif,
+    ),
+    _Shapes(
+      _snowShapes(
+        snow.massif,
+        mountains.massifFacets,
+        shade: _snowShade,
+        rock: MeadowRole.rS,
+        ribOpacity: _massifRibOpacity,
+      ),
+      clip: mountains.massif.outline,
+      inside: mountains.massif,
+    ),
+    _Shapes(
+      mountains.scree.shapes,
+      clip: mountains.scree.clip,
+      opacity: mountains.scree.opacity,
+    ),
+    _Shapes(mountains.couloirs),
+    _Facets(mountains.massifFacets),
+    _Shapes(<MeadowShape>[mountains.massifGullies]),
+    _Shapes(<MeadowShape>[
+      for (final MeadowFall fall in mountains.falls) ...fall.streamShapes,
+    ]),
+    _Shapes(mountains.skirt),
+    _Shapes(<MeadowShape>[
+      for (final MeadowFall fall in mountains.falls) ...fall.gorge,
+    ]),
+    _Fog(mountains.fogBands[2]),
+  ]);
+}
+
+List<MeadowShape> _poolShapes(MeadowFall fall) {
+  final double fx = fall.footX;
+  final double fy = fall.base;
+  final double fw = fall.footWidth;
+  return List<MeadowShape>.unmodifiable(<MeadowShape>[
+    MeadowShape.shaded(
+      MeadowEllipse(
+        centre: Offset(fx, fy + 1),
+        radiusX: fw * 4.8,
+        radiusY: fw * 1.15,
+      ),
+      const MeadowShade.radial(
+        stops: <MeadowShadeStop>[
+          MeadowShadeStop(0, 0.7, role: MeadowRole.wfHi),
+          MeadowShadeStop(0.55, 0.28, role: MeadowRole.wfHi),
+          MeadowShadeStop(1, 0, role: MeadowRole.wfHi),
+        ],
+      ),
+    ),
+    MeadowShape.fill(
+      MeadowEllipse(
+        centre: Offset(fx, fy + 1),
+        radiusX: fw * 3.1,
+        radiusY: fw * 0.68,
+      ),
+      role: MeadowRole.wfHi,
+      opacity: 0.8,
+    ),
+    MeadowShape.fill(
+      MeadowEllipse(
+        centre: Offset(fx, fy + 0.5),
+        radiusX: fw * 1.5,
+        radiusY: fw * 0.38,
+      ),
+      role: MeadowRole.wfHi,
+      opacity: 0.95,
+    ),
+    MeadowShape.stroke(
+      MeadowOutline(
+        List<MeadowSegment>.unmodifiable(<MeadowSegment>[
+          MeadowSegment.move(Offset(fx - fw * 4.6, fy + 2.6)),
+          MeadowSegment.line(Offset(fx - fw * 3.5, fy + 2.6)),
+          MeadowSegment.move(Offset(fx + fw * 3.4, fy + 3.1)),
+          MeadowSegment.line(Offset(fx + fw * 4.7, fy + 3.1)),
+          MeadowSegment.move(Offset(fx - fw * 2.2, fy + 4.2)),
+          MeadowSegment.line(Offset(fx - fw * 1.3, fy + 4.2)),
+        ]),
+      ),
+      width: 0.8,
+      role: MeadowRole.wfHi,
+      opacity: 0.5,
+      rounded: true,
+    ),
+  ]);
+}
+
+Shader _shadeShader(MeadowShade shade, MeadowGeometry geometry, _Tint tint) {
+  final List<Color> colours = <Color>[
+    for (final MeadowShadeStop stop in shade.stops)
+      () {
+        final Color colour = tint(stop.role, stop.colour);
+        return colour.withValues(alpha: colour.a * stop.opacity);
+      }(),
+  ];
+  final List<double> offsets = <double>[
+    for (final MeadowShadeStop stop in shade.stops) stop.offset,
+  ];
+  if (!shade.radial) {
+    return Gradient.linear(
+      Offset(0, shade.from),
+      Offset(0, shade.to),
+      colours,
+      offsets,
+    );
+  }
+  final Rect box = _geometryBounds(geometry);
+  final double radius = math.max(box.width / 2, 1e-6);
+  final double squash = box.height / 2 / radius;
+  return Gradient.radial(
+    box.center,
+    radius,
+    colours,
+    offsets,
+    TileMode.clamp,
+    Float64List.fromList(<double>[
+      1,
+      0,
+      0,
+      0,
+      0,
+      squash,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      box.center.dy * (1 - squash),
+      0,
+      1,
+    ]),
+  );
+}
 
 class _Paths {
   final Map<Object, Path> _cache = <Object, Path>{};
@@ -2362,7 +2611,7 @@ class _Plan {
 
     final List<_FallPlan> falls = <_FallPlan>[
       for (final MeadowFall fall in mountains.falls)
-        _FallPlan(fall: fall, pool: _shapeBounds(fall.pool)),
+        _FallPlan(fall: fall, pool: _shapesBounds(_poolShapes(fall))),
     ];
 
     final MeadowOldSpruce? oldSpruce = terrain.forest.oldSpruce;
@@ -2459,7 +2708,7 @@ class _Plan {
       falls: <_FallFrames>[
         for (final _FallPlan fall in falls)
           _FallFrames(
-            body: _Frame(fall.fall.bounds, density),
+            body: _Frame(fall.fall.bounds, density * _fallBodySupersample),
             pool: _Frame(fall.pool, density),
             streaks: <_StreakFrame>[
               for (final MeadowStreak streak in fall.fall.streaks)
