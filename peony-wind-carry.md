@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: parked
-Updated: 2026-12-04T20:44:55.603Z
+Updated: 2026-12-04T20:47:36.646Z
 Next ids: c6 D2 R1 S1
 
 ## Goal
@@ -21,7 +21,7 @@ The run ended in draft-pr: the draft FEATURE pull request https://github.com/Sat
 
 ## Next step
 
-The drive entered draft-pr and the run has ended: draft FEATURE pull request; unmet checks: msp feature round-1 blocked: U1. After the owner merges https://github.com/SatanshuMishra/field-notes/pull/397, resume this thread, sync, and run pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug peony-wind-carry --name feature-merged to run clean-up.
+The drive entered clean-up and runs it next.
 
 ## Decisions in force
 
