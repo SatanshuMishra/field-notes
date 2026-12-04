@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: parked
-Updated: 2026-12-04T20:47:36.646Z
+Updated: 2026-12-04T20:47:41.263Z
 Next ids: c6 D2 R1 S1
 
 ## Goal
@@ -17,11 +17,11 @@ Replace the opening animation's wind with the approved mock: three gusts that ne
 
 ## Where things stand
 
-The run ended in draft-pr: the draft FEATURE pull request https://github.com/SatanshuMishra/field-notes/pull/397 into main holds the wind carry. Its one unmet check, U1, is five golden tests (sticker buttons, note float, meadow pages) failing on this Mac by edge-smoothing drift, which the drive found failing the same way on main 603eea3e; the goldens workflow's macos, windows and android jobs on the pull request are the authoritative check. No product test ran on a device. The pull request carries two assumptions: the C7.1 end check is width + 100 x scale, and the 1.10.0 flight motion moved into opening_wind.dart.
+The owner merged the FEATURE pull request https://github.com/SatanshuMishra/field-notes/pull/397 into main as is, before its goldens jobs ran and without a device test, and the drive has taken the feature-merged event and is cleaning up. Its unmet check U1 was five golden tests (sticker buttons, note float, meadow pages) failing on this Mac by edge-smoothing drift that main shares. The pull request carries two assumptions: the C7.1 end check is width + 100 x scale, and the 1.10.0 flight motion moved into opening_wind.dart.
 
 ## Next step
 
-The drive entered clean-up and runs it next.
+Wait for pipeline drive wait on slug peony-wind-carry to return from clean-up, then close the thread if it ends in ready-pr, or park it with its next sentence.
 
 ## Decisions in force
 
