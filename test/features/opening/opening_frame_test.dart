@@ -139,12 +139,28 @@ void main() {
     await _renderAll(tester, seconds: 1.25, stage: 'washed');
   });
 
-  testWidgets('renders the wind curling in', (WidgetTester tester) async {
-    await _renderAll(tester, seconds: 1.45, stage: 'wind');
+  testWidgets('renders the first gust flowing over the flower', (
+    WidgetTester tester,
+  ) async {
+    await _renderAll(tester, seconds: 1.55, stage: 'wind');
   });
 
-  testWidgets('renders the pieces blowing away', (WidgetTester tester) async {
-    await _renderAll(tester, seconds: 1.95, stage: 'blow');
+  testWidgets('renders the gust wrapping the turning bloom', (
+    WidgetTester tester,
+  ) async {
+    await _renderAll(tester, seconds: 1.85, stage: 'wrap');
+  });
+
+  testWidgets('renders the next gusts taking the rest of the flower', (
+    WidgetTester tester,
+  ) async {
+    await _renderAll(tester, seconds: 2.12, stage: 'carry');
+  });
+
+  testWidgets('renders the lines carrying every piece away', (
+    WidgetTester tester,
+  ) async {
+    await _renderAll(tester, seconds: 2.235, stage: 'away');
   });
 
   testWidgets('renders the still drawing under reduce motion', (
