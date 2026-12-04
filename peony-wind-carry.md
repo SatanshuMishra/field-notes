@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: active
-Updated: 2026-12-04T19:23:04.734Z
+Updated: 2026-12-04T19:23:46.362Z
 Next ids: c6 D1 R1 S1
 
 ## Goal
@@ -17,11 +17,11 @@ Replace the opening animation's wind with the approved mock: three gusts that ne
 
 ## Where things stand
 
-The interphase package (docs/specs/peony-wind-carry.*) is written from the mock and passes the record, spec and items checks; its one spec review is running.
+The interphase package (docs/specs/peony-wind-carry.*) is written from the mock and passes the record, spec and items checks; its one spec review is running. The glossary's Opening entry now says gusts carry the flower away, with a new Gust entry, and the run's facts file is drafted.
 
 ## Next step
 
-Apply the spec review's findings, hand the package off, then set up the run under slug peony-wind-carry and start the drive.
+Apply the spec review's findings, hand the package off, then set up the run under slug peony-wind-carry with ~/.mitosis/fireplace/peony-wind-carry/facts.json and start the drive.
 
 ## Decisions in force
 
