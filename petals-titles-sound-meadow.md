@@ -1,7 +1,7 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T19:48:35.223Z
-Next ids: c5 D3 R3 S1
+Updated: 2026-12-04T20:16:01.478Z
+Next ids: c5 D4 R3 S1
 
 ## Goal
 
@@ -26,6 +26,7 @@ Wait for the owner's choices from the proposal page, then run the full-lane pipe
 
 - D1 Petals: cached supersampled pictures: Owner approved the cached-picture fix as recommended; it ships together with the other three fixes.
 - D2 Sound: keep it, with real CC0 recordings: Keep sound. Mood planting uses Pencil circle on paper (SholeColtis, Freesound 683423) boosted to be audible only if the boost keeps its quality, otherwise writing-short-3 (newagesoup, Freesound 335510) as is. Chime on saving a voice or video log: Glockenspiel note. Page turn: Quiet page turn. Ships together with the other fixes.
+- D3 Meadow: structure-reading rules approved, refinements in round two: Round one's structure-reading rules stand. Round two refines them: one climate (temperature, moisture) per meadow, snow depth from height with rock spurs and gully tongues, no hanging fringe, one continuous waterfall fed by a widening stream, and four compositions for balance. Round two awaits approval; ships together with the other fixes.
 
 ## Open risks
 
