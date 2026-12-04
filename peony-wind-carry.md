@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: parked
-Updated: 2026-12-04T20:35:45.423Z
+Updated: 2026-12-04T20:35:49.211Z
 Next ids: c6 D2 R1 S1
 
 ## Goal
@@ -17,11 +17,11 @@ Replace the opening animation's wind with the approved mock: three gusts that ne
 
 ## Where things stand
 
-The drive built the wind carry and opened https://github.com/SatanshuMishra/field-notes/pull/396 (mitosis/wind-carry into feat/peony-wind-carry): all 15 acceptance tests pass against the finished work, review confirmed no blocker, and the run waits in awaiting-merge. The pull request carries two assumptions: the C7.1 end check is width + 100 x scale, and the 1.10.0 flight motion moved into opening_wind.dart.
+The owner merged https://github.com/SatanshuMishra/field-notes/pull/396 (mitosis/wind-carry into feat/peony-wind-carry; all 15 acceptance tests passed, review confirmed no blocker), and the drive has taken the merged event and carries the run on toward the FEATURE pull request into main. The pull request carries two assumptions: the C7.1 end check is width + 100 x scale, and the 1.10.0 flight motion moved into opening_wind.dart.
 
 ## Next step
 
-The drive entered post-merge and runs it next.
+Wait for pipeline drive wait on slug peony-wind-carry to return, then act on its next sentence.
 
 ## Decisions in force
 
