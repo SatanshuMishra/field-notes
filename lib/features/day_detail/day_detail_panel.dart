@@ -32,6 +32,7 @@ import 'package:field_notes/features/log_viewer/log_viewer_panel.dart'
 import 'package:field_notes/features/log_viewer/viewer_chrome.dart'
     show ViewerKeys;
 import 'package:field_notes/features/mood/mood.dart';
+import 'package:field_notes/features/sound/sound_providers.dart';
 import 'package:field_notes/features/today/today_date.dart';
 import 'package:field_notes/features/today/today_providers.dart';
 import 'package:field_notes/state/state.dart';
@@ -177,6 +178,7 @@ class _DayDetailPanelState extends ConsumerState<DayDetailPanel> {
       return;
     }
     setState(() => _forgetDay(date));
+    ref.read(pageTurnCueProvider).turn();
     if (_entryScroll.hasClients) {
       _entryScroll.jumpTo(0);
     }

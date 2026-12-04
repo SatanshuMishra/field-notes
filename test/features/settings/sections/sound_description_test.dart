@@ -49,7 +49,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('A soft pencil sound when you plant a mood.'),
+      find.text(
+        'Soft sounds when you plant a mood, keep a recording or turn to another day.',
+      ),
       findsOneWidget,
     );
   });
