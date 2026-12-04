@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: parked
-Updated: 2026-12-04T20:43:00.651Z
+Updated: 2026-12-04T20:44:23.396Z
 Next ids: c6 D2 R1 S1
 
 ## Goal
@@ -21,7 +21,7 @@ The owner merged https://github.com/SatanshuMishra/field-notes/pull/396 (mitosis
 
 ## Next step
 
-The drive entered feature-pr and runs it next.
+The drive entered draft-pr and the run has ended: draft FEATURE pull request; unmet checks: msp feature round-1 blocked: U1. After the owner merges it, pipeline drive event --name feature-merged runs clean-up. The project's version was left alone: release tag v1.10.0 on origin is ahead of 1.0.0, the highest version the version files hold.
 
 ## Decisions in force
 
