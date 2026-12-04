@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: active
-Updated: 2026-12-04T19:42:56.152Z
+Updated: 2026-12-04T19:43:02.256Z
 Next ids: c6 D2 R1 S1
 
 ## Goal
@@ -17,11 +17,13 @@ Replace the opening animation's wind with the approved mock: three gusts that ne
 
 ## Where things stand
 
-The interphase package (docs/specs/peony-wind-carry.*) is written from the mock and passes the record, spec and items checks; its one spec review is running. The glossary's Opening entry now says gusts carry the flower away, with a new Gust entry, and the run's facts file is drafted.
+The interphase package is handed off: every check passes and the review's four issues are fixed, including an exit pace that speeds a gust and its riders past 120 units into the exit on wide and landscape covers so every piece leaves before the opening ends. The glossary's Opening entry and new Gust entry are written, and the run's facts file is ready.
 
 ## Next step
 
-Apply the spec review's findings, hand the package off, then set up the run under slug peony-wind-carry with ~/.mitosis/fireplace/peony-wind-carry/facts.json and start the drive.
+Run pipeline setup for slug peony-wind-carry with ~/.mitosis/fireplace/peony-wind-carry/facts.json, then pipeline drive supervisor, pipeline drive start and the background wait.
+
+Needs: D1.
 
 ## Decisions in force
 
@@ -36,4 +38,5 @@ Apply the spec review's findings, hand the package off, then set up the run unde
 - Mock: https://claude.ai/artifact/BHvSEPRjaQAUwWZ5qijtA9 (mix: wind Wraps round the bloom, carries off The flower, piece by piece)
 - Mock local copy: /private/tmp/claude-501/s/197328547674/scratchpad/wind-carry/index.html
 - Code: lib/features/opening/opening_plan.dart, opening_painter.dart, opening_art.dart
-- Spec package: docs/specs/peony-wind-carry.md, .decisions.md, .record.json, .items.json, and .mock/ (prototype.html, frames.html and the sixteen reference frames)
+- Spec package: docs/specs/peony-wind-carry.md, .decisions.md, .record.json, .items.json, and .mock/ (prototype.html, frames.html with the exit pace, and the sixteen reference frames)
+- Run facts: ~/.mitosis/fireplace/peony-wind-carry/facts.json
