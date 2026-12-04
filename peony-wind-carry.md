@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: active
-Updated: 2026-12-04T19:06:55.868Z
+Updated: 2026-12-04T19:23:04.734Z
 Next ids: c6 D1 R1 S1
 
 ## Goal
@@ -17,11 +17,11 @@ Replace the opening animation's wind with the approved mock: three gusts that ne
 
 ## Where things stand
 
-Not started.
+The interphase package (docs/specs/peony-wind-carry.*) is written from the mock and passes the record, spec and items checks; its one spec review is running.
 
 ## Next step
 
-Have interphase write the standard-lane brief from the mock (prototype pathway, Work autonomously), then set up the run and start the drive.
+Apply the spec review's findings, hand the package off, then set up the run under slug peony-wind-carry and start the drive.
 
 ## Decisions in force
 
@@ -34,3 +34,4 @@ Have interphase write the standard-lane brief from the mock (prototype pathway, 
 - Mock: https://claude.ai/artifact/BHvSEPRjaQAUwWZ5qijtA9 (mix: wind Wraps round the bloom, carries off The flower, piece by piece)
 - Mock local copy: /private/tmp/claude-501/s/197328547674/scratchpad/wind-carry/index.html
 - Code: lib/features/opening/opening_plan.dart, opening_painter.dart, opening_art.dart
+- Spec package: docs/specs/peony-wind-carry.md, .decisions.md, .record.json, .items.json, and .mock/ (prototype.html, frames.html and the sixteen reference frames)
