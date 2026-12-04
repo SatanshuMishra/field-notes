@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T20:44:15.742Z
+Updated: 2026-12-04T21:15:56.990Z
 Next ids: c5 D9 R3 S5
 
 ## Goal
@@ -16,11 +16,11 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-The owner approved the final mock-up as recommended (D6, D7, D8); the full-lane pipeline is starting, with the readiness gate clear and receipts already configured in the repository. Its waterfall runs from a snow tongue or spring down a widening stream, curves over the lip, drops through a dark wet-rock cleft in the forest to the lake surface, and keeps the app's flowing streaks, foam pool and 18-second drifting mist, adding rising droplets, puffs and rings. Wet meadows (moisture above 0.55) get a second, thinner fall where another gully reaches the lake. New fall randomness uses its own seeded generators, so the approved generation is unchanged. No app code changed.
+The owner said to work autonomously, so interphase runs unattended (intent inferred, gaps filled as assumptions). The spec petals-naming-sound-meadow is written and passes its record, probe, feasibility, spec and items checks: 15 criteria, 43 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow); the recordings criterion is unproven until the owner downloads them. The meadow tests pin the approved generator's own numbers for twelve real seeds. One spec reviewer is running. No app code changed.
 
 ## Next step
 
-Run interphase:feature in the full lane with an interview: intent, frontier rounds (including the four sound files and the do-not-flag entry), read-back; then pipeline setup and the drive.
+Apply the spec reviewer's findings, re-render and recheck the spec, verify the tree guard, mark the spec handed off, then run pipeline setup and start the drive.
 
 ## Decisions in force
 
@@ -44,5 +44,7 @@ Run interphase:feature in the full lane with an interview: intent, frontier roun
 
 ## Where the details live
 
+- Spec files: docs/specs/petals-naming-sound-meadow.md, .decisions.md, .record.json, .items.json, and .mock/ (approved page, meadow generator sources, reference-value scripts).
+- Run facts: ~/.mitosis/fireplace/petals-naming-sound-meadow/facts.json.
 - Proposal page: claude-artifacts slug 8dcaa84f-8c87-450a-b1ee-c028f5796ab9 (final mock-up: animated meadow and waterfall comparisons, naming D mock-ups, remaining choices).
 - Session scratchpad: proposal2/ holds the published page, meadow.js (final generator), meadow-r1.js (round one) and seeds/ (exported meadow geometry); mtest/ holds the generator sources head.js, before.js, body.js and the fall.html close-up harness; petal/ holds the Impeller probe tests and render strips.
