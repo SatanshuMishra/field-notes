@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T19:30:05.050Z
+Updated: 2026-12-04T19:30:25.317Z
 Next ids: c5 D1 R3 S1
 
 ## Goal
@@ -16,7 +16,7 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-All four diagnosed and a proposal page published for the owner's approval (artifact 8dcaa84f-8c87-450a-b1ee-c028f5796ab9). Petals: Impeller 4-sample edges plus per-frame redraw of sub-pixel veins; fix is a cached 4x-density picture per petal shape. Titles: concept B (recording becomes a tilted card you name), suggested title is the reflection question else day and time of day. Sound: assets/sounds files are 0.1 s of silence; recommend keeping with CC0 pencil and chime. Meadow: JS prototype of ridge-reading snow, saddle fingers, ledges, gully fans and a sourced waterfall, on its own random stream. No code changed.
+All four diagnosed and a proposal page published for the owner's approval. Petals: Impeller 4-sample edges plus per-frame redraw of sub-pixel veins; fix is a cached 4x-density picture per petal shape. Titles: concept B (recording becomes a tilted card you name), suggested title is the reflection question else day and time of day. Sound: assets/sounds files are 0.1 s of silence; recommend keeping with CC0 pencil and chime. Meadow: JS prototype of ridge-reading snow, saddle fingers, ledges, gully fans and a sourced waterfall, on its own random stream. No code changed.
 
 ## Next step
 
@@ -32,3 +32,6 @@ Wait for the owner's choices from the proposal page, then run the full-lane pipe
 ## Settled, do not reopen
 
 ## Where the details live
+
+- Proposal page: claude-artifacts slug 8dcaa84f-8c87-450a-b1ee-c028f5796ab9 (choices, mock-ups, meadow before/after, petal renders).
+- Scratchpad proposal folder of this session: meadow.js prototype, seeds/ exported meadow geometry, petal render strips; petal/ holds the Impeller probe tests.
