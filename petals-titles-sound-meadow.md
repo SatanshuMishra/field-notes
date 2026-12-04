@@ -1,7 +1,7 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T22:29:43.979Z
-Next ids: c5 D11 R3 S5
+Updated: 2026-12-04T22:30:28.879Z
+Next ids: c5 D12 R3 S5
 
 ## Goal
 
@@ -27,12 +27,12 @@ Needs: D2, D9.
 ## Decisions in force
 
 - D1 Petals: cached supersampled pictures: Owner approved the cached-picture fix as recommended; it ships together with the other three fixes.
-- D2 Sound: keep it, with real CC0 recordings: Keep sound. Mood planting uses Pencil circle on paper (SholeColtis, Freesound 683423) boosted to be audible only if the boost keeps its quality, otherwise writing-short-3 (newagesoup, Freesound 335510) as is. Chime on saving a voice or video log: Glockenspiel note. Page turn: Quiet page turn. Ships together with the other fixes.
 - D6 Waterfall: approved as shown in the final mock-up: Approved as shown. Each fall is fed by a snow tongue or spring through a widening stream, curves over the lip, drops through a wet-rock cleft in the forest to the lake surface, and keeps the app's streak flow (5/9 dash at 28 px per 1.1 s, 3/13 at 32 px per 0.91 s), foam pool and 18-second drifting mist, adding 8 rising droplets, 3 puffs and 2 rings per fall. Wet meadows (moisture above 0.55) get a second fall at 0.62 volume where another gully reaches the lake at least 130 px away. Fall randomness uses its own seeded generators.
 - D7 Naming: concept D with weekday and part of day as the suggested name: Concept D, Kept as: Keep saves at once, the status line becomes Kept as over a hand-inked rule, the grey default is weekday and part of day, typing replaces it, Save stands where Keep was, Esc or back keeps the grey name, and the saved toast has no Add a title action.
 - D8 Existing meadows: rebalance every meadow once: Every meadow is regenerated with the new generator; the far range, forest, lake, sky and flowers stay as they are, and the same seed always gives the same meadow.
 - D9 hand-off: build the petals-naming-sound-meadow spec through the pipeline drive: Hand the spec to pipeline setup and the drive: 6 Steps in four MSPs (petals, naming, sound, meadow), 15 criteria with 44 named tests, criterion 5.10 (the recordings) unproven until the owner downloads them; the drive carries the run to pull requests and never merges.
 - D10 repair: plan fail: amend-spec: Plan refused to start because the spec's kept-as Step lists six files under test/accessibility/baselines/ (capture android-light, macos-dark, macos-light, windows-dark, windows-light and immersive android-dark) in its write set, these match the referee marker *baseline*, and no Step may write the referee; only a spec amendment can change a Step's files (no build has started yet), so a rerun or a run-home correction would hit the same validation.
+- D11 Sound: writing-short-3 for planting a mood: The owner chose writing-short-3. The shipped sounds are writing-short-3 for planting a mood (pencil.wav), Glockenspiel note for keeping a voice or video log (chime.wav), and Quiet page turn for moving to another day (page_turn.wav), each 44.1 kHz mono 16-bit under the existing asset names.
 
 ## Open risks
 
