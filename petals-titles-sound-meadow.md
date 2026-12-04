@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T22:08:04.324Z
+Updated: 2026-12-04T22:08:06.645Z
 Next ids: c5 D10 R3 S5
 
 ## Goal
@@ -20,9 +20,7 @@ The owner said to work autonomously, so interphase runs unattended (intent infer
 
 ## Next step
 
-Act on what pipeline drive wait returns: when the run rests in awaiting-merge, park the thread naming the pull requests the owner merges; otherwise follow the wait's next sentence.
-
-Needs: D9, R2.
+The drive entered repair and runs it next.
 
 ## Decisions in force
 
