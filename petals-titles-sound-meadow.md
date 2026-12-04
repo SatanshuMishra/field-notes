@@ -1,7 +1,7 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T20:39:15.669Z
-Next ids: c5 D6 R3 S5
+Updated: 2026-12-04T20:43:24.269Z
+Next ids: c5 D7 R3 S5
 
 ## Goal
 
@@ -27,7 +27,7 @@ Wait for the owner's pasted choices from the final mock-up (waterfall as shown o
 - D1 Petals: cached supersampled pictures: Owner approved the cached-picture fix as recommended; it ships together with the other three fixes.
 - D2 Sound: keep it, with real CC0 recordings: Keep sound. Mood planting uses Pencil circle on paper (SholeColtis, Freesound 683423) boosted to be audible only if the boost keeps its quality, otherwise writing-short-3 (newagesoup, Freesound 335510) as is. Chime on saving a voice or video log: Glockenspiel note. Page turn: Quiet page turn. Ships together with the other fixes.
 - D4 Naming: concept D, Kept as: Owner chose D. The suggested-name rule (weekday and part of day, for example Friday evening, recommended) still needs its own confirmation.
-- D5 Meadow: v2 generation approved, waterfall to be fixed not removed: v2 generation approved apart from the waterfall. The fall keeps v2's stream and single drop art but continues to the lake, with the pool, drifting mist and the flowing streak animation; a final mock-up shows it animated.
+- D6 Waterfall: approved as shown in the final mock-up: Approved as shown. Each fall is fed by a snow tongue or spring through a widening stream, curves over the lip, drops through a wet-rock cleft in the forest to the lake surface, and keeps the app's streak flow (5/9 dash at 28 px per 1.1 s, 3/13 at 32 px per 0.91 s), foam pool and 18-second drifting mist, adding 8 rising droplets, 3 puffs and 2 rings per fall. Wet meadows (moisture above 0.55) get a second fall at 0.62 volume where another gully reaches the lake at least 130 px away. Fall randomness uses its own seeded generators.
 
 ## Open risks
 
