@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: parked
-Updated: 2026-12-04T20:44:23.396Z
+Updated: 2026-12-04T20:44:55.603Z
 Next ids: c6 D2 R1 S1
 
 ## Goal
@@ -17,11 +17,11 @@ Replace the opening animation's wind with the approved mock: three gusts that ne
 
 ## Where things stand
 
-The owner merged https://github.com/SatanshuMishra/field-notes/pull/396 (mitosis/wind-carry into feat/peony-wind-carry; all 15 acceptance tests passed, review confirmed no blocker), and the drive has taken the merged event and carries the run on toward the FEATURE pull request into main. The pull request carries two assumptions: the C7.1 end check is width + 100 x scale, and the 1.10.0 flight motion moved into opening_wind.dart.
+The run ended in draft-pr: the draft FEATURE pull request https://github.com/SatanshuMishra/field-notes/pull/397 into main holds the wind carry. Its one unmet check, U1, is five golden tests (sticker buttons, note float, meadow pages) failing on this Mac by edge-smoothing drift, which the drive found failing the same way on main 603eea3e; the goldens workflow's macos, windows and android jobs on the pull request are the authoritative check. No product test ran on a device. The pull request carries two assumptions: the C7.1 end check is width + 100 x scale, and the 1.10.0 flight motion moved into opening_wind.dart.
 
 ## Next step
 
-The drive entered draft-pr and the run has ended: draft FEATURE pull request; unmet checks: msp feature round-1 blocked: U1. After the owner merges it, pipeline drive event --name feature-merged runs clean-up. The project's version was left alone: release tag v1.10.0 on origin is ahead of 1.0.0, the highest version the version files hold.
+The drive entered draft-pr and the run has ended: draft FEATURE pull request; unmet checks: msp feature round-1 blocked: U1. After the owner merges https://github.com/SatanshuMishra/field-notes/pull/397, resume this thread, sync, and run pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug peony-wind-carry --name feature-merged to run clean-up.
 
 ## Decisions in force
 
