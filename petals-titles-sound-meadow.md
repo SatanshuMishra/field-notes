@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T22:35:47.537Z
+Updated: 2026-12-04T22:36:46.916Z
 Next ids: c5 D12 R3 S5
 
 ## Goal
@@ -16,11 +16,11 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-The owner said to work autonomously, so interphase runs unattended (intent inferred, gaps filled as assumptions). The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow); the recordings criterion is unproven until the owner downloads them. The spec reviewer's seven findings were fixed once each (video shutter in the kept-as Step, comets kept mounted through saving, microphone closed and wake hold released at Keep, ground skirt kept from before the new pass, fall motion added to meadow_motion.dart reusing its helpers with the existing mist drift kept, weekday from calendar_month's weekdayNames, recordings preparation owned by this session's hand-over with the measured -1 dBFS and 9 dB rule). The three sounds are prepared as 44.1 kHz mono 16-bit WAVs under the existing asset names, in the session scratchpad sounds/out folder: pencil.wav is writing-short-3 at its own level, because Pencil circle on paper needed 18 to 20 dB of gain to match the glockenspiel, over the 9 dB limit; chime.wav is the glockenspiel lowered 0.95 dB to a -1.1 dBTP peak; page_turn.wav is trimmed and faded at its own level. The three sounds and their NOTICE entry are in SatanshuMishra/field-notes#399 (feat/real-sound-recordings), open for the owner to merge; it merges in any order with the run's pull requests. The pipeline drive holds the run on FEATURE branch feat/petals-naming-sound-meadow (run home ~/.mitosis/fireplace/petals-naming-sound-meadow); the code graph is stale at 91dcff4a because its rebuild stalls, so the drive plans without fresh import coupling.
+The owner said to work autonomously, so interphase runs unattended (intent inferred, gaps filled as assumptions). The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow); the recordings criterion is unproven until the owner downloads them. The spec reviewer's seven findings were fixed once each (video shutter in the kept-as Step, comets kept mounted through saving, microphone closed and wake hold released at Keep, ground skirt kept from before the new pass, fall motion added to meadow_motion.dart reusing its helpers with the existing mist drift kept, weekday from calendar_month's weekdayNames, recordings preparation owned by this session's hand-over with the measured -1 dBFS and 9 dB rule). The three sounds are prepared as 44.1 kHz mono 16-bit WAVs under the existing asset names, in the session scratchpad sounds/out folder: pencil.wav is writing-short-3 at its own level, because Pencil circle on paper needed 18 to 20 dB of gain to match the glockenspiel, over the 9 dB limit; chime.wav is the glockenspiel lowered 0.95 dB to a -1.1 dBTP peak; page_turn.wav is trimmed and faded at its own level. The three real recordings and their NOTICE entry are on main (SatanshuMishra/field-notes#399, merged); planting a mood plays the new pencil sound, and the chime and page turn play once the run's naming and sound pull requests add their triggers. The pipeline drive holds the run on FEATURE branch feat/petals-naming-sound-meadow (run home ~/.mitosis/fireplace/petals-naming-sound-meadow); the code graph is stale at 91dcff4a because its rebuild stalls, so the drive plans without fresh import coupling.
 
 ## Next step
 
-Act on what pipeline drive wait returns; the owner merges SatanshuMishra/field-notes#399 when ready.
+Act on what pipeline drive wait returns: when the run rests in awaiting-merge, park the thread naming the pull requests the owner merges; otherwise follow the wait's next sentence.
 
 Needs: D9, D11.
 
@@ -51,5 +51,4 @@ Needs: D9, D11.
 - Run facts: ~/.mitosis/fireplace/petals-naming-sound-meadow/facts.json.
 - Proposal page: claude-artifacts slug 8dcaa84f-8c87-450a-b1ee-c028f5796ab9 (final mock-up: animated meadow and waterfall comparisons, naming D mock-ups, remaining choices).
 - Sounds: /private/tmp/claude-501/s/833439560856/scratchpad/sounds/ holds the four Freesound originals (dl-<id>/) and the measure and process scripts (scripts/); a reboot can clear it.
-- Sound branch worktree: ~/.mitosis/fireplace/real-sound-recordings holds feat/real-sound-recordings; remove it with git worktree remove once the pull request merges.
 - Session scratchpad: proposal2/ holds the published page, meadow.js (final generator), meadow-r1.js (round one) and seeds/ (exported meadow geometry); mtest/ holds the generator sources head.js, before.js, body.js and the fall.html close-up harness; petal/ holds the Impeller probe tests and render strips.
