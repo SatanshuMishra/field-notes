@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T21:36:51.886Z
+Updated: 2026-12-04T21:48:30.501Z
 Next ids: c5 D10 R3 S5
 
 ## Goal
@@ -16,11 +16,11 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-The owner said to work autonomously, so interphase runs unattended (intent inferred, gaps filled as assumptions). The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow); the recordings criterion is unproven until the owner downloads them. The spec reviewer's seven findings were fixed once each (video shutter in the kept-as Step, comets kept mounted through saving, microphone closed and wake hold released at Keep, ground skirt kept from before the new pass, fall motion added to meadow_motion.dart reusing its helpers with the existing mist drift kept, weekday from calendar_month's weekdayNames, recordings preparation owned by this session's hand-over with the measured -1 dBFS and 9 dB rule). No app code changed yet.
+The owner said to work autonomously, so interphase runs unattended (intent inferred, gaps filled as assumptions). The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow); the recordings criterion is unproven until the owner downloads them. The spec reviewer's seven findings were fixed once each (video shutter in the kept-as Step, comets kept mounted through saving, microphone closed and wake hold released at Keep, ground skirt kept from before the new pass, fall motion added to meadow_motion.dart reusing its helpers with the existing mist drift kept, weekday from calendar_month's weekdayNames, recordings preparation owned by this session's hand-over with the measured -1 dBFS and 9 dB rule). No app code changed yet. pipeline setup is running in the background and is held up by a graphify rebuild whose one worker spins with no output; the refresh hook's 30-minute stall watchdog ends it, after which setup records a stale-graph problem and continues. The run's subject is "add crisp petals, naming on keep, sounds and new meadows" (the longer one exceeded the 72-character title limit).
 
 ## Next step
 
-Run pipeline run-do-not-flag, then pipeline setup for slug petals-naming-sound-meadow with ~/.mitosis/fireplace/petals-naming-sound-meadow/facts.json, fixing any problem it names, then start the drive and its wait.
+When the background pipeline setup exits, fix any problem it names and rerun it, then run pipeline drive supervisor, pipeline drive start for slug petals-naming-sound-meadow, and pipeline drive wait in the background.
 
 Needs: D9, R2.
 
