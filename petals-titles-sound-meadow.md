@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T22:35:32.178Z
+Updated: 2026-12-04T22:35:47.537Z
 Next ids: c5 D12 R3 S5
 
 ## Goal
@@ -50,5 +50,6 @@ Needs: D9, D11.
 - Spec files: docs/specs/petals-naming-sound-meadow.md, .decisions.md, .record.json, .items.json, and .mock/ (approved page, meadow generator sources, reference-value scripts).
 - Run facts: ~/.mitosis/fireplace/petals-naming-sound-meadow/facts.json.
 - Proposal page: claude-artifacts slug 8dcaa84f-8c87-450a-b1ee-c028f5796ab9 (final mock-up: animated meadow and waterfall comparisons, naming D mock-ups, remaining choices).
-- Sounds: /private/tmp/claude-501/s/833439560856/scratchpad/sounds/ holds the four Freesound originals (dl-<id>/), the prepared pencil.wav, chime.wav and page_turn.wav (out/), and the measure and process scripts (scripts/); a reboot can clear it.
+- Sounds: /private/tmp/claude-501/s/833439560856/scratchpad/sounds/ holds the four Freesound originals (dl-<id>/) and the measure and process scripts (scripts/); a reboot can clear it.
+- Sound branch worktree: ~/.mitosis/fireplace/real-sound-recordings holds feat/real-sound-recordings; remove it with git worktree remove once the pull request merges.
 - Session scratchpad: proposal2/ holds the published page, meadow.js (final generator), meadow-r1.js (round one) and seeds/ (exported meadow geometry); mtest/ holds the generator sources head.js, before.js, body.js and the fall.html close-up harness; petal/ holds the Impeller probe tests and render strips.
