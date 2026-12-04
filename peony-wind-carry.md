@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: active
-Updated: 2026-12-04T19:43:02.256Z
+Updated: 2026-12-04T19:43:13.702Z
 Next ids: c6 D2 R1 S1
 
 ## Goal
@@ -21,9 +21,7 @@ The interphase package is handed off: every check passes and the review's four i
 
 ## Next step
 
-Run pipeline setup for slug peony-wind-carry with ~/.mitosis/fireplace/peony-wind-carry/facts.json, then pipeline drive supervisor, pipeline drive start and the background wait.
-
-Needs: D1.
+The drive entered plan and runs it next.
 
 ## Decisions in force
 
