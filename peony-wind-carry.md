@@ -1,7 +1,7 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: parked
-Updated: 2026-12-04T20:47:41.263Z
-Next ids: c6 D2 R1 S1
+Updated: 2026-12-04T20:47:52.311Z
+Next ids: c6 D2 R2 S1
 
 ## Goal
 
@@ -28,6 +28,8 @@ Wait for pipeline drive wait on slug peony-wind-carry to return from clean-up, t
 - D1 hand-off: build the wind carry as one unattended drive under slug peony-wind-carry: Hand the package to pipeline setup with ~/.mitosis/fireplace/peony-wind-carry/facts.json and start the drive; it runs unattended to the pull request, and only the owner merges.
 
 ## Open risks
+
+- R1 Accepted by the owner, who merged without a device test: tap-to-skip, the motion itself and the faster landscape exit have not been seen on a device, and the goldens jobs had not run at merge. Bears on c5.
 
 ## Settled, do not reopen
 
