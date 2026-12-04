@@ -243,8 +243,6 @@ Future<void> _pumpVoiceSheet(
   required double textScale,
   required int questionIndex,
 }) async {
-  final TextEditingController title = TextEditingController();
-  addTearDown(title.dispose);
   await _openVoice(
     tester,
     platform: platform,
@@ -258,7 +256,6 @@ Future<void> _pumpVoiceSheet(
         onStart: () {},
         onStop: () {},
         onCancel: () {},
-        titleController: title,
         questionIndex: questionIndex,
       ),
     ),
@@ -599,7 +596,7 @@ void main() {
       await _openVoice(
         tester,
         platform: TargetPlatform.macOS,
-        window: const Size(873, 632),
+        window: const Size(873, 588),
         ambientScaler: scaler,
         recorder: recorder,
       );
@@ -636,7 +633,7 @@ void main() {
         await _expectEveryQuestion(
           tester,
           platform: TargetPlatform.android,
-          window: const Size(320, 568),
+          window: const Size(320, 520),
           textScale: textScale,
           expectText: (_Rendered rendered, String reason) {
             expect(

@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +9,7 @@ import 'package:field_notes/data/media/media_work_budget.dart';
 import 'package:field_notes/design/feedback/toast.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/services/capture_service.dart';
+import 'package:field_notes/domain/services/sound_service.dart';
 import 'package:field_notes/domain/settings/app_settings.dart';
 import 'package:field_notes/features/capture/audio/audio_inputs.dart';
 import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
@@ -19,6 +22,9 @@ import 'package:field_notes/features/capture/voice/voice_composer.dart'
     show voiceSavedToastMessage;
 import 'package:field_notes/features/capture/voice/voice_recorder.dart';
 import 'package:field_notes/features/capture/voice/voice_recorder_provider.dart';
+import 'package:field_notes/features/entry_cards/compact/log_preview.dart'
+    show suggestedLogName;
+import 'package:field_notes/features/sound/sound_providers.dart';
 import 'package:field_notes/features/today/today_date.dart';
 import 'package:field_notes/features/today/today_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
@@ -79,7 +85,12 @@ class _VideoComposerConnectorState
   bool _closing = false;
   bool _asking = false;
   bool _cameraOn = true;
-  final TextEditingController _title = TextEditingController();
+  final TextEditingController _name = TextEditingController();
+  String? _keptEntryId;
+  String _suggestedName = '';
+  bool _suggestedStored = false;
+  bool _naming = false;
+  Uint8List? _keptStill;
   Future<void>? _cameraChange;
   VoiceRecorder? _voiceRecorder;
   Duration _elapsed = Duration.zero;
@@ -182,7 +193,9 @@ class _VideoComposerConnectorState
   @override
   void setState(VoidCallback fn) {
     super.setState(fn);
-    _wakeHold.update(live: !_closing && _phase.stage.holdsDeviceAwake);
+    _wakeHold.update(
+      live: !_closing && _keptEntryId == null && _phase.stage.holdsDeviceAwake,
+    );
   }
 
   Future<void> _prepare() async {
@@ -633,31 +646,102 @@ class _VideoComposerConnectorState
     if (entryId == null || !mounted) {
       return;
     }
-    _closing = true;
+    await _keep(entryId);
+  }
+
+  Future<void> _keep(String entryId) async {
+    _keptEntryId = entryId;
     _wakeHold.update(live: false);
-    final String title = _title.text;
     final ProviderContainer scope = ProviderScope.containerOf(
       context,
       listen: false,
     );
     await _release();
-    final bool named = await nameRecordedLog(
+    if (!mounted) {
+      return;
+    }
+    unawaited(ref.read(soundServiceProvider).play(SoundCue.chime));
+    final String suggested = suggestedLogName(ref.read(todayClockProvider)());
+    final bool stored = await nameRecordedLog(
       scope,
       entryId: entryId,
-      title: title,
+      title: suggested,
       timeout: widget.saveTimeout,
     );
     if (!mounted) {
       return;
     }
+    setState(() {
+      _phase = VideoRecorderPhase.kept;
+      _suggestedName = suggested;
+      _suggestedStored = stored;
+      _errorMessage = stored ? null : recorderTitleFailedMessage;
+    });
+  }
+
+  Future<void> _saveName() async {
+    final String? entryId = _keptEntryId;
+    if (entryId == null ||
+        _closing ||
+        _naming ||
+        _phase != VideoRecorderPhase.kept) {
+      return;
+    }
+    final String typed = _name.text.trim();
+    final String? title = typed.isNotEmpty
+        ? typed
+        : (_suggestedStored ? null : _suggestedName);
+    if (title != null) {
+      setState(() {
+        _naming = true;
+        _errorMessage = null;
+      });
+      final bool stored = await nameRecordedLog(
+        ProviderScope.containerOf(context, listen: false),
+        entryId: entryId,
+        title: title,
+        timeout: widget.saveTimeout,
+      );
+      if (!mounted) {
+        return;
+      }
+      if (!stored) {
+        setState(() {
+          _naming = false;
+          _errorMessage = recorderTitleFailedMessage;
+        });
+        return;
+      }
+    }
+    _finishKept(entryId);
+  }
+
+  void _finishKept(String entryId) {
+    if (_closing) {
+      return;
+    }
+    _closing = true;
     showRecorderKeptToast(
       context,
-      message: voiceTake ? voiceSavedToastMessage : videoSavedToastMessage,
-      entryId: entryId,
-      title: title,
-      named: named,
+      message: _cameraOn ? videoSavedToastMessage : voiceSavedToastMessage,
     );
-    closeImmersiveRecorder<String>(context, result: entryId);
+    Navigator.of(context).pop<String>(entryId);
+  }
+
+  Future<Uint8List?> _stillOf(CaptureMedia? thumbnail) async {
+    switch (thumbnail) {
+      case null:
+        return null;
+      case CaptureBytes(:final List<int> bytes):
+        return Uint8List.fromList(bytes);
+      case CaptureFile(:final File file):
+        try {
+          return await file.readAsBytes();
+        } on FileSystemException catch (error) {
+          debugPrint('Video thumbnail read failed: ${error.message}');
+          return null;
+        }
+    }
   }
 
   Future<String> _captureVoice(
@@ -686,6 +770,7 @@ class _VideoComposerConnectorState
     final CaptureService service = await ref.read(
       captureServiceProvider.future,
     );
+    _keptStill = await _stillOf(recording.thumbnail);
     final CaptureResult result = await service.capture(
       VideoCaptureRequest(
         date: widget.date,
@@ -764,6 +849,13 @@ class _VideoComposerConnectorState
 
   Future<void> _leave() async {
     if (_closing || _asking) {
+      return;
+    }
+    final String? keptEntryId = _keptEntryId;
+    if (keptEntryId != null) {
+      if (!_naming && _phase == VideoRecorderPhase.kept) {
+        _finishKept(keptEntryId);
+      }
       return;
     }
     switch (_phase) {
@@ -854,7 +946,7 @@ class _VideoComposerConnectorState
     _stopTicker();
     _wakeHold.dispose();
     unawaited(_endUnkeptTake().whenComplete(_release));
-    _title.dispose();
+    _name.dispose();
     super.dispose();
   }
 
@@ -903,8 +995,25 @@ class _VideoComposerConnectorState
       savingHint: videoSavingHint,
       levels: _cameraOn ? _recorder.level : _voice.level,
       hearing: _cameraOn ? _recorder.hearingNow : _voice.hearingNow,
-      titleController: _title,
+      kept: _keptName(),
+      keptStill: switch (_keptStill) {
+        final Uint8List bytes => MemoryImage(bytes),
+        null => null,
+      },
       dayLine: _dayLine(),
+    );
+  }
+
+  RecorderKeptName? _keptName() {
+    if (_keptEntryId == null) {
+      return null;
+    }
+    return RecorderKeptName(
+      controller: _name,
+      suggestedName: _suggestedName,
+      day: parseDateKey(widget.date) ?? ref.read(todayClockProvider)(),
+      onSave: () => unawaited(_saveName()),
+      saving: _naming,
     );
   }
 

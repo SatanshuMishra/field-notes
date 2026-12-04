@@ -6,6 +6,7 @@ import '../../../domain/models/models.dart';
 import '../../../domain/notes/markdown/markdown.dart';
 import '../../../domain/notes/note_photos.dart';
 import '../../../domain/notes/note_plain_text.dart';
+import '../../calendar/model/calendar_month.dart' show weekdayNames;
 import '../../note_engine/capabilities.dart';
 import '../util/duration_format.dart';
 
@@ -31,6 +32,9 @@ String partOfDayFor(int hour) {
   }
   return 'night';
 }
+
+String suggestedLogName(DateTime at) =>
+    '${weekdayNames(firstWeekday: at.weekday).first} ${partOfDayFor(at.hour)}';
 
 String logStampFor(BuildContext context, int createdAtMs) {
   if (createdAtMs < 0 || createdAtMs > _maxEpochMs) {

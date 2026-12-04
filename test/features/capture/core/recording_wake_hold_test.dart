@@ -83,6 +83,7 @@ void main() {
         StagePhase.recording: true,
         StagePhase.paused: true,
         StagePhase.saving: true,
+        StagePhase.kept: false,
       },
     );
 
@@ -114,6 +115,7 @@ void main() {
         VideoRecorderPhase.recording: StagePhase.recording,
         VideoRecorderPhase.paused: StagePhase.paused,
         VideoRecorderPhase.saving: StagePhase.saving,
+        VideoRecorderPhase.kept: StagePhase.kept,
         VideoRecorderPhase.denied: StagePhase.idle,
       },
     );

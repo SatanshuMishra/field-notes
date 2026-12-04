@@ -34,6 +34,7 @@ Future<void> _pumpApp(
         videoRecorderProvider.overrideWith((Ref ref) => recorder),
         captureServiceProvider.overrideWith((Ref ref) => service),
         reflectionPromptsOff(),
+        ...keptStepOverrides(),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -138,6 +139,7 @@ void main() {
     expect(find.text(videoSaveTimeoutMessage), findsNothing);
     expect(service.requests, hasLength(1));
     expect(service.requests.single, isA<VideoCaptureRequest>());
+    await finishKeptName(tester);
     await tester.pump(_fade);
     await _settle(tester);
     expect(find.byType(VideoRecorderSheet), findsNothing);

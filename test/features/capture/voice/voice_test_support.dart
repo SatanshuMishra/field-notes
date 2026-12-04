@@ -3,13 +3,20 @@ import 'dart:async';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/services/capture_service.dart';
 import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
+import 'package:field_notes/features/capture/immersive/immersive.dart';
 import 'package:field_notes/features/capture/voice/voice_recorder.dart';
 import 'package:field_notes/features/capture/voice/voice_recorder_sheet.dart';
+import 'package:field_notes/features/sound/sound_providers.dart';
+import 'package:field_notes/state/repository_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../day_detail/support/day_detail_harness.dart'
+    show FakeJournalRepository;
+import '../../sound/support/fake_sound_player.dart';
 
 Widget voiceHarness(Widget child) {
   return MaterialApp(
@@ -25,6 +32,26 @@ Widget voiceSheetHarness(Widget child) {
     ],
     child: voiceHarness(child),
   );
+}
+
+Override quietSounds([FakeSoundPlayer? player]) =>
+    soundPlayerProvider.overrideWithValue(player ?? FakeSoundPlayer());
+
+List<Override> keptStepOverrides() => <Override>[
+  quietSounds(),
+  soundEnabledProvider.overrideWithValue(true),
+  journalRepositoryProvider.overrideWithValue(FakeJournalRepository()),
+];
+
+Future<void> finishKeptName(WidgetTester tester) async {
+  for (int step = 0; step < 20; step++) {
+    if (find.byKey(recorderNameSaveKey).evaluate().isNotEmpty) {
+      break;
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await tester.tap(find.byKey(recorderNameSaveKey));
+  await tester.pump();
 }
 
 Future<void> startVoiceTake(WidgetTester tester) async {

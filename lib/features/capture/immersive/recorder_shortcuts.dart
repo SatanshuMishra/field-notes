@@ -2,6 +2,8 @@ import 'package:field_notes/design/keyboard/shortcut_modifier.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+const String recorderNameKeyHint = 'return saves · esc keeps it as shown';
+
 enum RecorderPrimaryVerb {
   start('start'),
   pause('pause'),

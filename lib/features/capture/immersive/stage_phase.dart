@@ -10,13 +10,15 @@ const String stageCountdownWords = 'Breathe in… recording starts in';
 const String stageRecordingStatus = 'I’m listening. Take your time.';
 const String stagePausedStatus = 'Paused. Nothing’s lost.';
 const String stageSavingFallbackStatus = 'Saving…';
+const String stageKeptStatus = 'Kept as';
 
 enum StagePhase {
   idle(announcement: 'Ready to record'),
   breathing(announcement: 'Recording starts in 3'),
   recording(announcement: 'Recording'),
   paused(announcement: 'Paused'),
-  saving(announcement: 'Saving');
+  saving(announcement: 'Saving'),
+  kept(announcement: 'Kept');
 
   const StagePhase({required this.announcement});
 
@@ -28,7 +30,7 @@ enum StagePhase {
 
   bool get isUnderway => index >= recording.index;
 
-  bool get holdsDeviceAwake => this != idle;
+  bool get holdsDeviceAwake => this != idle && this != kept;
 
   String statusText({required ShellLayout layout, String? savingText}) {
     return switch (this) {
@@ -40,6 +42,7 @@ enum StagePhase {
       StagePhase.recording => stageRecordingStatus,
       StagePhase.paused => stagePausedStatus,
       StagePhase.saving => savingText ?? stageSavingFallbackStatus,
+      StagePhase.kept => stageKeptStatus,
     };
   }
 }

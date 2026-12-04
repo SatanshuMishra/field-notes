@@ -62,6 +62,7 @@ void main() {
             StagePhase.recording => CaptureButtonForm.pause,
             StagePhase.paused => CaptureButtonForm.resume,
             StagePhase.saving => CaptureButtonForm.saving,
+            StagePhase.kept => CaptureButtonForm.kept,
           },
       ],
     );

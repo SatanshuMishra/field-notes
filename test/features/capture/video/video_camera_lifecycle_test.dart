@@ -38,6 +38,7 @@ Widget _recorderApp({
       videoRecorderProvider.overrideWith((Ref ref) => recorder),
       captureServiceProvider.overrideWith((Ref ref) => service),
       reflectionPromptsOff(),
+      ...keptStepOverrides(),
     ],
     child: videoHarness(const _RecorderTrigger(date: '2026-07-21')),
   );
@@ -120,6 +121,9 @@ void main() {
 
     expect(service.requests, hasLength(1));
     expect(recorder.stopCalls, 1);
+    expect(recorder.releaseCalls, 1);
+    await finishKeptName(tester);
+    await _settle(tester);
     expect(recorder.releaseCalls, 1);
     expect(find.byType(VideoRecorderSheet), findsNothing);
 

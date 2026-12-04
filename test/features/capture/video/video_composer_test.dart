@@ -43,6 +43,7 @@ Widget _recorderApp({
       videoRecorderProvider.overrideWith((Ref ref) => recorder),
       captureServiceProvider.overrideWith((Ref ref) => service),
       reflectionPromptsOff(),
+      ...keptStepOverrides(),
     ],
     child: videoHarness(
       _RecorderTrigger(date: '2026-07-21', onResult: onResult),
@@ -122,6 +123,8 @@ void main() {
     expect(request.durationMs, 6000);
     expect(request.type, EntryType.video);
     expect(request.thumbnail, isNotNull);
+    await finishKeptName(tester);
+    await tester.pumpAndSettle();
     expect(result, 'entry-1');
     expect(find.byType(VideoRecorderSheet), findsNothing);
   });
@@ -154,6 +157,8 @@ void main() {
     expect(request.type, EntryType.video);
     expect(request.durationMs, 6000);
     expect(request.thumbnail, isNotNull);
+    await finishKeptName(tester);
+    await tester.pumpAndSettle();
     expect(result, 'entry-1');
     expect(find.byType(VideoRecorderSheet), findsNothing);
   });

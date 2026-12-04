@@ -21,7 +21,8 @@ enum VoiceRecorderPhase {
   breathing(StagePhase.breathing),
   recording(StagePhase.recording),
   paused(StagePhase.paused),
-  saving(StagePhase.saving);
+  saving(StagePhase.saving),
+  kept(StagePhase.kept);
 
   const VoiceRecorderPhase(this.stage);
 
@@ -45,6 +46,7 @@ const Key voiceTakeIndicatorKey = ValueKey<String>('voice-take-indicator');
 
 const Key _letGoSlotKey = ValueKey<String>('voice-let-go-slot');
 const Key _takeActionsSlotKey = ValueKey<String>('voice-take-actions-slot');
+const Key _keptSlotKey = ValueKey<String>('voice-kept-slot');
 
 ValueKey<String> voiceOrbFormKey(CaptureButtonForm form) =>
     ValueKey<String>('voice-orb-form-${form.name}');
@@ -56,6 +58,7 @@ const String voiceStartNowLabel = 'Start now';
 const String voicePauseLabel = 'Pause recording';
 const String voiceResumeLabel = 'Resume recording';
 const String voiceSavingLabel = 'Saving';
+const String voiceKeptLabel = 'Kept';
 const String voiceOrbShortcutHint = 'Shortcut: Space';
 
 String voiceKeepShortcutHint(TargetPlatform platform) =>
@@ -161,7 +164,7 @@ class VoiceRecorderSheet extends StatefulWidget {
     this.levels = const Stream<double>.empty(),
     this.savingText = voiceSavingStatus,
     this.hearing = MicrophoneHearing.hearing,
-    this.titleController,
+    this.kept,
     this.questionIndex,
     this.dayLine,
   });
@@ -183,7 +186,7 @@ class VoiceRecorderSheet extends StatefulWidget {
   final Stream<double> levels;
   final String savingText;
   final MicrophoneHearing hearing;
-  final TextEditingController? titleController;
+  final RecorderKeptName? kept;
   final int? questionIndex;
   final CaptureDayLine? dayLine;
 
@@ -201,6 +204,9 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
   VoiceRecorderPhase get _phase => widget.phase;
 
   bool get _saving => _phase == VoiceRecorderPhase.saving;
+
+  RecorderKeptName? get _keptName =>
+      _phase == VoiceRecorderPhase.kept ? widget.kept : null;
 
   bool get _canKeep => _phase.isTaking && !widget.asking;
 
@@ -255,7 +261,7 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
       VoiceRecorderPhase.breathing => RecorderPrimaryVerb.start,
       VoiceRecorderPhase.recording => RecorderPrimaryVerb.pause,
       VoiceRecorderPhase.paused => RecorderPrimaryVerb.resume,
-      VoiceRecorderPhase.saving => null,
+      VoiceRecorderPhase.saving || VoiceRecorderPhase.kept => null,
     };
   }
 
@@ -267,7 +273,7 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
     null => null,
   };
 
-  VoidCallback? get _keepKey => _canKeep ? widget.onStop : null;
+  VoidCallback? get _keepKey => _canKeep ? widget.onStop : _keptName?.save;
 
   RecorderLeaveVerb? get _leaveVerb {
     if (_saving) {
@@ -281,12 +287,14 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
   VoidCallback? get _leaveKey =>
       _leaveVerb == null ? null : (widget.onDismiss ?? widget.onCancel);
 
-  String _keyHint(BuildContext context) => recorderKeyHint(
-    platform: Theme.of(context).platform,
-    primary: _orbTap == null ? null : _orbVerb,
-    keep: _keepKey != null,
-    leave: _leaveKey == null ? null : _leaveVerb,
-  );
+  String _keyHint(BuildContext context) => _keptName != null
+      ? recorderNameKeyHint
+      : recorderKeyHint(
+          platform: Theme.of(context).platform,
+          primary: _orbTap == null ? null : _orbVerb,
+          keep: _keepKey != null,
+          leave: _leaveKey == null ? null : _leaveVerb,
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -299,16 +307,20 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
         child: holdsChromeWhileFocused(
           child: RecorderSurface(
             leaveKey: voiceCloseKey,
-            holdComets: _phase == VoiceRecorderPhase.breathing || _saving,
+            holdComets:
+                _phase == VoiceRecorderPhase.breathing ||
+                _saving ||
+                _phase == VoiceRecorderPhase.kept,
             dayLine: widget.dayLine,
             onLeave: _saving || widget.asking ? null : widget.onCancel,
             trailing: _trailing(context, sidebar),
-            title: _title(),
-            question: ReflectionPrompt(
-              phase: _phase.stage,
-              showKicker: true,
-              initialIndex: widget.questionIndex,
-            ),
+            question: _phase == VoiceRecorderPhase.kept
+                ? null
+                : ReflectionPrompt(
+                    phase: _phase.stage,
+                    showKicker: true,
+                    initialIndex: widget.questionIndex,
+                  ),
             centre: _OrbZone(
               phase: _phase,
               sidebar: sidebar,
@@ -323,14 +335,6 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
         ),
       ),
     );
-  }
-
-  Widget? _title() {
-    final TextEditingController? controller = widget.titleController;
-    if (controller == null) {
-      return null;
-    }
-    return RecorderTitleField(controller: controller, readOnly: _saving);
   }
 
   Widget _trailing(BuildContext context, bool sidebar) {
@@ -362,7 +366,9 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
                   padding: EdgeInsets.only(left: sidebar ? _inputGap : 0),
                   child: RecorderInputButton(
                     levels: widget.levels,
-                    takeLevels: _phase == VoiceRecorderPhase.idle
+                    takeLevels:
+                        _phase == VoiceRecorderPhase.idle ||
+                            _phase == VoiceRecorderPhase.kept
                         ? null
                         : widget.levels,
                   ),
@@ -374,6 +380,16 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
 
   Widget _status(BuildContext context) {
     final String? errorMessage = widget.errorMessage;
+    final RecorderKeptName? kept = _keptName;
+    if (kept != null) {
+      return RecorderNameStep(
+        kept: kept,
+        arrangement: RecorderArrangement.voice,
+        elapsed: widget.elapsed,
+        errorMessage: errorMessage,
+        onDismiss: widget.onCancel,
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -420,7 +436,17 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
 
   Widget _actions(bool sidebar) {
     final Widget? content;
-    if (widget.asking) {
+    final RecorderKeptName? kept = _keptName;
+    if (kept != null) {
+      content = KeyedSubtree(
+        key: _keptSlotKey,
+        child: Align(
+          heightFactor: 1,
+          alignment: sidebar ? Alignment.center : Alignment.centerRight,
+          child: RecorderNameSave(kept: kept),
+        ),
+      );
+    } else if (widget.asking) {
       content = KeyedSubtree(
         key: _letGoSlotKey,
         child: LetGoPanel(
@@ -495,7 +521,9 @@ class _OrbZone extends StatelessWidget {
     VoiceRecorderPhase.breathing => VoiceLevelStage.breathing,
     VoiceRecorderPhase.recording => VoiceLevelStage.recording,
     VoiceRecorderPhase.paused => VoiceLevelStage.paused,
-    VoiceRecorderPhase.idle || VoiceRecorderPhase.saving => null,
+    VoiceRecorderPhase.saving ||
+    VoiceRecorderPhase.kept => VoiceLevelStage.settled,
+    VoiceRecorderPhase.idle => null,
   };
 
   Widget _settleGlow(double zone) {
@@ -564,9 +592,13 @@ class _Orb extends StatelessWidget {
     VoiceRecorderPhase.paused => voiceResumeLabel,
     VoiceRecorderPhase.idle => voiceStartLabel,
     VoiceRecorderPhase.saving => voiceSavingLabel,
+    VoiceRecorderPhase.kept => voiceKeptLabel,
   };
 
-  double get _opacity => onTap == null && phase != VoiceRecorderPhase.saving
+  double get _opacity =>
+      onTap == null &&
+          phase != VoiceRecorderPhase.saving &&
+          phase != VoiceRecorderPhase.kept
       ? voiceSavingOrbOpacity
       : 1;
 
@@ -611,6 +643,11 @@ class _Orb extends StatelessWidget {
       ),
       CaptureButtonForm.pause || CaptureButtonForm.stop => IconStickerGlyphIcon(
         glyph: IconStickerGlyph.pause,
+        color: _orbGlyphInk,
+        size: _glyphSize,
+      ),
+      CaptureButtonForm.kept => IconStickerGlyphIcon(
+        glyph: IconStickerGlyph.check,
         color: _orbGlyphInk,
         size: _glyphSize,
       ),
@@ -685,7 +722,8 @@ class _OrbDisc extends StatelessWidget {
     CaptureButtonForm.ready ||
     CaptureButtonForm.pause ||
     CaptureButtonForm.stop ||
-    CaptureButtonForm.resume => 1,
+    CaptureButtonForm.resume ||
+    CaptureButtonForm.kept => 1,
   };
 
   double get _opacity => switch (form) {
@@ -694,7 +732,8 @@ class _OrbDisc extends StatelessWidget {
     CaptureButtonForm.ready ||
     CaptureButtonForm.countdown ||
     CaptureButtonForm.pause ||
-    CaptureButtonForm.stop => 1,
+    CaptureButtonForm.stop ||
+    CaptureButtonForm.kept => 1,
   };
 
   @override

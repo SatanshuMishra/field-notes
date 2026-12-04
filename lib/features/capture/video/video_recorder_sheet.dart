@@ -31,7 +31,8 @@ enum VideoRecorderPhase {
   recording,
   paused,
   saving,
-  denied;
+  denied,
+  kept;
 
   StagePhase get stage => switch (this) {
     VideoRecorderPhase.preparing ||
@@ -42,6 +43,7 @@ enum VideoRecorderPhase {
     VideoRecorderPhase.recording => StagePhase.recording,
     VideoRecorderPhase.paused => StagePhase.paused,
     VideoRecorderPhase.saving => StagePhase.saving,
+    VideoRecorderPhase.kept => StagePhase.kept,
   };
 }
 
@@ -75,6 +77,7 @@ const String videoStopAndKeepLabel = 'Stop and keep';
 const String videoCameraLabel = 'Camera';
 const String videoTryAgainLabel = 'Try again';
 const String videoSavingHint = 'Saving your video…';
+const String videoKeptLabel = 'Kept';
 
 String videoSwitchCameraLabel(VideoCaptureDevice device) =>
     'Switch to ${device.label.toLowerCase()}';
@@ -92,6 +95,7 @@ const Color _deniedFill = Color(0xB81C1713);
 const Color _deniedEdge = Color(0x24F3E6D1);
 const Color _deniedInk = Color(0xFFDCCAB0);
 const Color _questionShadow = Color(0x73000000);
+const Color _keptVeil = Color(0xA614100C);
 
 const double _disabledOpacity = 0.5;
 const double videoPausedShutterOpacity = 0.55;
@@ -155,6 +159,8 @@ const EdgeInsets _deniedPadding = EdgeInsets.symmetric(
 const Key _armingHintLineKey = ValueKey<String>('video-arming-hint-line');
 const Key _letGoPanelSlotKey = ValueKey<String>('video-let-go-panel-slot');
 const Key _controlsSlotKey = ValueKey<String>('video-controls-slot');
+const Key _keptSlotKey = ValueKey<String>('video-kept-slot');
+const Key videoKeptStillKey = ValueKey<String>('video-kept-still');
 
 class VideoRecorderSheet extends StatefulWidget {
   const VideoRecorderSheet({
@@ -187,7 +193,8 @@ class VideoRecorderSheet extends StatefulWidget {
     this.deniedMessage = cameraPermissionMessage,
     this.levels = const Stream<double>.empty(),
     this.hearing = MicrophoneHearing.hearing,
-    this.titleController,
+    this.kept,
+    this.keptStill,
     this.dayLine,
   });
 
@@ -219,7 +226,8 @@ class VideoRecorderSheet extends StatefulWidget {
   final String deniedMessage;
   final Stream<double> levels;
   final MicrophoneHearing hearing;
-  final TextEditingController? titleController;
+  final RecorderKeptName? kept;
+  final ImageProvider? keptStill;
   final CaptureDayLine? dayLine;
 
   @override
@@ -285,6 +293,7 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
       case VideoRecorderPhase.paused:
       case VideoRecorderPhase.saving:
       case VideoRecorderPhase.denied:
+      case VideoRecorderPhase.kept:
         _breath.stop();
     }
   }
@@ -328,6 +337,8 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
   bool get _isGettingReady => _gettingReadyIn(_phase);
   bool get _isSaving => _phase == VideoRecorderPhase.saving;
   bool get _isDenied => _phase == VideoRecorderPhase.denied;
+  RecorderKeptName? get _keptName =>
+      _phase == VideoRecorderPhase.kept ? widget.kept : null;
   bool get _canPause => widget.supportsPause && widget.onPause != null;
   bool get _cannotHear =>
       _phase == VideoRecorderPhase.idle &&
@@ -343,7 +354,8 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
         VideoRecorderPhase.paused => true,
         VideoRecorderPhase.preparing ||
         VideoRecorderPhase.saving ||
-        VideoRecorderPhase.denied => false,
+        VideoRecorderPhase.denied ||
+        VideoRecorderPhase.kept => false,
       };
 
   VoidCallback? get _toggleCamera {
@@ -377,7 +389,12 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
   }
 
   RecorderPrimaryVerb? get _shutterVerb {
-    if (_isSaving || _isGettingReady || _isAsking || _cannotHear || _isDenied) {
+    if (_isSaving ||
+        _isGettingReady ||
+        _isAsking ||
+        _cannotHear ||
+        _isDenied ||
+        _keptName != null) {
       return null;
     }
     if (_isRecording) {
@@ -413,7 +430,7 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
 
   VoidCallback? get _primaryKey => _primaryAction(_primaryVerb);
 
-  VoidCallback? get _keepKey => _isTaking ? widget.onStop : null;
+  VoidCallback? get _keepKey => _isTaking ? widget.onStop : _keptName?.save;
 
   RecorderLeaveVerb? get _leaveVerb {
     if (_isSaving) {
@@ -428,14 +445,19 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
     null => null,
   };
 
-  String get _keyHint => recorderKeyHint(
-    platform: Theme.of(context).platform,
-    primary: _primaryKey == null ? null : _primaryVerb,
-    keep: _keepKey != null,
-    leave: _leaveKey == null ? null : _leaveVerb,
-  );
+  String get _keyHint => _keptName != null
+      ? recorderNameKeyHint
+      : recorderKeyHint(
+          platform: Theme.of(context).platform,
+          primary: _primaryKey == null ? null : _primaryVerb,
+          keep: _keepKey != null,
+          leave: _leaveKey == null ? null : _leaveVerb,
+        );
 
   String get _shutterLabel {
+    if (_keptName != null) {
+      return videoKeptLabel;
+    }
     if (_phase == VideoRecorderPhase.breathing) {
       return videoSkipBreathLabel;
     }
@@ -470,8 +492,7 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
                 glow: !widget.cameraOn && !_isDenied,
                 background: _background(sidebar),
                 trailing: _trailing(sidebar),
-                title: _title(),
-                question: _question(sidebar),
+                question: _keptName == null ? _question(sidebar) : null,
                 centre: _isDenied ? _deniedPanel() : null,
                 status: DefaultTextStyle.merge(
                   style: _statusOverPicture,
@@ -496,31 +517,47 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
     );
   }
 
-  Widget? _title() {
-    final TextEditingController? controller = widget.titleController;
-    if (controller == null || _isDenied) {
-      return null;
-    }
-    return RecorderTitleField(
-      controller: controller,
-      overPicture: true,
-      readOnly: _isSaving,
-    );
-  }
-
   Widget _background(bool sidebar) {
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
-        if (widget.cameraOn) ?_feed(),
+        if (_keptName != null) _keptStill() else if (widget.cameraOn) ?_feed(),
         IgnorePointer(child: Center(child: _centrePiece(sidebar))),
       ],
     );
   }
 
+  Widget _keptStill() {
+    final ImageProvider? still = widget.keptStill;
+    return ExcludeSemantics(
+      child: Stack(
+        key: videoKeptStillKey,
+        fit: StackFit.expand,
+        children: <Widget>[
+          if (still != null)
+            Image(
+              image: still,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (
+                BuildContext context,
+                Object error,
+                StackTrace? stack,
+              ) => const SizedBox.shrink(),
+            ),
+          const ColoredBox(color: _keptVeil),
+        ],
+      ),
+    );
+  }
+
   Widget? _gestures(bool sidebar) {
     final CameraControls? controls = widget.controls;
-    if (sidebar || controls == null || !widget.cameraOn || _isDenied) {
+    if (sidebar ||
+        controls == null ||
+        !widget.cameraOn ||
+        _isDenied ||
+        _keptName != null) {
       return null;
     }
     return CameraGestureLayer(
@@ -687,6 +724,18 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
   }
 
   Widget _status() {
+    final RecorderKeptName? kept = _keptName;
+    if (kept != null) {
+      return RecorderNameStep(
+        kept: kept,
+        arrangement: widget.cameraOn
+            ? RecorderArrangement.video
+            : RecorderArrangement.voice,
+        elapsed: widget.elapsed,
+        errorMessage: widget.errorMessage,
+        onDismiss: widget.onLeave,
+      );
+    }
     final String? nudge = _isRecording ? widget.nudgeMessage : null;
     final String? error = widget.errorMessage;
     final Widget? line = _statusLine();
@@ -825,6 +874,12 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
   }
 
   Widget _actions(bool sidebar) {
+    final RecorderKeptName? kept = _keptName;
+    if (kept != null) {
+      return _fadeSwitch(
+        KeyedSubtree(key: _keptSlotKey, child: _keptControls(sidebar, kept)),
+      );
+    }
     return _fadeSwitch(
       _isAsking
           ? KeyedSubtree(
@@ -857,6 +912,34 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
         SizedBox(
           width: slot,
           child: _fadeSwitch(_isTaking ? _keepControl(sidebar) : null),
+        ),
+      ],
+    );
+  }
+
+  Widget _keptControls(bool sidebar, RecorderKeptName kept) {
+    if (!sidebar) {
+      return Row(
+        children: <Widget>[
+          Expanded(child: Center(heightFactor: 1, child: _shutter(sidebar))),
+          const SizedBox(width: _bottomBarControlGap),
+          Flexible(child: RecorderNameSave(kept: kept)),
+        ],
+      );
+    }
+    return Row(
+      children: <Widget>[
+        const Spacer(),
+        _shutter(sidebar),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(left: _sidebarControlGap),
+            child: Align(
+              heightFactor: 1,
+              alignment: Alignment.centerLeft,
+              child: RecorderNameSave(kept: kept),
+            ),
+          ),
         ),
       ],
     );
@@ -911,7 +994,7 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
   }
 
   double _shutterOpacity(VoidCallback? tap) {
-    if (_phase == VideoRecorderPhase.arming) {
+    if (_phase == VideoRecorderPhase.arming || _keptName != null) {
       return 1;
     }
     if (tap == null) {

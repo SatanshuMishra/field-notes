@@ -75,6 +75,7 @@ Future<void> _pumpComposer(
         voiceRecorderProvider.overrideWith((Ref ref) => voice),
         captureServiceProvider.overrideWith((Ref ref) => service),
         reflectionPromptsOff(),
+        ...keptStepOverrides(),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -244,6 +245,8 @@ void main() {
     expect(voice.startCalls, 1);
     expect(voice.stopCalls, 1);
     expect(voice.releaseSavedCalls, 1);
+    await finishKeptName(tester);
+    await _settle(tester);
     expect(find.text(voiceSavedToastMessage), findsOneWidget);
     expect(find.text(videoSavedToastMessage), findsNothing);
 
@@ -592,6 +595,8 @@ void main() {
     expect(voice.stopCalls, 1);
     expect(service.requests, hasLength(1));
     expect(service.requests.single, isA<VoiceCaptureRequest>());
+    await finishKeptName(tester);
+    await _settle(tester);
     expect(find.byType(VideoRecorderSheet), findsNothing);
 
     voice.elapsed = Duration.zero;
@@ -609,6 +614,8 @@ void main() {
     expect(recorder.stopCalls, 1);
     expect(service.requests, hasLength(2));
     expect(service.requests.last, isA<VideoCaptureRequest>());
+    await finishKeptName(tester);
+    await _settle(tester);
     expect(find.byType(VideoRecorderSheet), findsNothing);
 
     await _closeAll(tester);

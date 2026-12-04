@@ -7,6 +7,7 @@ import 'package:field_notes/domain/services/capture_service.dart';
 import 'package:field_notes/domain/settings/app_settings.dart';
 import 'package:field_notes/domain/settings/input_profile.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
+import 'package:field_notes/features/capture/immersive/immersive.dart';
 import 'package:field_notes/features/capture/voice/voice_composer.dart';
 import 'package:field_notes/features/capture/voice/voice_recorder.dart';
 import 'package:field_notes/features/capture/voice/voice_recorder_provider.dart';
@@ -153,6 +154,7 @@ Future<void> _pumpApp(
           (Ref ref) => Stream<AppSettings>.value(settings),
         ),
         reflectionPromptsEnabledProvider.overrideWithValue(false),
+        ...keptStepOverrides(),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -191,9 +193,14 @@ Future<List<String>> _keepUntilToast(WidgetTester tester) async {
   }
 
   await tester.tap(find.byKey(voiceSavePillKey));
+  bool named = false;
   for (int frame = 0; frame < 600; frame += 1) {
     await tester.pump(const Duration(milliseconds: 8));
     lookForCleaningStatus();
+    if (!named && find.byKey(recorderNameSaveKey).evaluate().isNotEmpty) {
+      named = true;
+      await tester.tap(find.byKey(recorderNameSaveKey));
+    }
     if (find.text(voiceSavedToastMessage).evaluate().isNotEmpty) {
       return statusesSeen;
     }

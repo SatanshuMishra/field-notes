@@ -89,6 +89,7 @@ void main() {
             voiceRecorderProvider.overrideWith((Ref ref) => recorder),
             captureServiceProvider.overrideWith((Ref ref) => service),
             reflectionPromptsEnabledProvider.overrideWithValue(false),
+            ...keptStepOverrides(),
           ],
           child: voiceHarness(
             _Trigger(
@@ -110,6 +111,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 60));
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump(const Duration(milliseconds: 300));
+      await finishKeptName(tester);
+      await tester.pump(const Duration(milliseconds: 600));
 
       expect(service.captureCalls, 1);
       expect(result, 'entry-1');

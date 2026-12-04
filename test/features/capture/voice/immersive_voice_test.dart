@@ -98,6 +98,7 @@ Future<_Rig> _openVoice(
         voiceRecorderProvider.overrideWith((Ref ref) => rig.recorder),
         captureServiceProvider.overrideWith((Ref ref) => rig.service),
         reflectionPromptsEnabledProvider.overrideWithValue(prompts),
+        ...keptStepOverrides(),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -487,6 +488,11 @@ void main() {
 
     gate.complete();
     await tester.pump();
+    await tester.pump(_step);
+    expect(_phase(tester), VoiceRecorderPhase.kept);
+    expect(_orbOpacity(tester), 1);
+
+    await finishKeptName(tester);
     await tester.pump(_fade);
     expect(rig.results, <String?>['entry-1']);
     await _finish(tester);
@@ -619,15 +625,32 @@ void main() {
         pauseGlyph: false,
         micGlyph: false,
         glow: null,
-        level: null,
+        level: VoiceLevelStage.settled,
         timer: false,
       );
       shown.add(_status(tester));
 
-      expect(shown.toSet(), hasLength(5));
-
       gate.complete();
       await tester.pump();
+      await tester.pump(_pastCrossFade);
+      _expectPhase(
+        tester,
+        status: stageKeptStatus,
+        announced: StagePhase.kept,
+        orbLabel: voiceKeptLabel,
+        orbEnabled: false,
+        opacity: 1,
+        pauseGlyph: false,
+        micGlyph: false,
+        glow: null,
+        level: VoiceLevelStage.settled,
+        timer: false,
+      );
+      shown.add(_status(tester));
+
+      expect(shown.toSet(), hasLength(6));
+
+      await finishKeptName(tester);
       await tester.pump(_fade);
       expect(rig.results, <String?>['entry-1']);
       handle.dispose();
@@ -647,6 +670,9 @@ void main() {
     expect(find.bySemanticsLabel(voiceKeepLabel), findsOneWidget);
 
     await _tapAndSettle(tester, find.text(voiceKeepLabel));
+    await finishKeptName(tester);
+    await tester.pump(_fade);
+    await tester.pump(_step);
 
     expect(recording.recorder.stopCalls, 1);
     expect(recording.recorder.releaseSavedCalls, 1);
@@ -666,6 +692,9 @@ void main() {
     expect(_status(tester), stagePausedStatus);
 
     await _tapAndSettle(tester, find.text(voiceKeepLabel));
+    await finishKeptName(tester);
+    await tester.pump(_fade);
+    await tester.pump(_step);
 
     expect(paused.recorder.stopCalls, 1);
     expect(paused.service.requests, hasLength(1));
@@ -845,6 +874,7 @@ void main() {
 
       gate.complete();
       await tester.pump();
+      await finishKeptName(tester);
       await tester.pump(_fade);
       expect(saving.results, <String?>['entry-1']);
 
@@ -972,6 +1002,8 @@ void main() {
     expect(mac.recorder.cancelCalls, 0);
 
     await _chord(tester, LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.enter);
+    expect(_phase(tester), VoiceRecorderPhase.kept);
+    await _chord(tester, LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.enter);
     expect(mac.recorder.stopCalls, 1);
     expect(mac.results, <String?>['entry-1']);
     expect(find.byType(VoiceRecorderSheet), findsNothing);
@@ -985,6 +1017,12 @@ void main() {
     expect(phone.recorder.startCalls, 1);
     expect(_status(tester), stageRecordingStatus);
 
+    await _chord(
+      tester,
+      LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.enter,
+    );
+    expect(_phase(tester), VoiceRecorderPhase.kept);
     await _chord(
       tester,
       LogicalKeyboardKey.controlLeft,
