@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
-Status: active
-Updated: 2026-12-04T20:31:33.988Z
+Status: parked
+Updated: 2026-12-04T20:32:37.136Z
 Next ids: c6 D2 R1 S1
 
 ## Goal
@@ -17,11 +17,11 @@ Replace the opening animation's wind with the approved mock: three gusts that ne
 
 ## Where things stand
 
-The interphase package is handed off: every check passes and the review's four issues are fixed, including an exit pace that speeds a gust and its riders past 120 units into the exit on wide and landscape covers so every piece leaves before the opening ends. The glossary's Opening entry and new Gust entry are written, and the run's facts file is ready.
+The drive built the wind carry and opened https://github.com/SatanshuMishra/field-notes/pull/396 (mitosis/wind-carry into feat/peony-wind-carry): all 15 acceptance tests pass against the finished work, review confirmed no blocker, and the run waits in awaiting-merge. The pull request carries two assumptions: the C7.1 end check is width + 100 x scale, and the 1.10.0 flight motion moved into opening_wind.dart.
 
 ## Next step
 
-The drive entered awaiting-merge: pull requests are ready to merge; it resumes on pipeline drive event --name merged.
+The owner merges https://github.com/SatanshuMishra/field-notes/pull/396; then resume this thread, sync the checkout, and run pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug peony-wind-carry --name merged, followed by the background wait.
 
 ## Decisions in force
 
