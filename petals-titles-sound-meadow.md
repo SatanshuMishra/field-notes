@@ -1,7 +1,7 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T20:16:17.920Z
-Next ids: c5 D4 R3 S1
+Updated: 2026-12-04T20:17:02.302Z
+Next ids: c5 D4 R3 S4
 
 ## Goal
 
@@ -16,11 +16,11 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-Petals (D1), sound (D2) and the meadow's structure-reading rules (D3) are approved. Round-two proposal page published on the same artifact, version 1796415351-393b: meadow v2 generator (one climate per meadow, snow depth from height with rock spurs and gully tongues, no fringe, one continuous fall fed by a widening stream, four compositions that rescale front and back range heights) and two new naming concepts, D Kept as (the status line becomes a fill-in line; recommended) and E Its own card (the real Today card rises with its name line open). Suggested name recommended as weekday and part of day, for example Friday evening. The owner rejected round one's naming concepts A, B and C. Balancing changes existing meadows' range heights once; the page offers rebalance-all (recommended) or a stored generator version. No code changed.
+Petals (D1), sound (D2) and the meadow's structure-reading rules (D3) are approved. Round-two proposal page published on the same artifact, version 1796415351-393b: meadow v2 generator (one climate per meadow, snow depth from height with rock spurs and gully tongues, no fringe, one continuous fall fed by a widening stream, four compositions that rescale front and back range heights) and two new naming concepts, D Kept as (the status line becomes a fill-in line; recommended) and E Its own card (the real Today card rises with its name line open). Suggested name recommended as weekday and part of day, for example Friday evening. Balancing changes existing meadows' range heights once; the page offers rebalance-all (recommended) or a stored generator version. No code changed.
 
 ## Next step
 
-Wait for the owner's round-two choices (naming concept and suggested name, meadow round two, existing meadows) and for the four Freesound originals in a folder they name. Then run the pencil boost test (match the glockenspiel's loudness with peaks below -1 dBFS; fall back to writing-short-3 if hiss becomes audible or the gain exceeds 9 dB) and start the full-lane pipeline with all four fixes. Prototype sources live in the session scratchpad: proposal2 (index.html, meadow.js v2) and mtest (head.js, before.js, body.js); copy them into the run before the scratchpad is cleared.
+Wait for the owner's round-two choices (naming concept and suggested name, meadow round two, existing meadows) and the four Freesound originals in a folder they name. Then run the pencil boost test (match the glockenspiel's loudness with peaks below -1 dBFS; fall back to writing-short-3 if hiss becomes audible or the gain exceeds 9 dB), copy the scratchpad prototypes into the run, and start the full-lane pipeline with all four fixes.
 
 Needs: D1, D2, D3, R2.
 
@@ -37,7 +37,11 @@ Needs: D1, D2, D3, R2.
 
 ## Settled, do not reopen
 
+- S1 Round one's naming concepts A, B and C are rejected: A and C were bland; B's stock props (instant photo, tape label, tilted keepsake) and the app offering a name as its own made it feel generated.
+- S2 A rounded name field with a send button reads as a chat box.
+- S3 Two-step waterfalls read as a sword guard at meadow scale with a ledge, a splash or a foam pool between steps; falls are one drop.
+
 ## Where the details live
 
-- Proposal page: claude-artifacts slug 8dcaa84f-8c87-450a-b1ee-c028f5796ab9 (choices, mock-ups, meadow before/after, petal renders).
-- Scratchpad proposal folder of this session: meadow.js prototype, seeds/ exported meadow geometry, petal render strips; petal/ holds the Impeller probe tests.
+- Proposal page: claude-artifacts slug 8dcaa84f-8c87-450a-b1ee-c028f5796ab9 (round-two choices, naming mock-ups, meadow comparison).
+- Session scratchpad: proposal2/ holds the round-two page, meadow.js (v2 generator), meadow-r1.js (round one) and seeds/ (exported meadow geometry); mtest/ holds the v2 sources head.js, before.js, body.js; petal/ holds the Impeller probe tests and render strips.
