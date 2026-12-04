@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: parked
-Updated: 2026-12-04T20:32:37.136Z
+Updated: 2026-12-04T20:35:45.423Z
 Next ids: c6 D2 R1 S1
 
 ## Goal
@@ -21,7 +21,7 @@ The drive built the wind carry and opened https://github.com/SatanshuMishra/fiel
 
 ## Next step
 
-The owner merges https://github.com/SatanshuMishra/field-notes/pull/396; then resume this thread, sync the checkout, and run pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug peony-wind-carry --name merged, followed by the background wait.
+The drive entered post-merge and runs it next.
 
 ## Decisions in force
 
