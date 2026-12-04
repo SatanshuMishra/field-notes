@@ -52,6 +52,14 @@ are not relicensed under the Apache License.
 - assets/fonts/: the Caveat, Instrument Sans and Newsreader typefaces, each
   under the SIL Open Font License, Version 1.1, in the matching *-OFL.txt file.
 
+- assets/sounds/: recordings from Freesound, each dedicated to the public
+  domain under Creative Commons Zero 1.0
+  (https://creativecommons.org/publicdomain/zero/1.0/), and trimmed, faded
+  and converted for Field Notes. pencil.wav is writing-short-3 by newagesoup
+  (https://freesound.org/s/335510/), chime.wav is Glockenspiel_31_b3_04 by
+  cabled_mess (https://freesound.org/s/348906/), and page_turn.wav is Quiet
+  Page Turn - 8 by SpaceJoe (https://freesound.org/s/484968/).
+
 - test/domain/notes/markdown/fixtures/commonmark-0.31.2.json and
   test/domain/notes/markdown/fixtures/gfm-0.29-gfm.json: examples from the
   CommonMark Spec by John MacFarlane and the GitHub Flavored Markdown Spec,
