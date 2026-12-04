@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T20:26:23.321Z
+Updated: 2026-12-04T20:38:27.975Z
 Next ids: c5 D6 R3 S4
 
 ## Goal
@@ -16,13 +16,13 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-Petals (D1), sound (D2) and the meadow's structure-reading rules (D3) are approved. Round-two proposal page published on the same artifact, version 1796415351-393b: meadow v2 generator (one climate per meadow, snow depth from height with rock spurs and gully tongues, no fringe, one continuous fall fed by a widening stream, four compositions that rescale front and back range heights) and two new naming concepts, D Kept as (the status line becomes a fill-in line; recommended) and E Its own card (the real Today card rises with its name line open). Suggested name recommended as weekday and part of day, for example Friday evening. Balancing changes existing meadows' range heights once; the page offers rebalance-all (recommended) or a stored generator version. No code changed.
+Superseded below by the final mock-up. Round-two proposal page published on the same artifact, version 1796415351-393b: meadow v2 generator (one climate per meadow, snow depth from height with rock spurs and gully tongues, no fringe, one continuous fall fed by a widening stream, four compositions that rescale front and back range heights) and two new naming concepts, D Kept as (the status line becomes a fill-in line; recommended) and E Its own card (the real Today card rises with its name line open). Suggested name recommended as weekday and part of day, for example Friday evening. Balancing changes existing meadows' range heights once; the page offers rebalance-all (recommended) or a stored generator version. No code changed.
 
 ## Next step
 
-Wait for the owner's round-two choices (naming concept and suggested name, meadow round two, existing meadows) and the four Freesound originals in a folder they name. Then run the pencil boost test (match the glockenspiel's loudness with peaks below -1 dBFS; fall back to writing-short-3 if hiss becomes audible or the gain exceeds 9 dB), copy the scratchpad prototypes into the run, and start the full-lane pipeline with all four fixes.
+Wait for the owner's pasted choices from the final mock-up (waterfall as shown or mist only, suggested name, existing meadows) and the four Freesound originals in a folder they name. Then run the pencil boost test, copy the scratchpad prototypes into the run, and start the full-lane pipeline with all four fixes.
 
-Needs: D1, D2, D3, R2.
+Needs: D1, D2, D4, D5, R2.
 
 ## Decisions in force
 
