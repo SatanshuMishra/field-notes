@@ -6,6 +6,14 @@ Write the entries in plain English for the people who use Field Notes: say clear
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-04
+
+This release changes how the opening drawing ends: the wind now carries the peony away.
+
+### Improved
+
+- When Field Notes starts, the wind no longer stops beside the peony. Three gusts blow in from the left; the first wraps around the flower as it turns and drops its petals, and the gusts carry every petal and leaf off the screen while the stem stays planted and springs back. Today is ready about a tenth of a second later than before.
+
 ## [1.10.0] - 2026-11-19
 
 This release opens Field Notes with a short ink drawing of a peony, and the app no longer shows white while it starts.
