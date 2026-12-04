@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T22:13:47.322Z
+Updated: 2026-12-04T22:29:24.154Z
 Next ids: c5 D11 R3 S5
 
 ## Goal
@@ -16,11 +16,13 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-The owner said to work autonomously, so interphase runs unattended (intent inferred, gaps filled as assumptions). The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow); the recordings criterion is unproven until the owner downloads them. The spec reviewer's seven findings were fixed once each (video shutter in the kept-as Step, comets kept mounted through saving, microphone closed and wake hold released at Keep, ground skirt kept from before the new pass, fall motion added to meadow_motion.dart reusing its helpers with the existing mist drift kept, weekday from calendar_month's weekdayNames, recordings preparation owned by this session's hand-over with the measured -1 dBFS and 9 dB rule). The pipeline drive holds the run on FEATURE branch feat/petals-naming-sound-meadow (run home ~/.mitosis/fireplace/petals-naming-sound-meadow); the code graph is stale at 91dcff4a because its rebuild stalls, so the drive plans without fresh import coupling.
+The owner said to work autonomously, so interphase runs unattended (intent inferred, gaps filled as assumptions). The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow); the recordings criterion is unproven until the owner downloads them. The spec reviewer's seven findings were fixed once each (video shutter in the kept-as Step, comets kept mounted through saving, microphone closed and wake hold released at Keep, ground skirt kept from before the new pass, fall motion added to meadow_motion.dart reusing its helpers with the existing mist drift kept, weekday from calendar_month's weekdayNames, recordings preparation owned by this session's hand-over with the measured -1 dBFS and 9 dB rule). The three sounds are prepared as 44.1 kHz mono 16-bit WAVs under the existing asset names, in the session scratchpad sounds/out folder: pencil.wav is writing-short-3 at its own level, because Pencil circle on paper needed 18 to 20 dB of gain to match the glockenspiel, over the 9 dB limit; chime.wav is the glockenspiel lowered 0.95 dB to a -1.1 dBTP peak; page_turn.wav is trimmed and faded at its own level. They wait for the owner to hear both pencil versions and commit them. The pipeline drive holds the run on FEATURE branch feat/petals-naming-sound-meadow (run home ~/.mitosis/fireplace/petals-naming-sound-meadow); the code graph is stale at 91dcff4a because its rebuild stalls, so the drive plans without fresh import coupling.
 
 ## Next step
 
-The drive entered build and runs it next.
+Act on what pipeline drive wait returns; separately, once the owner has heard both pencil versions, the owner commits pencil.wav, chime.wav and page_turn.wav into assets/sounds.
+
+Needs: D2, D9.
 
 ## Decisions in force
 
@@ -35,7 +37,6 @@ The drive entered build and runs it next.
 ## Open risks
 
 - R1 Owner's display density is unknown; if the pixelation was seen on a Retina screen or on Windows (Skia), the cached-picture fix may not be the whole cause. Bears on c1.
-- R2 Freesound downloads need the owner's sign-in; sound files cannot land until the owner downloads them or approves each download. Bears on c3.
 
 ## Settled, do not reopen
 
