@@ -1,0 +1,36 @@
+# peony-wind-carry: Opening animation: the wind carries the peony away
+Status: active
+Updated: 2026-12-04T19:06:55.868Z
+Next ids: c6 D1 R1 S1
+
+## Goal
+
+Replace the opening animation's wind with the approved mock: three gusts that never stop, the first wrapping the bloom while it turns and sheds, the next two taking the rest of the bloom and the leaves, every piece riding a wind line off the screen while the rooted stem springs back. The pen drawing, washes and wind start stay as built in 1.10.0.
+
+## Done when
+
+- [ ] c1 The gusts run into, over and past the flower and off the screen; none ends beside it
+- [ ] c2 The first gust loops round the bloom, passing behind the stem on its lower half, while the bloom turns clockwise and sheds three petal groups into it
+- [ ] c3 The next two gusts take the remaining petals, the core and both leaves, and every piece rides a wind line off the screen; a line's tail never passes a piece riding it
+- [ ] c4 The stem stays rooted, bends with the gusts and springs back after the last piece leaves, as in 1.10.0
+- [ ] c5 Today is ready at about 2.8 s on the phone; tap to skip, reduce motion, light and dark behave as in 1.10.0
+
+## Where things stand
+
+Not started.
+
+## Next step
+
+Have interphase write the standard-lane brief from the mock (prototype pathway, Work autonomously), then set up the run and start the drive.
+
+## Decisions in force
+
+## Open risks
+
+## Settled, do not reopen
+
+## Where the details live
+
+- Mock: https://claude.ai/artifact/BHvSEPRjaQAUwWZ5qijtA9 (mix: wind Wraps round the bloom, carries off The flower, piece by piece)
+- Mock local copy: /private/tmp/claude-501/s/197328547674/scratchpad/wind-carry/index.html
+- Code: lib/features/opening/opening_plan.dart, opening_painter.dart, opening_art.dart
