@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T20:16:01.478Z
+Updated: 2026-12-04T20:16:17.920Z
 Next ids: c5 D4 R3 S1
 
 ## Goal
@@ -16,11 +16,13 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-All four diagnosed and a proposal page published for the owner's approval. Petals: Impeller 4-sample edges plus per-frame redraw of sub-pixel veins; fix is a cached 4x-density picture per petal shape. Titles: concept B (recording becomes a tilted card you name), suggested title is the reflection question else day and time of day. Sound: assets/sounds files are 0.1 s of silence; recommend keeping with CC0 pencil and chime. Meadow: JS prototype of ridge-reading snow, saddle fingers, ledges, gully fans and a sourced waterfall, on its own random stream. No code changed.
+Petals (D1), sound (D2) and the meadow's structure-reading rules (D3) are approved. Round-two proposal page published on the same artifact, version 1796415351-393b: meadow v2 generator (one climate per meadow, snow depth from height with rock spurs and gully tongues, no fringe, one continuous fall fed by a widening stream, four compositions that rescale front and back range heights) and two new naming concepts, D Kept as (the status line becomes a fill-in line; recommended) and E Its own card (the real Today card rises with its name line open). Suggested name recommended as weekday and part of day, for example Friday evening. The owner rejected round one's naming concepts A, B and C. Balancing changes existing meadows' range heights once; the page offers rebalance-all (recommended) or a stored generator version. No code changed.
 
 ## Next step
 
-Wait for the owner's choices from the proposal page, then run the full-lane pipeline (interphase spec from the approved choices, one MSP per fix); prototype sources are in the session scratchpad proposal folder and must be copied into the run before the scratchpad is cleared.
+Wait for the owner's round-two choices (naming concept and suggested name, meadow round two, existing meadows) and for the four Freesound originals in a folder they name. Then run the pencil boost test (match the glockenspiel's loudness with peaks below -1 dBFS; fall back to writing-short-3 if hiss becomes audible or the gain exceeds 9 dB) and start the full-lane pipeline with all four fixes. Prototype sources live in the session scratchpad: proposal2 (index.html, meadow.js v2) and mtest (head.js, before.js, body.js); copy them into the run before the scratchpad is cleared.
+
+Needs: D1, D2, D3, R2.
 
 ## Decisions in force
 
