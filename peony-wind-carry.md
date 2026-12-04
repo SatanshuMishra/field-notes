@@ -1,6 +1,6 @@
 # peony-wind-carry: Opening animation: the wind carries the peony away
 Status: parked
-Updated: 2026-12-04T20:37:13.946Z
+Updated: 2026-12-04T20:37:14.434Z
 Next ids: c6 D2 R1 S1
 
 ## Goal
@@ -21,7 +21,7 @@ The owner merged https://github.com/SatanshuMishra/field-notes/pull/396 (mitosis
 
 ## Next step
 
-The drive entered validate and runs it next.
+The drive entered diagnose and runs it next.
 
 ## Decisions in force
 
