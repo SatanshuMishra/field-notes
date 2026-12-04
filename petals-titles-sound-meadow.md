@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T21:36:46.021Z
+Updated: 2026-12-04T21:36:51.886Z
 Next ids: c5 D10 R3 S5
 
 ## Goal
@@ -16,11 +16,13 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-The owner said to work autonomously, so interphase runs unattended (intent inferred, gaps filled as assumptions). The spec petals-naming-sound-meadow is written and passes its record, probe, feasibility, spec and items checks: 15 criteria, 43 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow); the recordings criterion is unproven until the owner downloads them. The meadow tests pin the approved generator's own numbers for twelve real seeds. One spec reviewer is running. No app code changed.
+The owner said to work autonomously, so interphase runs unattended (intent inferred, gaps filled as assumptions). The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow); the recordings criterion is unproven until the owner downloads them. The spec reviewer's seven findings were fixed once each (video shutter in the kept-as Step, comets kept mounted through saving, microphone closed and wake hold released at Keep, ground skirt kept from before the new pass, fall motion added to meadow_motion.dart reusing its helpers with the existing mist drift kept, weekday from calendar_month's weekdayNames, recordings preparation owned by this session's hand-over with the measured -1 dBFS and 9 dB rule). No app code changed yet.
 
 ## Next step
 
-Apply the spec reviewer's findings, re-render and recheck the spec, verify the tree guard, mark the spec handed off, then run pipeline setup and start the drive.
+Run pipeline run-do-not-flag, then pipeline setup for slug petals-naming-sound-meadow with ~/.mitosis/fireplace/petals-naming-sound-meadow/facts.json, fixing any problem it names, then start the drive and its wait.
+
+Needs: D9, R2.
 
 ## Decisions in force
 
