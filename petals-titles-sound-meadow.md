@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: active
-Updated: 2026-12-04T22:08:00.388Z
+Updated: 2026-12-04T22:08:04.324Z
 Next ids: c5 D10 R3 S5
 
 ## Goal
@@ -16,11 +16,13 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-The owner said to work autonomously, so interphase runs unattended (intent inferred, gaps filled as assumptions). The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow); the recordings criterion is unproven until the owner downloads them. The spec reviewer's seven findings were fixed once each (video shutter in the kept-as Step, comets kept mounted through saving, microphone closed and wake hold released at Keep, ground skirt kept from before the new pass, fall motion added to meadow_motion.dart reusing its helpers with the existing mist drift kept, weekday from calendar_month's weekdayNames, recordings preparation owned by this session's hand-over with the measured -1 dBFS and 9 dB rule). No app code changed yet. pipeline setup is running in the background and is held up by a graphify rebuild whose one worker spins with no output; the refresh hook's 30-minute stall watchdog ends it, after which setup records a stale-graph problem and continues. The run's subject is "add crisp petals, naming on keep, sounds and new meadows" (the longer one exceeded the 72-character title limit).
+The owner said to work autonomously, so interphase runs unattended (intent inferred, gaps filled as assumptions). The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow); the recordings criterion is unproven until the owner downloads them. The spec reviewer's seven findings were fixed once each (video shutter in the kept-as Step, comets kept mounted through saving, microphone closed and wake hold released at Keep, ground skirt kept from before the new pass, fall motion added to meadow_motion.dart reusing its helpers with the existing mist drift kept, weekday from calendar_month's weekdayNames, recordings preparation owned by this session's hand-over with the measured -1 dBFS and 9 dB rule). The pipeline drive holds the run on FEATURE branch feat/petals-naming-sound-meadow (run home ~/.mitosis/fireplace/petals-naming-sound-meadow); the code graph is stale at 91dcff4a because its rebuild stalls, so the drive plans without fresh import coupling.
 
 ## Next step
 
-The drive entered plan and runs it next.
+Act on what pipeline drive wait returns: when the run rests in awaiting-merge, park the thread naming the pull requests the owner merges; otherwise follow the wait's next sentence.
+
+Needs: D9, R2.
 
 ## Decisions in force
 
