@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: parked
-Updated: 2026-12-05T03:18:22.768Z
+Updated: 2026-12-05T05:37:34.149Z
 Next ids: c5 D12 R3 S5
 
 ## Goal
@@ -16,11 +16,13 @@ Make the floating petals render crisp, move voice and video titles into a step a
 
 ## Where things stand
 
-The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow), written unattended with intent inferred and gaps filled as assumptions. The three real recordings and their NOTICE entry are on main (SatanshuMishra/field-notes#399, merged); planting a mood plays the new pencil sound, and the chime and page turn play once the run's naming and sound pull requests add their triggers. The pipeline drive built and reviewed the four MSPs on FEATURE branch feat/petals-naming-sound-meadow (run home ~/.mitosis/fireplace/petals-naming-sound-meadow) and rests in awaiting-merge with four pull requests open against it: petals SatanshuMishra/field-notes#400, naming SatanshuMishra/field-notes#401 (draft), sound SatanshuMishra/field-notes#402 and meadow SatanshuMishra/field-notes#403; review rounds were petals 1, sound 1, naming 2 and meadow 3. Naming is a draft because blocker U1 (four tests that fail only on its branch) was classed blocked: one stale accessibility baseline line ('Add a title' text contrast for i12-voice-input-panel in test/accessibility/baselines/immersive/android-dark.txt) is the owner's to remove, since no Step or fix may write baselines; the other three are stale test expectations the fix round skipped with it: states_library_test lacks the new c22-voice-kept and c23-video-kept ids, and recorder_header_layout_test still pins the reflection question at 152 and 168 px, which moved up 44 px to 108 and 124 when the title row was removed.
+The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 6 Steps in four MSPs (petals, naming, sound, meadow), written unattended with intent inferred and gaps filled as assumptions. The three real recordings and their NOTICE entry are on main (SatanshuMishra/field-notes#399, merged); planting a mood plays the new pencil sound, and the chime and page turn play once the run's naming and sound pull requests add their triggers. The pipeline drive built and reviewed the four MSPs on FEATURE branch feat/petals-naming-sound-meadow (run home ~/.mitosis/fireplace/petals-naming-sound-meadow) and rests in awaiting-merge with four pull requests open against it: petals SatanshuMishra/field-notes#400, naming SatanshuMishra/field-notes#401 (draft), sound SatanshuMishra/field-notes#402 and meadow SatanshuMishra/field-notes#403; review rounds were petals 1, sound 1, naming 2 and meadow 3. Naming opened as a draft because blocker U1 (four tests that fail only on its branch) was classed blocked: one stale accessibility baseline line ('Add a title' text contrast for i12-voice-input-panel in test/accessibility/baselines/immersive/android-dark.txt) is the owner's to remove, since no Step or fix may write baselines; the other three are stale test expectations the fix round skipped with it: states_library_test lacks the new c22-voice-kept and c23-video-kept ids, and recorder_header_layout_test still pins the reflection question at 152 and 168 px, which moved up 44 px to 108 and 124 when the title row was removed. With the owner's go-ahead all four were fixed on mitosis/naming in 8f36df11 (baseline line removed, two state ids added, question pinned at 108 and 124 px with the tests renamed to the close row); the three test files and the capture sweep pass locally (467 tests). Sound's first Android CI job failed on a Gradle plugin download error, not its code, and was re-run.
 
 ## Next step
 
-The drive entered awaiting-merge: pull requests are ready to merge: The Android build stopped before compiling because Maven Central rate-limited the CI runner (HTTP 429 Too Many Requests) on Kotlin plugin downloads, on both tries; no code change fixes that, so re-run the job.; it resumes on pipeline drive event --name merged.
+The owner merges SatanshuMishra/field-notes#400, #402, #403 and #401 (after marking it ready once its CI is green) into feat/petals-naming-sound-meadow; then sync, resume_thread and run pipeline drive event --name merged.
+
+Needs: D9.
 
 ## Decisions in force
 
