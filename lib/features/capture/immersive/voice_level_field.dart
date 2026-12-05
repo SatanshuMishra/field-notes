@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'recorder_inks.dart';
 import 'voice_level_smoother.dart';
 
-enum VoiceLevelStage { breathing, recording, paused }
+enum VoiceLevelStage { breathing, recording, paused, settled }
 
 int? debugVoiceLevelFieldSeed;
 
@@ -58,6 +58,7 @@ const double _headFloor = 1.6;
 const double _headBrightness = 1.8;
 
 const double _flyInSeconds = 1.1;
+const double _settleSeconds = 1;
 const double _flyInStretch = 1.4;
 const double _flyInPower = 3;
 
@@ -284,16 +285,20 @@ class Comet {
 
   List<CometTrailPoint> get trail => List<CometTrailPoint>.unmodifiable(_trail);
 
-  List<CometTrailSegment> get segments => isBorn
-      ? cometTrailSegments(
-          trail: _trail,
-          now: _model.time,
-          brightness: _brightness,
-          level: _model.level,
-          ease: ease,
-          inks: _model.inks,
-        )
-      : const <CometTrailSegment>[];
+  List<CometTrailSegment> get segments {
+    final double motion = _model.motionShare;
+    if (!isBorn || motion <= 0) {
+      return const <CometTrailSegment>[];
+    }
+    return cometTrailSegments(
+      trail: _trail,
+      now: _model.time,
+      brightness: _brightness,
+      level: _model.level,
+      ease: ease * motion,
+      inks: _model.inks,
+    );
+  }
 
   CometHead? get head {
     if (!isBorn) {
@@ -321,7 +326,12 @@ class Comet {
         _speedShare *
         (_speedRest + _speedLevel * level + _speedBrightness * pull) *
         math.pow(semiMajor / radius, _speedPull).toDouble();
-    _angle += speed * dt;
+    final double motion = _model.motionShare;
+    if (motion <= 0) {
+      _trail.clear();
+      return;
+    }
+    _angle += speed * motion * dt;
     final double now = _model.time;
     _trail.add(CometTrailPoint(point: point, time: now));
     final double span = trailSpan;
@@ -390,7 +400,8 @@ class CometsModel {
     this._still = false,
     CometInks? inks,
   }) : inks = inks ?? CometInks.dark,
-       _smoother = smoother ?? VoiceLevelSmoother() {
+       _smoother = smoother ?? VoiceLevelSmoother(),
+       _settledFrom = _stage == VoiceLevelStage.settled ? 0 : null {
     _comets = List<Comet>.unmodifiable(<Comet>[
       for (int index = 0; index < _cometCount; index++) Comet._(this, index),
     ]);
@@ -412,6 +423,7 @@ class CometsModel {
   double? _firstFrame;
   VoiceLevelStage? _firstStage;
   double? _recordingFrom;
+  double? _settledFrom;
 
   CometStar _drawStar() {
     final double angle = _random.nextDouble() * 2 * math.pi;
@@ -444,6 +456,17 @@ class CometsModel {
 
   bool get still => _still;
 
+  double get motionShare {
+    final double? settledFrom = _settledFrom;
+    if (settledFrom == null) {
+      return 1;
+    }
+    if (_still) {
+      return 0;
+    }
+    return (1 - (_time - settledFrom) / _settleSeconds).clamp(0.0, 1.0);
+  }
+
   set still(bool value) {
     if (value == _still) {
       return;
@@ -463,6 +486,7 @@ class CometsModel {
       return;
     }
     _stage = value;
+    _settledFrom = value == VoiceLevelStage.settled ? _time : null;
     if (value != VoiceLevelStage.recording) {
       _smoother.hush();
     }

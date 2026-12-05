@@ -34,6 +34,7 @@ List<Override> _uiFlowOverrides({
     todayClockProvider.overrideWithValue(() => _pinnedNow),
     voiceRecorderProvider.overrideWithValue(voiceRecorder),
     videoRecorderProvider.overrideWithValue(videoRecorder),
+    quietSounds(),
   ];
 }
 
@@ -130,6 +131,8 @@ void main() {
     expect(find.text('Saving your recording…'), findsOneWidget);
 
     await _settle(tester, times: 6);
+    await finishKeptName(tester);
+    await _settle(tester, times: 6);
 
     expect(find.byType(VoiceRecorderSheet), findsNothing);
     expect(find.byType(VoiceBody), findsOneWidget);
@@ -170,6 +173,8 @@ void main() {
     await tester.pump();
     expect(find.text('Saving your video…'), findsOneWidget);
 
+    await _settle(tester, times: 6);
+    await finishKeptName(tester);
     await _settle(tester, times: 6);
 
     expect(find.byType(VideoRecorderSheet), findsNothing);

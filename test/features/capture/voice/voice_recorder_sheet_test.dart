@@ -242,7 +242,7 @@ void main() {
   });
 
   testWidgets(
-    'the comets layer sits above the orb on the desktop from the breath and not when idle or saving',
+    'the comets layer sits above the orb on the desktop from the breath, settles through saving and kept, and is not there when idle',
     (WidgetTester tester) async {
       _useWindow(tester, const Size(1280, 800));
       int starts = 0;
@@ -288,8 +288,21 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.byKey(voiceCometsKey), findsNothing);
-      expect(find.byType(VoiceLevelField), findsNothing);
+      expect(find.byKey(voiceCometsKey), findsOneWidget);
+      expect(
+        tester.widget<VoiceLevelField>(find.byType(VoiceLevelField)).stage,
+        VoiceLevelStage.settled,
+      );
+
+      await tester.pumpWidget(
+        _platformHarness(TargetPlatform.macOS, sheet(VoiceRecorderPhase.kept)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(voiceCometsKey), findsOneWidget);
+      expect(
+        tester.widget<VoiceLevelField>(find.byType(VoiceLevelField)).stage,
+        VoiceLevelStage.settled,
+      );
 
       await tester.pumpWidget(const SizedBox.shrink());
     },

@@ -94,6 +94,7 @@ Future<_Harness> _pumpApp(
           (Ref ref) => service ?? FakeCaptureService(),
         ),
         reflectionPromptsEnabledProvider.overrideWithValue(reflection),
+        ...keptStepOverrides(),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -552,6 +553,11 @@ void main() {
 
     stopGate.complete();
     await _settle(tester);
+    expect(_phase(tester), VideoRecorderPhase.kept);
+    expect(_shutterOpacity(tester), 1);
+
+    await finishKeptName(tester);
+    await _settle(tester);
     expect(find.byType(VideoRecorderSheet), findsNothing);
     await _closeAll(tester);
     debugDefaultTargetPlatformOverride = null;
@@ -636,9 +642,18 @@ void main() {
     );
     seen.add(_statusText(tester));
 
-    expect(seen.toSet(), hasLength(5));
-
     stopGate.complete();
+    await _settle(tester);
+    expect(_phase(tester), VideoRecorderPhase.kept);
+    expect(_statusText(tester), stageKeptStatus);
+    expect(_statusNode(tester), isSemantics(label: 'Kept', isLiveRegion: true));
+    expect(find.byKey(recorderStatusDotKey), findsNothing);
+    expect(find.byKey(recorderTimerKey), findsNothing);
+    seen.add(_statusText(tester));
+
+    expect(seen.toSet(), hasLength(6));
+
+    await finishKeptName(tester);
     await _settle(tester);
     expect(find.byType(VideoRecorderSheet), findsNothing);
     await _closeAll(tester);
@@ -778,6 +793,8 @@ void main() {
     expect(_shutterDot(), findsNothing);
 
     await _tapShutter(tester);
+    await _settle(tester);
+    await finishKeptName(tester);
     await _settle(tester);
 
     expect(recorder.pauseCalls, 0);
@@ -1024,6 +1041,8 @@ void main() {
 
     expect(recorder.stopCalls, 1);
     expect(recorder.cancelCalls, 0);
+    await finishKeptName(tester);
+    await _settle(tester);
     expect(service.requests, hasLength(1));
     expect(harness.results, <String?>['entry-1']);
     expect(find.byType(VideoRecorderSheet), findsNothing);
@@ -1187,6 +1206,8 @@ void main() {
 
       await tester.tap(find.byKey(videoSaveCircleKey));
       await _settle(tester);
+      await finishKeptName(tester);
+      await _settle(tester);
       expect(keeping.stopCalls, 1);
       expect(saved.requests, hasLength(1));
       expect(keptHarness.results, <String?>['entry-1']);
@@ -1309,6 +1330,7 @@ void main() {
       await _startNow(tester);
 
       await tester.tap(find.byKey(videoSaveCircleKey));
+      await finishKeptName(tester);
 
       await _expectToastOnceFadedOut(
         tester,

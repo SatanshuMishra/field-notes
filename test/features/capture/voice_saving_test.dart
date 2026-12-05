@@ -47,6 +47,7 @@ Future<void> _openVoice(WidgetTester tester, FakeCaptureService service) async {
         voiceRecorderProvider.overrideWith((Ref ref) => FakeVoiceRecorder()),
         captureServiceProvider.overrideWith((Ref ref) => service),
         reflectionPromptsEnabledProvider.overrideWithValue(false),
+        ...keptStepOverrides(),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -113,6 +114,7 @@ void main() {
 
     held.complete();
     await tester.pump();
+    await finishKeptName(tester);
     await tester.pump(_fade);
     await _finish(tester);
   }, variant: _platforms);

@@ -6,7 +6,7 @@ import 'package:field_notes/design/motion/motion_tokens.dart';
 
 import 'stage_phase.dart';
 
-enum CaptureButtonForm { ready, countdown, pause, stop, resume, saving }
+enum CaptureButtonForm { ready, countdown, pause, stop, resume, saving, kept }
 
 CaptureButtonForm captureButtonForm(
   StagePhase stage, {
@@ -18,6 +18,7 @@ CaptureButtonForm captureButtonForm(
     canPause ? CaptureButtonForm.pause : CaptureButtonForm.stop,
   StagePhase.paused => CaptureButtonForm.resume,
   StagePhase.saving => CaptureButtonForm.saving,
+  StagePhase.kept => CaptureButtonForm.kept,
 };
 
 const double captureRingWidth = 3;

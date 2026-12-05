@@ -14,6 +14,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../voice/voice_test_support.dart' show FakeVoiceRecorder;
 
+export '../voice/voice_test_support.dart'
+    show finishKeptName, keptStepOverrides, quietSounds;
+
 const MethodChannel cameraMacosChannel = MethodChannel('camera_macos');
 
 Future<void> sendMacMovieStart({Duration? firstFrameAge}) =>

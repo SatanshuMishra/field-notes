@@ -25,6 +25,7 @@ void main() {
           videoRecorderProvider.overrideWith((Ref ref) => recorder),
           captureServiceProvider.overrideWith((Ref ref) => service),
           reflectionPromptsOff(),
+          ...keptStepOverrides(),
         ],
         child: videoHarness(
           const VideoComposerConnector(date: '2026-07-21'),
