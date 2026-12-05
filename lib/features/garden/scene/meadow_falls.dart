@@ -13,6 +13,9 @@ const double meadowRingPeriod = 3.4;
 const double meadowRingStagger = 1.7;
 const double _wetMoisture = 0.55;
 const double _overLake = 400;
+const double _plainLipT = 0.42;
+const double _lipSlideStep = 0.01;
+const double _footReach = 14;
 const double _mistLift = 34;
 const double _mistHalfWidth = 60;
 const double _mistHeight = 46;
@@ -393,6 +396,31 @@ class _Crossing {
   final Offset p;
 }
 
+Offset _lipOverLake(
+  MeadowWater water,
+  Offset source,
+  Offset mouth,
+  _Crossing edge,
+) {
+  bool overLake(double x) => water.lakeTopAt(x) < _overLake;
+  if (overLake(edge.p.dx - _footReach) && overLake(edge.p.dx + _footReach)) {
+    return edge.p;
+  }
+  final double lakeCentre = (water.lakeLeftX + water.lakeRightX) / 2;
+  final double left = math.min(water.lakeLeftX + _footReach, lakeCentre);
+  final double right = math.max(water.lakeRightX - _footReach, lakeCentre);
+  for (int step = 0; ; step++) {
+    final double t = edge.t + step * _lipSlideStep;
+    if (t > 1) {
+      return Offset(meadowClamp(mouth.dx, left, right), mouth.dy);
+    }
+    final Offset p = meadowAlong(source, mouth, t);
+    if (p.dx >= left && p.dx <= right) {
+      return p;
+    }
+  }
+}
+
 MeadowFall _fallFrom(
   MeadowFallSetting setting,
   _Gully g,
@@ -418,9 +446,13 @@ MeadowFall _fallFrom(
     crossings,
     (_Crossing a, _Crossing b) => a.t - b.t,
   );
-  final Offset lip =
-      sorted.where((_Crossing c) => c.t <= 0.6).firstOrNull?.p ??
-      meadowAlong(source, mouth, 0.42);
+  final Offset lip = _lipOverLake(
+    setting.water,
+    source,
+    mouth,
+    sorted.where((_Crossing c) => c.t <= 0.6).firstOrNull ??
+        _Crossing(_plainLipT, meadowAlong(source, mouth, _plainLipT)),
+  );
   final double volume =
       meadowLerp(2.6, 5.6, moisture) * (g.tongue != null ? 1.12 : 0.92) * scale;
   final double streamW = volume * 0.55;
