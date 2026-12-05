@@ -6,6 +6,25 @@ Write the entries in plain English for the people who use Field Notes: say clear
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-05
+
+This release names your recordings as you keep them, adds real sounds, and redraws the mountains and waterfalls in every meadow.
+
+### New
+
+- Keeping a voice or video recording saves it straight away, and the recorder's status line changes to "Kept as" with a suggested name in grey, such as "Friday evening". Type to give it your own name and press Save or Enter, or leave with Esc or back to keep the suggested name.
+- With sound on, you now hear a pencil on paper when you plant a mood, a soft chime when you keep a recording, and a quiet page turn when you move to another day or month.
+
+### Improved
+
+- Every meadow's mountains are redrawn. One snowline runs across all the ranges, snow gathers in the gullies and gives way to rock on the ridges, and the waterfall now starts from the snow or a spring, drops through a rocky gap in the forest and reaches the lake, with rising spray, mist and ripples. Wetter meadows can have a second, thinner waterfall. Your meadow is redrawn once with the new mountains, and its lake, forest, sky and flowers stay as they were. With reduced motion on, the waterfall stands still.
+- The voice and video recorders no longer show an "Add a title" field while you record, and the saved message no longer offers to add a title.
+
+### Fixed
+
+- Floating petals are drawn from a sharper image, to keep their edges from looking jagged.
+- Turning sound on now makes a difference: the old sounds were too short to hear.
+
 ## [1.11.0] - 2026-12-04
 
 This release changes how the opening drawing ends: the wind now carries the peony away.
