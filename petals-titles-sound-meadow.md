@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: parked
-Updated: 2026-12-05T05:56:10.897Z
+Updated: 2026-12-05T05:56:11.359Z
 Next ids: c5 D12 R3 S5
 
 ## Goal
@@ -20,7 +20,7 @@ The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 
 
 ## Next step
 
-The drive entered validate and runs it next.
+The drive entered feature-pr and runs it next.
 
 ## Decisions in force
 
