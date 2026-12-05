@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
-Status: parked
-Updated: 2026-12-05T06:16:49.360Z
+Status: done
+Updated: 2026-12-05T06:16:51.895Z
 Next ids: c5 D12 R3 S5
 
 ## Goal
