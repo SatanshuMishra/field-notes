@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: parked
-Updated: 2026-12-05T03:14:12.839Z
+Updated: 2026-12-05T03:17:56.042Z
 Next ids: c5 D12 R3 S5
 
 ## Goal
@@ -20,9 +20,7 @@ The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 
 
 ## Next step
 
-The owner merges SatanshuMishra/field-notes#400, #402 and #403 into feat/petals-naming-sound-meadow, and #401 once its four failing tests are cleared (remove the stale android-dark baseline line, add c22-voice-kept and c23-video-kept to states_library_test's capture list, pin the question at 108 and 124 px in recorder_header_layout_test) and it is marked ready; then sync, resume_thread and run pipeline drive event --name merged.
-
-Needs: D9.
+The drive entered ci-fix and runs it next.
 
 ## Decisions in force
 
