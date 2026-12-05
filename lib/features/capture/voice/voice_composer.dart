@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:field_notes/design/feedback/toast.dart';
 import 'package:field_notes/domain/models/models.dart';
+import 'package:field_notes/domain/services/sound_service.dart';
 import 'package:field_notes/domain/settings/app_settings.dart';
 import 'package:field_notes/domain/services/capture_service.dart';
 import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
@@ -13,6 +14,9 @@ import 'package:field_notes/features/capture/core/capture_providers.dart';
 import 'package:field_notes/features/capture/core/capture_route.dart';
 import 'package:field_notes/features/capture/core/recording_wake_hold.dart';
 import 'package:field_notes/features/capture/immersive/immersive.dart';
+import 'package:field_notes/features/entry_cards/compact/log_preview.dart'
+    show suggestedLogName;
+import 'package:field_notes/features/sound/sound_providers.dart';
 import 'package:field_notes/features/today/today_date.dart';
 import 'package:field_notes/features/today/today_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
@@ -64,7 +68,11 @@ class _VoiceComposerConnectorState
   Timer? _breath;
   bool _pending = false;
   bool _closing = false;
-  final TextEditingController _title = TextEditingController();
+  final TextEditingController _name = TextEditingController();
+  String? _keptEntryId;
+  String _suggestedName = '';
+  bool _suggestedStored = false;
+  bool _naming = false;
   VoicePeakSampler? _sampler;
   StreamSubscription<double>? _levelFeed;
   late final RecordingWakeHold _wakeHold;
@@ -110,7 +118,9 @@ class _VoiceComposerConnectorState
   @override
   void setState(VoidCallback fn) {
     super.setState(fn);
-    _wakeHold.update(live: !_closing && _phase.stage.holdsDeviceAwake);
+    _wakeHold.update(
+      live: !_closing && _keptEntryId == null && _phase.stage.holdsDeviceAwake,
+    );
   }
 
   @override
@@ -123,7 +133,7 @@ class _VoiceComposerConnectorState
       unawaited(_recorder.cancel().catchError((Object _) {}));
     }
     unawaited(_recorder.close().catchError((Object _) {}));
-    _title.dispose();
+    _name.dispose();
     super.dispose();
   }
 
@@ -326,26 +336,86 @@ class _VoiceComposerConnectorState
     if (entryId == null || !mounted) {
       return;
     }
-    _closing = true;
+    await _keep(entryId);
+  }
+
+  Future<void> _keep(String entryId) async {
+    _keptEntryId = entryId;
     _wakeHold.update(live: false);
-    final String title = _title.text;
-    final bool named = await nameRecordedLog(
+    _elapsed = _recorder.elapsed;
+    unawaited(
+      _recorder.close().catchError(
+        (Object error) => debugPrint('Voice microphone close failed: $error'),
+      ),
+    );
+    unawaited(ref.read(soundServiceProvider).play(SoundCue.chime));
+    final String suggested = suggestedLogName(ref.read(todayClockProvider)());
+    final bool stored = await nameRecordedLog(
       ProviderScope.containerOf(context, listen: false),
       entryId: entryId,
-      title: title,
+      title: suggested,
       timeout: widget.saveTimeout,
     );
     if (!mounted) {
       return;
     }
-    showRecorderKeptToast(
-      context,
-      message: voiceSavedToastMessage,
-      entryId: entryId,
-      title: title,
-      named: named,
-    );
-    closeImmersiveRecorder<String>(context, result: entryId);
+    setState(() {
+      _phase = VoiceRecorderPhase.kept;
+      _suggestedName = suggested;
+      _suggestedStored = stored;
+      _errorMessage = stored ? null : recorderTitleFailedMessage;
+    });
+  }
+
+  Future<void> _saveName() {
+    final String typed = _name.text.trim();
+    return _finishNaming(typedName: typed.isEmpty ? null : typed);
+  }
+
+  Future<void> _keepGreyName() => _finishNaming(typedName: null);
+
+  Future<void> _finishNaming({required String? typedName}) async {
+    final String? entryId = _keptEntryId;
+    if (entryId == null ||
+        _closing ||
+        _naming ||
+        _phase != VoiceRecorderPhase.kept) {
+      return;
+    }
+    final String? title =
+        typedName ?? (_suggestedStored ? null : _suggestedName);
+    if (title != null) {
+      setState(() {
+        _naming = true;
+        _errorMessage = null;
+      });
+      final bool stored = await nameRecordedLog(
+        ProviderScope.containerOf(context, listen: false),
+        entryId: entryId,
+        title: title,
+        timeout: widget.saveTimeout,
+      );
+      if (!mounted) {
+        return;
+      }
+      if (!stored) {
+        setState(() {
+          _naming = false;
+          _errorMessage = recorderTitleFailedMessage;
+        });
+        return;
+      }
+    }
+    _finishKept(entryId);
+  }
+
+  void _finishKept(String entryId) {
+    if (_closing) {
+      return;
+    }
+    _closing = true;
+    showRecorderKeptToast(context, message: voiceSavedToastMessage);
+    Navigator.of(context).pop<String>(entryId);
   }
 
   Future<String> _capture(
@@ -384,6 +454,10 @@ class _VoiceComposerConnectorState
 
   void _leave() {
     if (_closing || _asking || _phase == VoiceRecorderPhase.saving) {
+      return;
+    }
+    if (_keptEntryId != null) {
+      unawaited(_keepGreyName());
       return;
     }
     if (_phase.isTaking) {
@@ -479,8 +553,21 @@ class _VoiceComposerConnectorState
       levels: _recorder.level,
       savingText: voiceSavingStatus,
       hearing: _recorder.hearingNow,
-      titleController: _title,
+      kept: _keptName(),
       dayLine: _dayLine(),
+    );
+  }
+
+  RecorderKeptName? _keptName() {
+    if (_keptEntryId == null) {
+      return null;
+    }
+    return RecorderKeptName(
+      controller: _name,
+      suggestedName: _suggestedName,
+      day: parseDateKey(widget.date) ?? ref.read(todayClockProvider)(),
+      onSave: () => unawaited(_saveName()),
+      saving: _naming,
     );
   }
 

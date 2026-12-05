@@ -84,6 +84,11 @@ class VideoShutterFace extends StatelessWidget {
         color: _shutterPauseInk,
         size: _shutterPauseGlyph,
       ),
+      VideoShutterForm.kept => const IconStickerGlyphIcon(
+        glyph: IconStickerGlyph.check,
+        color: _shutterPauseInk,
+        size: _shutterPauseGlyph,
+      ),
       VideoShutterForm.stop => SizedBox.square(
         dimension: sidebar ? _sidebarStopSquare : _bottomBarStopSquare,
         child: DecoratedBox(

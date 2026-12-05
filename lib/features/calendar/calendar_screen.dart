@@ -12,6 +12,7 @@ import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/day_detail/day_detail.dart';
 import 'package:field_notes/features/note_engine/note_engine.dart'
     show isTextInputFocused;
+import 'package:field_notes/features/sound/sound_providers.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
@@ -85,10 +86,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   void _showMonth(MonthRef month) {
+    final bool monthChanges = month != _month;
     setState(() {
       _month = month;
       _hasBrowsed = true;
     });
+    if (monthChanges) {
+      ref.read(pageTurnCueProvider).turn();
+    }
   }
 
   void _showPreviousMonth() => _showMonth(_month.previous);

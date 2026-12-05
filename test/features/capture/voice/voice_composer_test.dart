@@ -51,6 +51,7 @@ Widget _recorderApp({
       voiceRecorderProvider.overrideWith((Ref ref) => recorder),
       captureServiceProvider.overrideWith((Ref ref) => service),
       reflectionPromptsEnabledProvider.overrideWithValue(false),
+      ...keptStepOverrides(),
     ],
     child: voiceHarness(
       _RecorderTrigger(date: '2026-07-20', onResult: onResult),
@@ -179,6 +180,8 @@ void main() {
     expect(request.date, '2026-07-20');
     expect(request.durationMs, 4200);
     expect(request.type, EntryType.voice);
+    await finishKeptName(tester);
+    await tester.pump(_closed);
     expect(result, 'entry-1');
     expect(find.byType(VoiceRecorderSheet), findsNothing);
   });
@@ -425,6 +428,7 @@ void main() {
     await startVoiceTake(tester);
 
     await tester.tap(find.byKey(voiceSavePillKey));
+    await finishKeptName(tester);
 
     await _expectToastOnceFadedOut(
       tester,

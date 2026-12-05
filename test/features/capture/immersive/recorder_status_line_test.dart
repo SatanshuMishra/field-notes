@@ -231,6 +231,7 @@ void main() {
       StagePhase.recording: 'I’m listening. Take your time.',
       StagePhase.paused: 'Paused. Nothing’s lost.',
       StagePhase.saving: _savingText,
+      StagePhase.kept: 'Kept as',
     };
     const Map<StagePhase, String> expectedAnnouncement = <StagePhase, String>{
       StagePhase.idle: 'Ready to record',
@@ -238,6 +239,7 @@ void main() {
       StagePhase.recording: 'Recording',
       StagePhase.paused: 'Paused',
       StagePhase.saving: 'Saving',
+      StagePhase.kept: 'Kept',
     };
 
     final Set<String> shown = <String>{};

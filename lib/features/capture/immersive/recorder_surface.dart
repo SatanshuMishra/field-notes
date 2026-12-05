@@ -13,31 +13,40 @@ import 'package:field_notes/app/shell/windows_caption_buttons.dart';
 import 'package:field_notes/design/feedback/toast.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/focus/keyboard_focus_builder.dart';
+import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/motion/motion_tokens.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/icon_sticker_button.dart';
 import 'package:field_notes/domain/platform/desktop_platform.dart';
 import 'package:field_notes/features/capture/core/capture_day_line.dart';
+import 'package:field_notes/features/calendar/model/calendar_month.dart'
+    show monthName, weekdayNames;
 import 'package:field_notes/features/capture/core/night_sky.dart';
 import 'package:field_notes/features/entry_cards/cards/video_controls_overlay.dart'
     show canAutoHideVideoControls, videoControlsVisible;
+import 'package:field_notes/features/entry_cards/util/duration_format.dart';
 import 'package:field_notes/state/repository_providers.dart';
 
 import 'recorder_chrome.dart';
 import 'recorder_glass_button.dart';
 import 'recorder_inks.dart';
+import 'recorder_status_line.dart';
 import 'stage_phase.dart';
 
 enum RecorderArrangement { voice, video }
 
 const Key recorderLeaveKey = ValueKey<String>('recorder-leave');
 const Key recorderTopBandKey = ValueKey<String>('recorder-top-band');
-const Key recorderTitleFieldKey = ValueKey<String>('recorder-title-field');
+const Key recorderNameFieldKey = ValueKey<String>('recorder-name-field');
+const Key recorderNameSaveKey = ValueKey<String>('recorder-name-save');
+const Key recorderNameRuleKey = ValueKey<String>('recorder-name-rule');
+const Key recorderNameMetaKey = ValueKey<String>('recorder-name-meta');
+const Key recorderNameErrorKey = ValueKey<String>('recorder-name-error');
 
 const String recorderLeaveLabel = 'Leave';
-const String recorderTitlePlaceholder = 'Add a title';
-const String recorderTitleLabel = 'Title';
+const String recorderNameLabel = 'Name';
+const String recorderNameSaveLabel = 'Save';
 const String recorderTitleFailedMessage =
     'Could not save your title. Try again.';
 
@@ -82,19 +91,35 @@ const double _voiceActionsFootBottomBar = 26;
 const double _videoActionsFootSidebar = 10;
 const double _videoActionsFootBottomBar = 22;
 
-const Color _titlePlaceholderOverPicture = Color(0xFFE7D9C2);
 const Color _titleShadow = Color(0xB80E0B09);
 const Offset _titleShadowOffset = Offset(0, 1);
 const double _titleShadowBlur = 10;
-const double _sidebarTitleSize = 24;
-const double _bottomBarTitleSize = 20;
-const double _titleLeading = 1.25;
-const double _sidebarTitleHeight = 44;
-const double _bottomBarTitleHeight = _minTapTarget;
-const double _titleGutter = 24;
-const double _titleMaxWidth = 560;
-const double _titleRingOutset = 2;
-const BorderRadius _titleRadius = BorderRadius.all(Radius.circular(8));
+const double _nameMaxWidth = 460;
+const double _sidebarNameSize = 30;
+const double _bottomBarNameSize = 26;
+const double _nameLeading = 1.16;
+const int _nameMaxLines = 3;
+const double _nameUnderRule = 4;
+const double _nameRingOutset = 4;
+const BorderRadius _nameRingRadius = BorderRadius.all(Radius.circular(8));
+const double _sidebarKeptGap = 6;
+const double _bottomBarKeptGap = 4;
+const double _sidebarRuleWidth = 420;
+const double _ruleHeight = 7;
+const double _ruleBaseline = 3.2;
+const int _ruleSegments = 48;
+const double _ruleAlpha = 0.5;
+const Duration _ruleDraw = Duration(milliseconds: 700);
+const double _metaGap = 6;
+const double _metaTracking = 0.96;
+const double _saveHeight = 52;
+const double _saveMinWidth = 132;
+const double _saveGlyph = 16;
+const double _saveGlyphGap = 9;
+const double _saveTextSize = 16;
+const double _saveSpinnerStroke = 2;
+const EdgeInsets _savePadding = EdgeInsets.symmetric(horizontal: 28);
+const BorderRadius _saveRadius = BorderRadius.all(Radius.circular(26));
 const Duration _titleSaveTimeout = Duration(seconds: 20);
 
 const BoxDecoration _sidebarGlow = BoxDecoration(
@@ -149,7 +174,6 @@ class RecorderSurface extends StatelessWidget {
     this.holdComets = false,
     this.background,
     this.trailing,
-    this.title,
     this.question,
     this.centre,
     this.status,
@@ -167,7 +191,6 @@ class RecorderSurface extends StatelessWidget {
   final bool holdComets;
   final Widget? background;
   final Widget? trailing;
-  final Widget? title;
   final Widget? question;
   final Widget? centre;
   final Widget? status;
@@ -234,11 +257,13 @@ class _Stage extends StatelessWidget {
           Column(
             children: <Widget>[
               _band(context, inks),
-              _titleSlot(),
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(
-                    bottom: MediaQuery.paddingOf(context).bottom,
+                    bottom: math.max(
+                      MediaQuery.paddingOf(context).bottom,
+                      MediaQuery.viewInsetsOf(context).bottom,
+                    ),
                   ),
                   child: _body(),
                 ),
@@ -322,25 +347,6 @@ class _Stage extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _titleSlot() {
-    final Widget? title = surface.title;
-    if (title == null) {
-      return const SizedBox.shrink();
-    }
-    return _faded(
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _titleGutter),
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _titleMaxWidth),
-            child: title,
-          ),
-        ),
-      ),
     );
   }
 
@@ -852,24 +858,159 @@ mixin RecorderChromeFade<T extends StatefulWidget> on State<T>, TickerProvider {
   }
 }
 
-class RecorderTitleField extends StatefulWidget {
-  const RecorderTitleField({
-    super.key,
+class RecorderKeptName {
+  const RecorderKeptName({
     required this.controller,
-    this.overPicture = false,
-    this.readOnly = false,
+    required this.suggestedName,
+    required this.day,
+    required this.onSave,
+    this.saving = false,
   });
 
   final TextEditingController controller;
-  final bool overPicture;
-  final bool readOnly;
+  final String suggestedName;
+  final DateTime day;
+  final VoidCallback onSave;
+  final bool saving;
 
-  @override
-  State<RecorderTitleField> createState() => _RecorderTitleFieldState();
+  VoidCallback? get save => saving ? null : onSave;
 }
 
-class _RecorderTitleFieldState extends State<RecorderTitleField> {
-  final FocusNode _focus = FocusNode(debugLabel: 'recorder-title');
+String recorderKeptMeta({
+  required Duration elapsed,
+  required RecorderArrangement arrangement,
+  required DateTime day,
+  required bool sidebar,
+}) {
+  final String duration = formatMediaDuration(elapsed.inMilliseconds);
+  if (sidebar) {
+    return duration;
+  }
+  final String kind = switch (arrangement) {
+    RecorderArrangement.voice => 'VOICE',
+    RecorderArrangement.video => 'VIDEO',
+  };
+  final String weekday = weekdayNames(firstWeekday: day.weekday).first;
+  final String date = '$weekday ${day.day} ${monthName(day.month)}';
+  return '$duration · $kind · ${date.toUpperCase()}';
+}
+
+class RecorderNameStep extends StatelessWidget {
+  const RecorderNameStep({
+    super.key,
+    required this.kept,
+    required this.arrangement,
+    required this.elapsed,
+    required this.onDismiss,
+    this.errorMessage,
+  });
+
+  final RecorderKeptName kept;
+  final RecorderArrangement arrangement;
+  final Duration elapsed;
+  final VoidCallback onDismiss;
+  final String? errorMessage;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool sidebar = stageLayoutOf(context) == ShellLayout.sidebar;
+    final RecorderInks inks = RecorderInks.of(context);
+    final String? errorMessage = this.errorMessage;
+    final Alignment lead = sidebar ? Alignment.center : Alignment.centerLeft;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _nameMaxWidth),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: sidebar
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Align(
+            alignment: lead,
+            child: RecorderStatusLine(
+              phase: StagePhase.kept,
+              elapsed: elapsed,
+              inline: true,
+            ),
+          ),
+          SizedBox(height: sidebar ? _sidebarKeptGap : _bottomBarKeptGap),
+          RecorderNameField(kept: kept, sidebar: sidebar, onDismiss: onDismiss),
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) =>
+                Align(
+                  alignment: lead,
+                  child: RecorderInkRule(
+                    key: recorderNameRuleKey,
+                    width: sidebar
+                        ? math.min(_sidebarRuleWidth, constraints.maxWidth)
+                        : constraints.maxWidth,
+                    color: inks.status.withValues(alpha: _ruleAlpha),
+                  ),
+                ),
+          ),
+          const SizedBox(height: _metaGap),
+          Text(
+            recorderKeptMeta(
+              elapsed: elapsed,
+              arrangement: arrangement,
+              day: kept.day,
+              sidebar: sidebar,
+            ),
+            key: recorderNameMetaKey,
+            textAlign: sidebar ? TextAlign.center : TextAlign.start,
+            style: context.textStyles.captionSans.copyWith(
+              fontWeight: FontWeight.w500,
+              letterSpacing: _metaTracking,
+              color: inks.chrome,
+            ),
+          ),
+          if (errorMessage != null)
+            Padding(
+              padding: const EdgeInsets.only(top: _metaGap),
+              child: Semantics(
+                container: true,
+                liveRegion: true,
+                child: Text(
+                  errorMessage,
+                  key: recorderNameErrorKey,
+                  textAlign: sidebar ? TextAlign.center : TextAlign.start,
+                  style: context.textStyles.captionSans.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: inks.error,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class RecorderNameField extends StatefulWidget {
+  const RecorderNameField({
+    super.key,
+    required this.kept,
+    required this.sidebar,
+    required this.onDismiss,
+  });
+
+  final RecorderKeptName kept;
+  final bool sidebar;
+  final VoidCallback onDismiss;
+
+  @override
+  State<RecorderNameField> createState() => _RecorderNameFieldState();
+}
+
+class _RecorderNameFieldState extends State<RecorderNameField> {
+  final FocusNode _focus = FocusNode(debugLabel: 'recorder-name');
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.requestFocus();
+  }
 
   @override
   void dispose() {
@@ -877,104 +1018,60 @@ class _RecorderTitleFieldState extends State<RecorderTitleField> {
     super.dispose();
   }
 
-  void _returnToStage() {
-    _focus.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
-  }
-
   bool get _composing {
-    final TextRange composing = widget.controller.value.composing;
+    final TextRange composing = widget.kept.controller.value.composing;
     return composing.isValid && !composing.isCollapsed;
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event.logicalKey == LogicalKeyboardKey.space) {
-      return KeyEventResult.skipRemainingHandlers;
-    }
-    if (event.logicalKey != LogicalKeyboardKey.escape) {
+    final LogicalKeyboardKey key = event.logicalKey;
+    final bool enter =
+        key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter;
+    if (!enter && key != LogicalKeyboardKey.escape) {
       return KeyEventResult.ignored;
     }
     if (_composing) {
       return KeyEventResult.skipRemainingHandlers;
     }
     if (event is KeyDownEvent) {
-      _returnToStage();
+      if (enter) {
+        widget.kept.save?.call();
+      } else {
+        widget.onDismiss();
+      }
     }
     return KeyEventResult.handled;
   }
 
-  TextStyle _style(bool sidebar, RecorderInks inks) => TextStyle(
-    fontFamily: TypographyTokens.serif,
-    fontSize: sidebar ? _sidebarTitleSize : _bottomBarTitleSize,
-    fontWeight: FontWeight.w400,
-    height: _titleLeading,
-    color: inks.title,
-    shadows: widget.overPicture
-        ? const <Shadow>[
-            Shadow(
-              color: _titleShadow,
-              offset: _titleShadowOffset,
-              blurRadius: _titleShadowBlur,
-            ),
-          ]
-        : null,
-  );
-
   @override
   Widget build(BuildContext context) {
-    final bool sidebar = stageLayoutOf(context) == ShellLayout.sidebar;
+    final bool sidebar = widget.sidebar;
     final RecorderInks inks = RecorderInks.of(context);
-    final TextStyle style = _style(sidebar, inks);
+    final TextStyle style = context.textStyles.titleSerif.copyWith(
+      fontSize: sidebar ? _sidebarNameSize : _bottomBarNameSize,
+      fontWeight: FontWeight.w400,
+      height: _nameLeading,
+      color: inks.title,
+    );
     return Material(
       type: MaterialType.transparency,
-      child: KeyboardFocusBuilder(
-        focusNode: _focus,
-        builder: (BuildContext context, bool shown) => Stack(
-          fit: StackFit.passthrough,
-          clipBehavior: Clip.none,
-          children: <Widget>[
-            _field(sidebar, style, inks),
-            if (shown) _keyboardRing(context, inks.focus),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _field(bool sidebar, TextStyle style, RecorderInks inks) {
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      includeSemantics: false,
-      onKeyEvent: _onKey,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: sidebar ? _sidebarTitleHeight : _bottomBarTitleHeight,
-        ),
-        child: Center(
-          heightFactor: 1,
-          child: Semantics(
-            label: recorderTitleLabel,
-            child: TextField(
-              key: recorderTitleFieldKey,
-              controller: widget.controller,
-              focusNode: _focus,
-              readOnly: widget.readOnly,
-              maxLines: 1,
-              textAlign: TextAlign.center,
-              textInputAction: TextInputAction.done,
-              textCapitalization: TextCapitalization.sentences,
-              cursorColor: inks.caret,
-              style: style,
-              decoration: InputDecoration.collapsed(
-                hintText: recorderTitlePlaceholder,
-                hintStyle: style.copyWith(
-                  color: widget.overPicture
-                      ? _titlePlaceholderOverPicture
-                      : inks.chrome,
-                ),
-              ),
-              onEditingComplete: _returnToStage,
-              onTapOutside: (PointerDownEvent _) => _returnToStage(),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onKeyEvent: _onKey,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: _nameUnderRule),
+          child: KeyboardFocusBuilder(
+            focusNode: _focus,
+            builder: (BuildContext context, bool shown) => Stack(
+              fit: StackFit.passthrough,
+              clipBehavior: Clip.none,
+              children: <Widget>[
+                _field(sidebar, style, inks),
+                if (shown) _keyboardRing(context, inks.focus),
+              ],
             ),
           ),
         ),
@@ -984,14 +1081,14 @@ class _RecorderTitleFieldState extends State<RecorderTitleField> {
 
   Widget _keyboardRing(BuildContext context, FocusRingSurface surface) {
     return Positioned.fill(
-      left: -_titleRingOutset,
-      top: -_titleRingOutset,
-      right: -_titleRingOutset,
-      bottom: -_titleRingOutset,
+      left: -_nameRingOutset,
+      top: -_nameRingOutset,
+      right: -_nameRingOutset,
+      bottom: -_nameRingOutset,
       child: IgnorePointer(
         child: CustomPaint(
           key: focusRingKey,
-          painter: _TitleRingPainter(
+          painter: _NameRingPainter(
             color: surface.colorIn(context.colors),
             width: surface.width,
           ),
@@ -999,10 +1096,35 @@ class _RecorderTitleFieldState extends State<RecorderTitleField> {
       ),
     );
   }
+
+  Widget _field(bool sidebar, TextStyle style, RecorderInks inks) {
+    return Semantics(
+      label: recorderNameLabel,
+      child: TextField(
+        key: recorderNameFieldKey,
+        controller: widget.kept.controller,
+        focusNode: _focus,
+        readOnly: widget.kept.saving,
+        minLines: 1,
+        maxLines: _nameMaxLines,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.done,
+        textCapitalization: TextCapitalization.sentences,
+        textAlign: sidebar ? TextAlign.center : TextAlign.start,
+        cursorColor: inks.caret,
+        style: style,
+        decoration: InputDecoration.collapsed(
+          hintText: widget.kept.suggestedName,
+          hintStyle: style.copyWith(color: inks.chrome),
+        ),
+        onSubmitted: (String _) => widget.kept.save?.call(),
+      ),
+    );
+  }
 }
 
-class _TitleRingPainter extends CustomPainter {
-  const _TitleRingPainter({required this.color, required this.width});
+class _NameRingPainter extends CustomPainter {
+  const _NameRingPainter({required this.color, required this.width});
 
   final Color color;
   final double width;
@@ -1012,15 +1134,197 @@ class _TitleRingPainter extends CustomPainter {
     Border.all(
       color: color,
       width: width,
-    ).paint(canvas, Offset.zero & size, borderRadius: _titleRadius);
+    ).paint(canvas, Offset.zero & size, borderRadius: _nameRingRadius);
   }
 
   @override
   bool hitTest(Offset position) => false;
 
   @override
-  bool shouldRepaint(_TitleRingPainter oldDelegate) =>
+  bool shouldRepaint(_NameRingPainter oldDelegate) =>
       oldDelegate.color != color || oldDelegate.width != width;
+}
+
+class RecorderInkRule extends StatefulWidget {
+  const RecorderInkRule({super.key, required this.width, required this.color});
+
+  final double width;
+  final Color color;
+
+  @override
+  State<RecorderInkRule> createState() => _RecorderInkRuleState();
+}
+
+class _RecorderInkRuleState extends State<RecorderInkRule>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _draw = AnimationController(
+    vsync: this,
+    duration: _ruleDraw,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _draw.value = 1;
+    } else if (_draw.isDismissed) {
+      _draw.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _draw.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: widget.width,
+        height: _ruleHeight,
+        child: CustomPaint(
+          painter: _InkRulePainter(
+            progress: CurvedAnimation(parent: _draw, curve: Curves.easeOut),
+            color: widget.color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InkRulePainter extends CustomPainter {
+  _InkRulePainter({required this.progress, required this.color})
+    : super(repaint: progress);
+
+  final Animation<double> progress;
+  final Color color;
+
+  static double _spine(double t) =>
+      _ruleBaseline +
+      math.sin(t * 7.3 + 0.4) * 0.55 +
+      math.sin(t * 2.2 + 1) * 0.45 -
+      t * 0.6;
+
+  static double _thickness(double t) =>
+      (0.25 + 1.55 * math.pow(math.sin(math.pi * t), 0.45)) * (1.12 - 0.32 * t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double drawn = progress.value.clamp(0.0, 1.0) * size.width;
+    if (drawn <= 0 || size.isEmpty) {
+      return;
+    }
+    final List<Offset> top = <Offset>[];
+    final List<Offset> bottom = <Offset>[];
+    for (int i = 0; i <= _ruleSegments; i++) {
+      final double t = i / _ruleSegments;
+      final double y = _spine(t);
+      final double half = _thickness(t) / 2;
+      top.add(Offset(t * size.width, y - half));
+      bottom.add(Offset(t * size.width, y + half));
+    }
+    final Path stroke = Path()..moveTo(top.first.dx, top.first.dy);
+    for (final Offset point in top.skip(1)) {
+      stroke.lineTo(point.dx, point.dy);
+    }
+    for (final Offset point in bottom.reversed) {
+      stroke.lineTo(point.dx, point.dy);
+    }
+    stroke.close();
+    canvas
+      ..save()
+      ..clipRect(Rect.fromLTWH(0, 0, drawn, size.height))
+      ..drawPath(stroke, Paint()..color = color)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_InkRulePainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.color != color;
+}
+
+class RecorderNameSave extends StatelessWidget {
+  const RecorderNameSave({super.key, required this.kept});
+
+  final RecorderKeptName kept;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fill = context.colors.accentDeep;
+    final Color ink = Theme.of(context).colorScheme.onPrimary;
+    final RecorderInks inks = RecorderInks.of(context);
+    final VoidCallback? onSave = kept.save;
+    return Pressable(
+      key: recorderNameSaveKey,
+      label: recorderNameSaveLabel,
+      onPressed: onSave,
+      surface: inks.focus,
+      shape: HoverShape.pill,
+      borderRadius: _saveRadius,
+      paintsHover: false,
+      ringsFace: true,
+      builder: (BuildContext context, bool hovered) => FocusRingFace(
+        borderRadius: _saveRadius,
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: HoverStyle.decoration(
+            color: hovered
+                ? HoverStyle.of(context, inks.focus, HoverShape.pill)
+                : null,
+            shape: HoverShape.pill,
+            borderRadius: _saveRadius,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: fill, borderRadius: _saveRadius),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: _saveHeight,
+                minWidth: _saveMinWidth,
+              ),
+              child: Padding(
+                padding: _savePadding,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    if (kept.saving)
+                      SizedBox.square(
+                        dimension: _saveGlyph,
+                        child: CircularProgressIndicator(
+                          color: ink,
+                          strokeWidth: _saveSpinnerStroke,
+                        ),
+                      )
+                    else
+                      IconStickerGlyphIcon(
+                        glyph: IconStickerGlyph.check,
+                        color: ink,
+                        size: _saveGlyph,
+                      ),
+                    const SizedBox(width: _saveGlyphGap),
+                    Flexible(
+                      child: Text(
+                        recorderNameSaveLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.textStyles.buttonSans.copyWith(
+                          fontSize: _saveTextSize,
+                          color: ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 Future<bool> nameRecordedLog(
@@ -1045,31 +1349,11 @@ Future<bool> nameRecordedLog(
   }
 }
 
-void showRecorderKeptToast(
-  BuildContext context, {
-  required String message,
-  required String entryId,
-  required String title,
-  required bool named,
-}) {
-  final ProviderContainer scope = ProviderScope.containerOf(
-    context,
-    listen: false,
-  );
+void showRecorderKeptToast(BuildContext context, {required String message}) {
   showTransientToast(
     context,
     message,
     after: ModalRoute.of(context)?.completed,
-    titleOffer: named
-        ? null
-        : ToastTitleOffer(
-            actionLabel: recorderTitlePlaceholder,
-            fieldLabel: recorderTitleLabel,
-            failureMessage: recorderTitleFailedMessage,
-            initialTitle: title.trim(),
-            onTitled: (String title) =>
-                nameRecordedLog(scope, entryId: entryId, title: title),
-          ),
   );
 }
 

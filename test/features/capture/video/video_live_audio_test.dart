@@ -10,6 +10,7 @@ import 'package:field_notes/domain/settings/input_profile.dart';
 import 'package:field_notes/features/capture/audio/audio_inputs.dart';
 import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
+import 'package:field_notes/features/capture/immersive/immersive.dart';
 import 'package:field_notes/features/capture/platform/camera_video_recorder.dart';
 import 'package:field_notes/features/capture/video/video_composer.dart';
 import 'package:field_notes/features/capture/video/video_recorder.dart';
@@ -512,6 +513,7 @@ void main() {
             ),
           ),
           reflectionPromptsOff(),
+          ...keptStepOverrides(),
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -541,9 +543,14 @@ void main() {
 
     final List<String> statusesSeen = <String>[];
     bool toastShown = false;
+    bool named = false;
     await tester.tap(find.byKey(videoSaveCircleKey));
     for (int frame = 0; frame < 600 && !toastShown; frame += 1) {
       await tester.pump(const Duration(milliseconds: 8));
+      if (!named && find.byKey(recorderNameSaveKey).evaluate().isNotEmpty) {
+        named = true;
+        await tester.tap(find.byKey(recorderNameSaveKey));
+      }
       for (final String status in <String>[_clearingStatus, _adjustingStatus]) {
         if (find.text(status).evaluate().isNotEmpty) {
           statusesSeen.add(status);

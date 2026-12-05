@@ -56,6 +56,18 @@ const Size _lakeMistRadii = Size(0.5, 0.45);
 const Offset _fallMistCentre = Offset(0.5, 0.7);
 const double _fallMistOpacity = 0.45;
 const double _fallMistFog = 0.5;
+const double _ringRadiusX = 3.1;
+const double _ringRadiusY = 0.72;
+const double _ringLift = 1.2;
+const double _ringStroke = 0.7;
+const double _ringAlpha = 0.75;
+const double _dropletAlpha = 0.9;
+const double _puffAlpha = 0.55;
+const double _puffSquash = 0.55;
+const double _puffLift = 2;
+const int _ringSegments = 40;
+const int _puffSegments = 24;
+const int _dropletSegments = 12;
 const double _captionLeft = 22;
 const double _captionBottom = 16;
 const double _captionSize = 19;
@@ -294,11 +306,12 @@ class MeadowStagePainter extends CustomPainter {
         case MeadowImageLayer(:final MeadowImage image):
           _drawImage(canvas, image, paint);
         case MeadowFallLayer(
+          :final MeadowFall fall,
           :final MeadowImage body,
           :final List<MeadowStreakStrip> streaks,
           :final MeadowImage pool,
         ):
-          _drawImage(canvas, body, paint);
+          _drawImage(canvas, body, _fallBodyPaint);
           for (final MeadowStreakStrip streak in streaks) {
             canvas.drawVertices(
               streak.vertices,
@@ -309,6 +322,7 @@ class MeadowStagePainter extends CustomPainter {
             );
           }
           _drawImage(canvas, pool, paint);
+          _paintRings(canvas, fall);
       }
     }
   }
@@ -411,7 +425,80 @@ class MeadowStagePainter extends CustomPainter {
         radii: _farthestCorner(box, centre),
         paint: fall,
       );
+      _paintSpray(canvas, layer.fall);
     }
+  }
+
+  double get _feather => 1 / viewport.scale;
+
+  Color _fallLight(double alpha) =>
+      palette.wfHi.withValues(alpha: palette.wfHi.a * alpha);
+
+  void _paintRings(Canvas canvas, MeadowFall fall) {
+    final _VertexBatch batch = _VertexBatch();
+    final Offset centre = Offset(fall.footX, fall.base + _ringLift);
+    for (final MeadowFallRing ring in fall.rings) {
+      final ({double scale, double opacity}) pose = meadowRingAt(
+        ring,
+        time,
+        still: !animate,
+      );
+      if (pose.opacity <= _faint) {
+        continue;
+      }
+      batch.ellipseBand(
+        centre: centre,
+        radii: Size(
+          fall.footWidth * _ringRadiusX * pose.scale,
+          fall.footWidth * _ringRadiusY * pose.scale,
+        ),
+        halfWidth: _ringStroke * pose.scale / 2,
+        feather: _feather,
+        colour: _fallLight(_ringAlpha * pose.opacity),
+        segments: _ringSegments,
+      );
+    }
+    batch.draw(canvas);
+  }
+
+  void _paintSpray(Canvas canvas, MeadowFall fall) {
+    final _VertexBatch batch = _VertexBatch();
+    final bool still = !animate;
+    for (final MeadowPuff puff in fall.puffs) {
+      final ({double scale, Offset offset, double opacity}) pose = meadowPuffAt(
+        puff,
+        time,
+        still: still,
+      );
+      if (pose.opacity <= _faint) {
+        continue;
+      }
+      final double radius = puff.rx * pose.scale;
+      batch.glow(
+        centre: Offset(puff.x, fall.base - _puffLift) + pose.offset,
+        radii: Size(radius, radius * _puffSquash),
+        colour: _fallLight(_puffAlpha * pose.opacity),
+        segments: _puffSegments,
+      );
+    }
+    for (final MeadowDroplet droplet in fall.spray) {
+      final ({Offset offset, double opacity}) pose = meadowDropletAt(
+        droplet,
+        time,
+        still: still,
+      );
+      if (pose.opacity <= _faint) {
+        continue;
+      }
+      batch.disc(
+        centre: Offset(droplet.x, droplet.y) + pose.offset,
+        radius: droplet.radius,
+        feather: _feather,
+        colour: _fallLight(_dropletAlpha * pose.opacity),
+        segments: _dropletSegments,
+      );
+    }
+    batch.draw(canvas);
   }
 
   void _paintItems(Canvas canvas, _PaletteShaders shaders) {
@@ -781,6 +868,179 @@ Color _opacity(double value) => Color.fromRGBO(0, 0, 0, value.clamp(0.0, 1.0));
 Paint _imagePaint(double opacity) => Paint()
   ..color = _opacity(opacity)
   ..filterQuality = FilterQuality.low;
+
+final Paint _fallBodyPaint = Paint()..filterQuality = FilterQuality.medium;
+
+final class _VertexBatch {
+  final List<Offset> _positions = <Offset>[];
+  final List<Color> _colours = <Color>[];
+
+  void _triangle(Offset a, Color ca, Offset b, Color cb, Offset c, Color cc) {
+    _positions
+      ..add(a)
+      ..add(b)
+      ..add(c);
+    _colours
+      ..add(ca)
+      ..add(cb)
+      ..add(cc);
+  }
+
+  void _band(
+    List<Offset> inner,
+    Color innerColour,
+    List<Offset> outer,
+    Color outerColour,
+  ) {
+    for (int i = 0; i < inner.length; i++) {
+      final int next = (i + 1) % inner.length;
+      _triangle(
+        inner[i],
+        innerColour,
+        outer[i],
+        outerColour,
+        outer[next],
+        outerColour,
+      );
+      _triangle(
+        inner[i],
+        innerColour,
+        outer[next],
+        outerColour,
+        inner[next],
+        innerColour,
+      );
+    }
+  }
+
+  void _fan(
+    Offset centre,
+    Color centreColour,
+    List<Offset> rim,
+    Color rimColour,
+  ) {
+    for (int i = 0; i < rim.length; i++) {
+      _triangle(
+        centre,
+        centreColour,
+        rim[i],
+        rimColour,
+        rim[(i + 1) % rim.length],
+        rimColour,
+      );
+    }
+  }
+
+  static List<Offset> _ellipse(
+    Offset centre,
+    Size radii,
+    int segments,
+  ) => <Offset>[
+    for (int i = 0; i < segments; i++)
+      centre +
+          Offset(
+            math.max(0.0, radii.width) * math.cos(i / segments * 2 * math.pi),
+            math.max(0.0, radii.height) * math.sin(i / segments * 2 * math.pi),
+          ),
+  ];
+
+  static Size _grown(Size radii, double by) =>
+      Size(radii.width + by, radii.height + by);
+
+  void ellipseBand({
+    required Offset centre,
+    required Size radii,
+    required double halfWidth,
+    required double feather,
+    required Color colour,
+    required int segments,
+  }) {
+    final double plateau = math.max(0.0, halfWidth - feather / 2);
+    final Color peak = colour.withValues(
+      alpha: colour.a * math.min(1.0, 2 * halfWidth / feather),
+    );
+    final Color clear = colour.withValues(alpha: 0);
+    final List<Offset> innerEdge = _ellipse(
+      centre,
+      _grown(radii, -plateau - feather),
+      segments,
+    );
+    final List<Offset> inner = _ellipse(
+      centre,
+      _grown(radii, -plateau),
+      segments,
+    );
+    final List<Offset> outer = _ellipse(
+      centre,
+      _grown(radii, plateau),
+      segments,
+    );
+    final List<Offset> outerEdge = _ellipse(
+      centre,
+      _grown(radii, plateau + feather),
+      segments,
+    );
+    _band(innerEdge, clear, inner, peak);
+    _band(inner, peak, outer, peak);
+    _band(outer, peak, outerEdge, clear);
+  }
+
+  void glow({
+    required Offset centre,
+    required Size radii,
+    required Color colour,
+    required int segments,
+  }) {
+    _fan(
+      centre,
+      colour,
+      _ellipse(centre, radii, segments),
+      colour.withValues(alpha: 0),
+    );
+  }
+
+  void disc({
+    required Offset centre,
+    required double radius,
+    required double feather,
+    required Color colour,
+    required int segments,
+  }) {
+    final double plateau = math.max(0.0, radius - feather / 2);
+    final double cover = radius / feather;
+    final Color peak = colour.withValues(
+      alpha: colour.a * math.min(1.0, 3 * cover * cover),
+    );
+    final List<Offset> core = _ellipse(
+      centre,
+      Size(plateau, plateau),
+      segments,
+    );
+    _fan(centre, peak, core, peak);
+    _band(
+      core,
+      peak,
+      _ellipse(centre, Size(plateau + feather, plateau + feather), segments),
+      colour.withValues(alpha: 0),
+    );
+  }
+
+  void draw(Canvas canvas) {
+    if (_positions.isEmpty) {
+      return;
+    }
+    final ui.Vertices vertices = ui.Vertices(
+      ui.VertexMode.triangles,
+      _positions,
+      colors: _colours,
+    );
+    try {
+      canvas.drawVertices(vertices, BlendMode.dst, Paint());
+    } finally {
+      vertices.dispose();
+    }
+  }
+}
 
 void _drawImage(Canvas canvas, MeadowImage image, Paint paint) {
   canvas.drawImageRect(image.image, image.source, image.rect, paint);

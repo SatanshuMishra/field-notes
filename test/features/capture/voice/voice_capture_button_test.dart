@@ -18,6 +18,7 @@ typedef _OrbLook = ({
   double opacity,
   bool mic,
   bool pause,
+  bool tick,
   bool ring,
   bool countdownSweep,
   bool savingSweep,
@@ -30,6 +31,7 @@ const Map<VoiceRecorderPhase, CaptureButtonForm> _formOf =
       VoiceRecorderPhase.recording: CaptureButtonForm.pause,
       VoiceRecorderPhase.paused: CaptureButtonForm.resume,
       VoiceRecorderPhase.saving: CaptureButtonForm.saving,
+      VoiceRecorderPhase.kept: CaptureButtonForm.kept,
     };
 
 const Map<VoiceRecorderPhase, _OrbLook> _expectedLook =
@@ -39,6 +41,7 @@ const Map<VoiceRecorderPhase, _OrbLook> _expectedLook =
         opacity: 1,
         mic: true,
         pause: false,
+        tick: false,
         ring: false,
         countdownSweep: false,
         savingSweep: false,
@@ -48,6 +51,7 @@ const Map<VoiceRecorderPhase, _OrbLook> _expectedLook =
         opacity: 1,
         mic: false,
         pause: false,
+        tick: false,
         ring: true,
         countdownSweep: true,
         savingSweep: false,
@@ -57,6 +61,7 @@ const Map<VoiceRecorderPhase, _OrbLook> _expectedLook =
         opacity: 1,
         mic: false,
         pause: true,
+        tick: false,
         ring: false,
         countdownSweep: false,
         savingSweep: false,
@@ -66,6 +71,7 @@ const Map<VoiceRecorderPhase, _OrbLook> _expectedLook =
         opacity: voicePausedCoreOpacity,
         mic: true,
         pause: false,
+        tick: false,
         ring: true,
         countdownSweep: false,
         savingSweep: false,
@@ -75,9 +81,20 @@ const Map<VoiceRecorderPhase, _OrbLook> _expectedLook =
         opacity: voiceSavingCoreOpacity,
         mic: false,
         pause: false,
+        tick: false,
         ring: true,
         countdownSweep: false,
         savingSweep: true,
+      ),
+      VoiceRecorderPhase.kept: (
+        scale: 1,
+        opacity: 1,
+        mic: false,
+        pause: false,
+        tick: true,
+        ring: false,
+        countdownSweep: false,
+        savingSweep: false,
       ),
     };
 
@@ -146,6 +163,11 @@ _OrbLook _lookOf(WidgetTester tester, VoiceRecorderPhase phase) => (
         _inForm(phase, find.byType(IconStickerGlyphIcon)),
       )
       .any((IconStickerGlyphIcon icon) => icon.glyph == IconStickerGlyph.pause),
+  tick: tester
+      .widgetList<IconStickerGlyphIcon>(
+        _inForm(phase, find.byType(IconStickerGlyphIcon)),
+      )
+      .any((IconStickerGlyphIcon icon) => icon.glyph == IconStickerGlyph.check),
   ring: tester.any(_inForm(phase, find.byWidgetPredicate(_isRingBorder))),
   countdownSweep: tester.any(
     _inForm(phase, find.byType(CaptureCountdownSweep)),

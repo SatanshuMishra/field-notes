@@ -20,6 +20,7 @@ class MeadowTerrain {
     required this.forest,
     required this.ground,
     required this.sky,
+    required this.climate,
   });
 
   final int seed;
@@ -28,6 +29,7 @@ class MeadowTerrain {
   final MeadowForest forest;
   final MeadowGroundDressing ground;
   final MeadowSkyDressing sky;
+  final MeadowClimate climate;
 }
 
 MeadowTerrain buildMeadowTerrain({
@@ -38,7 +40,10 @@ MeadowTerrain buildMeadowTerrain({
     meadowPartSeed(seed, MeadowPart.terrain),
   );
   final MeadowWater water = MeadowWater.build(random);
-  final MeadowMountains mountains = MeadowMountains.build(random, water);
+  final MeadowMountains mountains = MeadowMountains.build(
+    random,
+    water,
+  ).rebalance(seed: seed, water: water);
   final MeadowForest forest = MeadowForest.build(
     random,
     water: water,
@@ -64,5 +69,6 @@ MeadowTerrain buildMeadowTerrain({
     forest: forest,
     ground: ground,
     sky: sky,
+    climate: mountains.climate,
   );
 }

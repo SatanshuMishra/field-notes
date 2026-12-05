@@ -102,7 +102,7 @@ class RemindersSoundSection extends ConsumerWidget {
           rows: <Widget>[
             SettingsFieldRow(
               label: 'Sound effects',
-              description: 'A soft pencil sound when you plant a mood.',
+              description: 'Soft sounds when you plant a mood, keep a recording or turn to another day.',
               control: SettingsToggle(
                 semanticLabel: 'Sound effects',
                 value: settings.soundEnabled,

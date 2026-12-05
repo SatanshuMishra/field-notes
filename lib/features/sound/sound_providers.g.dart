@@ -130,3 +130,44 @@ final class SoundServiceProvider
 }
 
 String _$soundServiceHash() => r'eda42288d6322debc688c0ab8e07984f95ae86d9';
+
+@ProviderFor(pageTurnCue)
+final pageTurnCueProvider = PageTurnCueProvider._();
+
+final class PageTurnCueProvider
+    extends $FunctionalProvider<PageTurnCue, PageTurnCue, PageTurnCue>
+    with $Provider<PageTurnCue> {
+  PageTurnCueProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pageTurnCueProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pageTurnCueHash();
+
+  @$internal
+  @override
+  $ProviderElement<PageTurnCue> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PageTurnCue create(Ref ref) {
+    return pageTurnCue(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PageTurnCue value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PageTurnCue>(value),
+    );
+  }
+}
+
+String _$pageTurnCueHash() => r'1f91af4c1eb6c09627b04f96c3962cfcf7622ffe';

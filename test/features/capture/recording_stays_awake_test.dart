@@ -56,11 +56,14 @@ Widget _voiceApp(voice.FakeVoiceRecorder recorder) {
         (Ref ref) => voice.FakeCaptureService(),
       ),
       reflectionPromptsEnabledProvider.overrideWithValue(false),
+      ...voice.keptStepOverrides(),
     ],
     child: voice.voiceHarness(
-      _Trigger(open: (BuildContext context) {
-        showVoiceComposer(context, '2026-10-11');
-      }),
+      _Trigger(
+        open: (BuildContext context) {
+          showVoiceComposer(context, '2026-10-11');
+        },
+      ),
     ),
   );
 }
@@ -73,11 +76,14 @@ Widget _videoApp(video.FakeVideoRecorder recorder) {
         (Ref ref) => video.FakeCaptureService(),
       ),
       video.reflectionPromptsOff(),
+      ...video.keptStepOverrides(),
     ],
     child: video.videoHarness(
-      _Trigger(open: (BuildContext context) {
-        showVideoComposer(context, '2026-10-11');
-      }),
+      _Trigger(
+        open: (BuildContext context) {
+          showVideoComposer(context, '2026-10-11');
+        },
+      ),
     ),
   );
 }
@@ -122,6 +128,10 @@ void main() {
     expect(calls, <String>['hold']);
 
     await tester.tap(find.byKey(voiceSavePillKey));
+    await _settle(tester);
+    expect(calls, <String>['hold', 'release']);
+
+    await voice.finishKeptName(tester);
     await _settle(tester);
     expect(calls, <String>['hold', 'release']);
 
@@ -177,6 +187,10 @@ void main() {
     expect(calls, <String>['hold']);
 
     await tester.tap(find.byKey(videoShutterKey));
+    await _settle(tester);
+    expect(calls, <String>['hold', 'release']);
+
+    await video.finishKeptName(tester);
     await _settle(tester);
     expect(calls, <String>['hold', 'release']);
 

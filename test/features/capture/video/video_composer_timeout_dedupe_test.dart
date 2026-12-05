@@ -86,6 +86,7 @@ void main() {
           videoRecorderProvider.overrideWith((Ref ref) => recorder),
           captureServiceProvider.overrideWith((Ref ref) => service),
           reflectionPromptsOff(),
+          ...keptStepOverrides(),
         ],
         child: videoHarness(
           _Trigger(
@@ -114,6 +115,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(service.captureCalls, 1);
+    await finishKeptName(tester);
+    await tester.pump(const Duration(milliseconds: 600));
     expect(result, 'entry-1');
     expect(find.byType(VideoRecorderSheet), findsNothing);
 

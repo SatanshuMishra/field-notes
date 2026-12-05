@@ -68,6 +68,7 @@ Widget _app({
       voiceRecorderProvider.overrideWith((Ref ref) => recorder),
       captureServiceProvider.overrideWith((Ref ref) => service),
       reflectionPromptsEnabledProvider.overrideWithValue(false),
+      ...keptStepOverrides(),
     ],
     child: voiceHarness(const _Trigger()),
   );
@@ -143,6 +144,7 @@ void main() {
       await tester.tap(find.byKey(voiceSavePillKey));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
+      await finishKeptName(tester);
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pump();
 

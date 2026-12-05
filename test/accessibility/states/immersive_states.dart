@@ -20,6 +20,7 @@ import 'package:field_notes/features/capture/video/video_recorder_sheet.dart';
 import 'package:field_notes/features/capture/voice/voice_composer.dart';
 import 'package:field_notes/features/capture/voice/voice_recorder_provider.dart';
 import 'package:field_notes/features/capture/voice/voice_recorder_sheet.dart';
+import 'package:field_notes/features/today/today_providers.dart';
 import 'package:field_notes/state/repository_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
 import 'package:flutter/foundation.dart';
@@ -32,7 +33,7 @@ import 'package:record/record.dart';
 import '../../features/capture/video/video_test_support.dart'
     show FakeVideoRecorder, fakeVideoDevices;
 import '../../features/capture/voice/voice_test_support.dart'
-    show FakeCaptureService, FakeVoiceRecorder;
+    show FakeCaptureService, FakeVoiceRecorder, keptStepOverrides;
 import '../../features/settings/support/fake_settings_repository.dart';
 import '../support/a11y_state.dart';
 
@@ -179,12 +180,14 @@ Future<void> _openVideo(
   WidgetTester tester,
   A11yVariant variant, {
   bool supportsPause = true,
+  List<Override> extra = const <Override>[],
 }) {
   return _openRecorder(
     tester,
     variant: variant,
     open: (BuildContext context) => showVideoComposer(context, _today),
     overrides: <Override>[
+      ...extra,
       videoRecorderProvider.overrideWith(
         (Ref ref) => FakeVideoRecorder(
           devices: _camerasFor(variant),
@@ -308,6 +311,27 @@ Future<void> _pumpVoiceSaveError(
   await _startVoiceTake(tester);
   await _tap(tester, voiceSavePillKey);
   await tester.pump(_panelOpen);
+}
+
+List<Override> _keptOverrides() => <Override>[
+  ...keptStepOverrides(),
+  todayClockProvider.overrideWithValue(() => DateTime(2026, 9, 28, 19, 30)),
+];
+
+Future<void> _pumpVoiceKept(WidgetTester tester, A11yVariant variant) async {
+  await _openVoice(tester, variant, extra: _keptOverrides());
+  await _startVoiceTake(tester);
+  await _tap(tester, voiceSavePillKey);
+  await tester.pump(_panelOpen);
+  _requireVoicePhase(tester, VoiceRecorderPhase.kept);
+}
+
+Future<void> _pumpVideoKept(WidgetTester tester, A11yVariant variant) async {
+  await _openVideo(tester, variant, extra: _keptOverrides());
+  await _startVideoTake(tester);
+  await _tap(tester, videoSaveCircleKey);
+  await tester.pump(_panelOpen);
+  _requireVideoPhase(tester, VideoRecorderPhase.kept);
 }
 
 Future<void> _pumpVoiceInputPanel(
@@ -478,6 +502,24 @@ final List<A11yState> immersiveStates = <A11yState>[
       A11yProof(find.byType(InputPanel)),
       A11yProof(find.byKey(inputDeviceRowKey)),
       A11yProof(find.byKey(inputProfileRowKey)),
+    ],
+  ),
+  ..._inBothLayouts(
+    id: 'i13-voice-kept',
+    pump: _pumpVoiceKept,
+    proof: <A11yProof>[
+      A11yProof(find.text(stageKeptStatus)),
+      A11yProof(find.byKey(recorderNameFieldKey)),
+      A11yProof(find.byKey(recorderNameSaveKey)),
+    ],
+  ),
+  ..._inBothLayouts(
+    id: 'i14-video-kept',
+    pump: _pumpVideoKept,
+    proof: <A11yProof>[
+      A11yProof(find.text(stageKeptStatus)),
+      A11yProof(find.byKey(recorderNameFieldKey)),
+      A11yProof(find.byKey(recorderNameSaveKey)),
     ],
   ),
 ];

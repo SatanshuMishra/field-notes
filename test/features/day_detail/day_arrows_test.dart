@@ -15,6 +15,7 @@ import 'package:field_notes/features/entry_cards/entry_cards.dart';
 import 'package:field_notes/features/log_viewer/voice_player_view.dart';
 import 'package:field_notes/features/notes/notes.dart'
     show notesMediaResolverProvider;
+import 'package:field_notes/features/sound/sound_providers.dart';
 import 'package:field_notes/features/today/today_providers.dart';
 import 'package:field_notes/state/state.dart';
 
@@ -22,6 +23,7 @@ import '../capture/core/capture_test_support.dart' show FakeDraftStore;
 import '../entry_cards/support/fake_audio_player.dart';
 import '../entry_cards/support/fake_video_player.dart';
 import '../notes/support/notes_harness.dart' show FakeNoteMediaResolver;
+import '../sound/support/fake_sound_player.dart';
 import 'support/day_detail_harness.dart'
     show FakeJournalRepository, FakeMediaStore, blobOf;
 
@@ -147,6 +149,8 @@ Future<_Players> _openDay(
         todayVideoPlayerFactoryProvider.overrideWithValue(players.newVideo),
         videoSlotsProvider.overrideWithValue(slots),
         todayClockProvider.overrideWithValue(() => today),
+        soundPlayerProvider.overrideWithValue(FakeSoundPlayer()),
+        soundEnabledProvider.overrideWithValue(false),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
