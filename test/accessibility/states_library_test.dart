@@ -179,6 +179,8 @@ void main() {
       'c19-photo-removed-toast',
       'c20-video-no-camera',
       'c21-voice-cannot-hear',
+      'c22-voice-kept',
+      'c23-video-kept',
     ]);
     expect(_ids(viewerStates), <String>[
       'd1-viewer-todos',
