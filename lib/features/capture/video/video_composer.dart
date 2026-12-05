@@ -679,7 +679,14 @@ class _VideoComposerConnectorState
     });
   }
 
-  Future<void> _saveName() async {
+  Future<void> _saveName() {
+    final String typed = _name.text.trim();
+    return _finishNaming(typedName: typed.isEmpty ? null : typed);
+  }
+
+  Future<void> _keepGreyName() => _finishNaming(typedName: null);
+
+  Future<void> _finishNaming({required String? typedName}) async {
     final String? entryId = _keptEntryId;
     if (entryId == null ||
         _closing ||
@@ -687,10 +694,8 @@ class _VideoComposerConnectorState
         _phase != VideoRecorderPhase.kept) {
       return;
     }
-    final String typed = _name.text.trim();
-    final String? title = typed.isNotEmpty
-        ? typed
-        : (_suggestedStored ? null : _suggestedName);
+    final String? title =
+        typedName ?? (_suggestedStored ? null : _suggestedName);
     if (title != null) {
       setState(() {
         _naming = true;
@@ -851,11 +856,8 @@ class _VideoComposerConnectorState
     if (_closing || _asking) {
       return;
     }
-    final String? keptEntryId = _keptEntryId;
-    if (keptEntryId != null) {
-      if (!_naming && _phase == VideoRecorderPhase.kept) {
-        _finishKept(keptEntryId);
-      }
+    if (_keptEntryId != null) {
+      await _keepGreyName();
       return;
     }
     switch (_phase) {

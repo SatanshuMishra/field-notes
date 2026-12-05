@@ -367,7 +367,14 @@ class _VoiceComposerConnectorState
     });
   }
 
-  Future<void> _saveName() async {
+  Future<void> _saveName() {
+    final String typed = _name.text.trim();
+    return _finishNaming(typedName: typed.isEmpty ? null : typed);
+  }
+
+  Future<void> _keepGreyName() => _finishNaming(typedName: null);
+
+  Future<void> _finishNaming({required String? typedName}) async {
     final String? entryId = _keptEntryId;
     if (entryId == null ||
         _closing ||
@@ -375,10 +382,8 @@ class _VoiceComposerConnectorState
         _phase != VoiceRecorderPhase.kept) {
       return;
     }
-    final String typed = _name.text.trim();
-    final String? title = typed.isNotEmpty
-        ? typed
-        : (_suggestedStored ? null : _suggestedName);
+    final String? title =
+        typedName ?? (_suggestedStored ? null : _suggestedName);
     if (title != null) {
       setState(() {
         _naming = true;
@@ -451,11 +456,8 @@ class _VoiceComposerConnectorState
     if (_closing || _asking || _phase == VoiceRecorderPhase.saving) {
       return;
     }
-    final String? keptEntryId = _keptEntryId;
-    if (keptEntryId != null) {
-      if (!_naming) {
-        _finishKept(keptEntryId);
-      }
+    if (_keptEntryId != null) {
+      unawaited(_keepGreyName());
       return;
     }
     if (_phase.isTaking) {
