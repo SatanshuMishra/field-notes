@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:field_notes/design/flowers/petal_art.dart';
+import 'package:field_notes/design/flowers/petal_sprite.dart';
 import 'package:field_notes/design/motion/motion.dart';
 import 'package:field_notes/domain/mood/flower_kind.dart';
 import 'package:flutter/foundation.dart';
@@ -18,7 +21,7 @@ const Duration _pastLongestLoop = Duration(seconds: 30);
 const Duration _halfAppear = Duration(milliseconds: 300);
 const double _alphaTolerance = 1e-3;
 const double _cornerTolerance = 1e-6;
-const double _scaleTolerance = 1e-12;
+const double _pixelRatio = 1;
 
 const double _entryLeft = -20;
 const double _exitReach = 60;
@@ -48,7 +51,7 @@ typedef _Seen = ({
   FlowerKind? flower,
   double alpha,
   bool? alternate,
-  double scale,
+  Size size,
 });
 
 const List<_Area> _areas = <_Area>[
@@ -86,7 +89,7 @@ Future<void> _onPlatform(
 
 void _pinView(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
-  tester.view.devicePixelRatio = 1;
+  tester.view.devicePixelRatio = _pixelRatio;
   addTearDown(tester.view.reset);
 }
 
@@ -153,13 +156,6 @@ Future<void> _unmount(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 1));
 }
 
-PetalShade _shadeOf(FlowerKind kind) =>
-    petalArtFor(kind)!.pieces
-        .firstWhere((PetalPiece piece) => piece.shade != null)
-        .shade!;
-
-int _inkOf(FlowerKind kind) => _shadeOf(kind).base.toARGB32() & 0xFFFFFF;
-
 List<Invocation> _recorded(void Function(Canvas canvas) paint) {
   final TestRecordingCanvas canvas = TestRecordingCanvas();
   paint(canvas);
@@ -168,35 +164,28 @@ List<Invocation> _recorded(void Function(Canvas canvas) paint) {
   ];
 }
 
-double _scaleIn(List<Invocation> calls) =>
-    calls
-            .firstWhere((Invocation call) => call.memberName == #scale)
-            .positionalArguments[0]
-        as double;
-
-double _scaleOn(FlowerKind kind, PetalScreen screen) {
+ui.Image _spriteOf(FlowerKind kind, PetalScreen screen, bool alternate) {
   final PetalArt art = petalArtFor(kind)!;
-  return _scaleIn(
-    _recorded((Canvas canvas) => art.paint(canvas, size: art.sizeOn(screen))),
+  return petalSprite(
+    art,
+    size: art.sizeOn(screen),
+    pixelRatio: _pixelRatio,
+    alternate: alternate,
   );
 }
 
-int _drawsOf(FlowerKind kind) =>
-    _recorded((Canvas canvas) => petalArtFor(kind)!.paint(canvas))
-        .where((Invocation call) => call.memberName == #drawPath)
-        .length;
-
-Paint _paintOf(Invocation draw) => draw.positionalArguments[1] as Paint;
-
-bool? _alternateOf(Paint shaded, FlowerKind? flower) {
-  if (flower == null) {
-    return null;
+({FlowerKind? flower, bool? alternate}) _spriteIn(
+  ui.Image drawn,
+  PetalScreen screen,
+) {
+  for (final FlowerKind kind in _shownFlowers) {
+    for (final bool alternate in <bool>[false, true]) {
+      if (identical(drawn, _spriteOf(kind, screen, alternate))) {
+        return (flower: kind, alternate: alternate);
+      }
+    }
   }
-  final PetalShade shade = _shadeOf(flower);
-  if (identical(shaded.shader, shade.alternateShader)) {
-    return true;
-  }
-  return identical(shaded.shader, shade.shader) ? false : null;
+  return (flower: null, alternate: null);
 }
 
 _Seen _petalIn(List<Invocation> calls, _Area area) {
@@ -205,27 +194,20 @@ _Seen _petalIn(List<Invocation> calls, _Area area) {
     translate.positionalArguments[0] as double,
     translate.positionalArguments[1] as double,
   );
-  final List<Invocation> draws = <Invocation>[
-    for (final Invocation call in calls)
-      if (call.memberName == #drawPath) call,
-  ];
-  final int shadedAt = draws.indexWhere(
-    (Invocation draw) => _paintOf(draw).shader != null,
+  final Invocation draw = calls.firstWhere(
+    (Invocation call) => call.memberName == #drawImageRect,
   );
-  final Paint shaded = _paintOf(draws[shadedAt]);
-  final int ink = _paintOf(draws[shadedAt + 1]).color.toARGB32() & 0xFFFFFF;
-  final FlowerKind? flower = _shownFlowers
-      .where((FlowerKind kind) => _inkOf(kind) == ink)
-      .firstOrNull;
-  final Size size = flower == null
-      ? Size.zero
-      : petalArtFor(flower)!.sizeOn(area.screen);
+  final Rect onScreen = draw.positionalArguments[2] as Rect;
+  final ({FlowerKind? flower, bool? alternate}) sprite = _spriteIn(
+    draw.positionalArguments[0] as ui.Image,
+    area.screen,
+  );
   return (
-    corner: centre - Offset(size.width / 2, size.height / 2),
-    flower: flower,
-    alpha: shaded.color.a,
-    alternate: _alternateOf(shaded, flower),
-    scale: _scaleIn(calls),
+    corner: centre + onScreen.topLeft,
+    flower: sprite.flower,
+    alpha: (draw.positionalArguments[3] as Paint).color.a,
+    alternate: sprite.alternate,
+    size: onScreen.size,
   );
 }
 
@@ -279,8 +261,8 @@ void _expectDrawnAtScreenSize(List<_Seen> seen, _Area area, String why) {
   for (final (int index, _Seen petal) in seen.indexed) {
     expect(petal.flower, isNotNull, reason: '$why, petal $index');
     expect(
-      petal.scale,
-      closeTo(_scaleOn(petal.flower!, area.screen), _scaleTolerance),
+      petal.size,
+      petalArtFor(petal.flower!)!.sizeOn(area.screen),
       reason: '$why, petal $index size',
     );
     expect(
@@ -646,10 +628,12 @@ void main() {
         expect(find.byType(PetalDrift), findsOneWidget, reason: area.name);
         expect(
           find.byType(PetalDrift),
-          paintsExactlyCountTimes(
-            #drawPath,
-            area.petals * _drawsOf(FlowerKind.peony),
-          ),
+          paintsExactlyCountTimes(#drawImageRect, area.petals),
+          reason: area.name,
+        );
+        expect(
+          find.byType(PetalDrift),
+          isNot(paints..path()),
           reason: area.name,
         );
         expect(tester.hasRunningAnimations, isTrue, reason: area.name);

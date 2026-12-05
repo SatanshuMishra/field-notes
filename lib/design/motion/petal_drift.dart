@@ -1,10 +1,12 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:field_notes/design/flowers/petal_art.dart';
+import 'package:field_notes/design/flowers/petal_sprite.dart';
 import 'package:field_notes/domain/mood/flower_kind.dart';
 
 const double _entryLeft = -20;
@@ -288,7 +290,10 @@ class _PetalDriftState extends State<PetalDrift>
             ? const SizedBox.expand()
             : RepaintBoundary(
                 child: CustomPaint(
-                  painter: _PetalPainter(shed: _shed),
+                  painter: _PetalPainter(
+                    shed: _shed,
+                    pixelRatio: MediaQuery.devicePixelRatioOf(context),
+                  ),
                   child: const SizedBox.expand(),
                 ),
               ),
@@ -298,9 +303,11 @@ class _PetalDriftState extends State<PetalDrift>
 }
 
 class _PetalPainter extends CustomPainter {
-  _PetalPainter({required this.shed}) : super(repaint: shed);
+  _PetalPainter({required this.shed, required this.pixelRatio})
+    : super(repaint: shed);
 
   final ValueListenable<_Shed> shed;
+  final double pixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -335,16 +342,35 @@ class _PetalPainter extends CustomPainter {
         ..save()
         ..translate(centre.dx, centre.dy)
         ..rotate(_turnRadians * progress);
-      art.paint(
-        canvas,
-        opacity: _opacityAt(progress) * fall.revealAt(now.seconds),
+      final ui.Image sprite = petalSprite(
+        art,
         size: box,
+        pixelRatio: pixelRatio,
         alternate: index.isOdd,
       );
-      canvas.restore();
+      canvas
+        ..drawImageRect(
+          sprite,
+          Offset.zero & Size(sprite.width.toDouble(), sprite.height.toDouble()),
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: box.width,
+            height: box.height,
+          ),
+          Paint()
+            ..filterQuality = FilterQuality.medium
+            ..color = Color.from(
+              alpha: _opacityAt(progress) * fall.revealAt(now.seconds),
+              red: 0,
+              green: 0,
+              blue: 0,
+            ),
+        )
+        ..restore();
     }
   }
 
   @override
-  bool shouldRepaint(_PetalPainter oldDelegate) => oldDelegate.shed != shed;
+  bool shouldRepaint(_PetalPainter oldDelegate) =>
+      oldDelegate.shed != shed || oldDelegate.pixelRatio != pixelRatio;
 }

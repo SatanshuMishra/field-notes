@@ -22,6 +22,14 @@ _Avoid_: Entry (in user-facing words), post, item
 One recording in progress, from the first press of record until it is kept or discarded.
 _Avoid_: Session, clip
 
+**Kept as**:
+The step after Keep in the voice and video recorders: the take is already saved, the status line reads "Kept as", and the person may type a name over the suggested name.
+_Avoid_: Title step, name dialog, naming sheet
+
+**Suggested name**:
+The name a kept take carries unless the person types another: the weekday and the part of the day it was kept, such as "Friday evening".
+_Avoid_: Default title, auto title, placeholder name
+
 **Recorder chrome**:
 The words and controls of the video recorder that fade away a few seconds into a take and come back on any input.
 _Avoid_: Overlay, HUD, controls layer
@@ -111,6 +119,22 @@ _Avoid_: bright window
 **Mist**:
 The low fog the Meadow lays over the heaviest stretch's flowers, lying around their stems with the blooms rising out of it.
 _Avoid_: fog pocket, hollow fog
+
+**Climate**:
+The temperature and moisture drawn once for each meadow, which set the snowline of every range and whether a second waterfall can appear.
+_Avoid_: Weather, biome
+
+**Composition**:
+How the front and back ranges share a meadow's view: a front wall, a valley opening, a shoulder or low foothills.
+_Avoid_: Layout, preset, arrangement
+
+**Snowline**:
+The height above which a range holds snow, set for the far, back and front ranges together by the climate.
+_Avoid_: Snow level, snow height
+
+**Fall mist**:
+The haze that drifts back and forth at a waterfall's foot over 18 seconds; it is not the Mist over the heaviest stretch.
+_Avoid_: Spray, waterfall fog
 
 ## Accessibility
 

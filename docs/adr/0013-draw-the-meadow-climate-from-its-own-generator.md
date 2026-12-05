@@ -1,0 +1,5 @@
+# Draw the meadow climate from its own generator over the unchanged terrain build
+
+Status: accepted
+
+A meadow's climate, composition, snow and waterfalls are drawn by a separate pass with its own seeded random generator, run after the existing terrain build, which keeps making every random draw it made before even where the pass replaces its snow, scree, couloirs and falls. The terrain's single generator is consumed in sequence by the water, mountains, forest, ground and sky, so changing how many numbers the mountains draw would have moved every tree, flower and cloud of every existing meadow. Running the old build unchanged and seeding the pass from the meadow's seed keeps each meadow's lake, forest, ground and sky as they were, lets the pass match the approved prototype number for number, and needs no stored version or migration because meadows are rebuilt from their seed. Rewriting the mountain builder in place was rejected because it would have reshuffled every meadow the owner already has.
