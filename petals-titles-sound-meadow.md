@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: parked
-Updated: 2026-12-05T03:17:56.042Z
+Updated: 2026-12-05T03:18:22.768Z
 Next ids: c5 D12 R3 S5
 
 ## Goal
@@ -20,7 +20,7 @@ The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 
 
 ## Next step
 
-The drive entered ci-fix and runs it next.
+The drive entered awaiting-merge: pull requests are ready to merge: The Android build stopped before compiling because Maven Central rate-limited the CI runner (HTTP 429 Too Many Requests) on Kotlin plugin downloads, on both tries; no code change fixes that, so re-run the job.; it resumes on pipeline drive event --name merged.
 
 ## Decisions in force
 
