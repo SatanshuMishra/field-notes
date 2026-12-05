@@ -4,6 +4,7 @@ import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/calendar/calendar.dart';
 import 'package:field_notes/features/calendar/widgets/calendar_day_cell.dart';
 import 'package:field_notes/features/calendar/widgets/calendar_month_picker.dart';
+import 'package:field_notes/features/sound/sound_providers.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../accessibility/states/shell_states.dart';
 import '../../accessibility/support/a11y_state.dart';
 import '../../support/tab_reach.dart';
+import '../sound/support/fake_sound_player.dart';
 
 const int _tabPresses = 60;
 
@@ -41,6 +43,8 @@ Future<void> _pumpJuly(
       retry: (int retryCount, Object error) => null,
       overrides: <Override>[
         weekStartProvider.overrideWithValue(WeekStart.sunday),
+        soundPlayerProvider.overrideWithValue(FakeSoundPlayer()),
+        soundEnabledProvider.overrideWithValue(false),
         journaledDatesProvider.overrideWith(
           (Ref ref) => Stream<List<String>>.value(const <String>[]),
         ),

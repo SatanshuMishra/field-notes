@@ -17,6 +17,7 @@ import 'package:field_notes/features/calendar/widgets/calendar_chevron_button.da
 import 'package:field_notes/features/calendar/widgets/month_year_sheet.dart';
 import 'package:field_notes/features/calendar/widgets/phone_flower_month.dart';
 import 'package:field_notes/features/day_detail/day_detail.dart';
+import 'package:field_notes/features/sound/sound_providers.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/features/today/today.dart';
 import 'package:field_notes/state/journal_providers.dart';
@@ -29,6 +30,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../app/support/app_shell_harness.dart';
 import '../day_detail/support/day_detail_harness.dart' show FakeMediaResolver;
+import '../sound/support/fake_sound_player.dart';
 
 const Size _phone = Size(384, 832);
 const double _statusBar = 34;
@@ -101,6 +103,8 @@ Future<void> _pumpMonth(
       retry: (int retryCount, Object error) => null,
       overrides: <Override>[
         weekStartProvider.overrideWithValue(WeekStart.sunday),
+        soundPlayerProvider.overrideWithValue(FakeSoundPlayer()),
+        soundEnabledProvider.overrideWithValue(false),
         journaledDatesProvider.overrideWith(
           (Ref ref) => Stream<List<String>>.value(journaled),
         ),

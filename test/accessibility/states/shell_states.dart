@@ -25,6 +25,7 @@ import 'package:field_notes/features/search/search_day_tile.dart';
 import 'package:field_notes/features/search/search_entries_provider.dart';
 import 'package:field_notes/features/search/search_field.dart';
 import 'package:field_notes/features/search/search_screen.dart';
+import 'package:field_notes/features/sound/sound_providers.dart';
 import 'package:field_notes/features/streak/streak.dart';
 import 'package:field_notes/features/today/today_entry_feed.dart';
 import 'package:field_notes/features/today/today_mood_dock.dart';
@@ -45,6 +46,7 @@ import '../../features/notes/support/notes_harness.dart'
     show FakeNoteMediaResolver, availablePhoto, photoIdA, prefixOf;
 import '../../features/settings/support/fake_settings_repository.dart';
 import '../../features/search/support/search_harness.dart' show entryOf;
+import '../../features/sound/support/fake_sound_player.dart';
 import '../../features/today/support/today_harness.dart';
 import '../../support/photo_line_fixture.dart';
 import '../support/a11y_state.dart';
@@ -233,6 +235,8 @@ List<Override> _feedOverrides() => <Override>[
 
 List<Override> _calendarOverrides() => <Override>[
   weekStartProvider.overrideWithValue(WeekStart.sunday),
+  soundPlayerProvider.overrideWithValue(FakeSoundPlayer()),
+  soundEnabledProvider.overrideWithValue(false),
   journaledDatesProvider.overrideWith(
     (Ref ref) => Stream<List<String>>.value(_journaledDates),
   ),
@@ -244,6 +248,8 @@ List<Override> _calendarOverrides() => <Override>[
 
 List<Override> _emptyCalendarOverrides() => <Override>[
   weekStartProvider.overrideWithValue(WeekStart.sunday),
+  soundPlayerProvider.overrideWithValue(FakeSoundPlayer()),
+  soundEnabledProvider.overrideWithValue(false),
   journaledDatesProvider.overrideWith(
     (Ref ref) => Stream<List<String>>.value(const <String>[]),
   ),

@@ -6,6 +6,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'audioplayers_sound_player.dart';
 import 'gated_sound_service.dart';
+import 'page_turn_cue.dart';
 import 'sound_player.dart';
 
 part 'sound_providers.g.dart';
@@ -30,5 +31,14 @@ SoundService soundService(Ref ref) {
     player: player,
     isEnabled: () => ref.read(soundEnabledProvider),
     onError: (error, _) => debugPrint('SoundService playback failed: $error'),
+  );
+}
+
+@Riverpod(keepAlive: true)
+PageTurnCue pageTurnCue(Ref ref) {
+  final Stopwatch stopwatch = Stopwatch()..start();
+  return PageTurnCue(
+    sound: ref.watch(soundServiceProvider),
+    elapsed: () => stopwatch.elapsed,
   );
 }

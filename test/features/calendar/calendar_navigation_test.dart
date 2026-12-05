@@ -1,6 +1,7 @@
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/calendar/calendar.dart';
+import 'package:field_notes/features/sound/sound_providers.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
@@ -10,12 +11,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../sound/support/fake_sound_player.dart';
+
 Future<void> _pumpCalendar(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
       retry: (int retryCount, Object error) => null,
       overrides: <Override>[
         weekStartProvider.overrideWithValue(WeekStart.sunday),
+        soundPlayerProvider.overrideWithValue(FakeSoundPlayer()),
+        soundEnabledProvider.overrideWithValue(false),
         journaledDatesProvider.overrideWith(
           (Ref ref) => Stream<List<String>>.value(const <String>[]),
         ),
@@ -102,8 +107,7 @@ void main() {
     expect(find.byKey(calendarPickerKey), findsNothing);
   });
 
-  testWidgets(
-      'This week shows only away from the current month and returns '
+  testWidgets('This week shows only away from the current month and returns '
       'to it', (WidgetTester tester) async {
     await _pumpCalendar(tester);
 
