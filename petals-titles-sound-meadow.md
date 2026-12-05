@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: parked
-Updated: 2026-12-05T05:58:20.717Z
+Updated: 2026-12-05T06:15:53.964Z
 Next ids: c5 D12 R3 S5
 
 ## Goal
@@ -20,9 +20,7 @@ The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 
 
 ## Next step
 
-The owner decides whether the VM lab product test runs before SatanshuMishra/field-notes#404 merges, then marks #404 ready once its CI is green and merges it; after that, sync, resume_thread and run pipeline drive event --name feature-merged for clean-up.
-
-Needs: D9, R1.
+The drive entered clean-up and runs it next.
 
 ## Decisions in force
 
