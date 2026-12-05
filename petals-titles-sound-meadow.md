@@ -1,6 +1,6 @@
 # petals-titles-sound-meadow: Crisp petals, a save-time title step, a sound decision and coherent meadow terrain
 Status: parked
-Updated: 2026-12-05T05:56:11.359Z
+Updated: 2026-12-05T05:57:54.234Z
 Next ids: c5 D12 R3 S5
 
 ## Goal
@@ -20,7 +20,7 @@ The spec petals-naming-sound-meadow is handed off: 15 criteria, 44 named tests, 
 
 ## Next step
 
-The drive entered feature-pr and runs it next.
+The drive entered draft-pr and the run has ended: draft FEATURE pull request; unmet checks: msp feature round-1 blocked: U1; msp naming round-2 blocked: U1. After the owner merges it, pipeline drive event --name feature-merged runs clean-up. The project's version was left alone: release tag v1.11.0 on origin is ahead of 1.0.0, the highest version the version files hold.
 
 ## Decisions in force
 
