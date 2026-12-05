@@ -16,6 +16,10 @@ const double _overLake = 400;
 const double _plainLipT = 0.42;
 const double _lipSlideStep = 0.01;
 const double _footReach = 14;
+const double _cleftAboveForest = 5;
+const double _forestAboveBase = 4;
+const double _dropAboveCleft = 8;
+const double _alcoveBelowForest = 4;
 const double _mistLift = 34;
 const double _mistHalfWidth = 60;
 const double _mistHeight = 46;
@@ -421,6 +425,18 @@ Offset _lipOverLake(
   }
 }
 
+double _forestTopAt(MeadowFallSetting setting, double x) => math.min(
+  setting.skirt.at(x),
+  setting.water.lakeTopAt(x) + 1 - _forestAboveBase,
+);
+
+Offset _lipAboveCleft(MeadowFallSetting setting, Offset source, Offset lip) {
+  final double cleftTop = _forestTopAt(setting, lip.dx) - _cleftAboveForest;
+  final double lifted = cleftTop - _dropAboveCleft;
+  final bool streamStillFalls = lifted > source.dy + _dropAboveCleft;
+  return lip.dy < cleftTop || !streamStillFalls ? lip : Offset(lip.dx, lifted);
+}
+
 MeadowFall _fallFrom(
   MeadowFallSetting setting,
   _Gully g,
@@ -428,7 +444,6 @@ MeadowFall _fallFrom(
   required double scale,
   required int salt,
 }) {
-  final MeadowSampled skirt = setting.skirt;
   final double moisture = setting.moisture;
   final Offset source = g.tongue?.tip ?? Offset(g.at.dx, g.at.dy + 1);
   final Offset mouth = g.mouth;
@@ -446,12 +461,16 @@ MeadowFall _fallFrom(
     crossings,
     (_Crossing a, _Crossing b) => a.t - b.t,
   );
-  final Offset lip = _lipOverLake(
-    setting.water,
+  final Offset lip = _lipAboveCleft(
+    setting,
     source,
-    mouth,
-    sorted.where((_Crossing c) => c.t <= 0.6).firstOrNull ??
-        _Crossing(_plainLipT, meadowAlong(source, mouth, _plainLipT)),
+    _lipOverLake(
+      setting.water,
+      source,
+      mouth,
+      sorted.where((_Crossing c) => c.t <= 0.6).firstOrNull ??
+          _Crossing(_plainLipT, meadowAlong(source, mouth, _plainLipT)),
+    ),
   );
   final double volume =
       meadowLerp(2.6, 5.6, moisture) * (g.tongue != null ? 1.12 : 0.92) * scale;
@@ -498,7 +517,7 @@ MeadowFall _fallFrom(
   final double x0 = lip.dx;
   final double ya = lip.dy;
   final double base = setting.water.lakeTopAt(x0) + 1;
-  final double forestTop = math.min(skirt.at(x0), base - 4);
+  final double forestTop = _forestTopAt(setting, x0);
   final double len = base - ya;
   final double lean = meadowLerp(-3, 3, rf.next());
   final double footLean = lean + meadowLerp(-2.5, 2.5, rf.next());
@@ -574,7 +593,7 @@ MeadowFall _fallFrom(
     );
   }
   final List<Offset> wet = <Offset>[];
-  final double wetEnd = forestTop + 4;
+  final double wetEnd = math.max(forestTop + _alcoveBelowForest, ya);
   for (int k = 0; k <= 12; k++) {
     final double t = k / 12;
     final double y = meadowLerp(ya, wetEnd, t);
@@ -603,7 +622,7 @@ MeadowFall _fallFrom(
       ),
     );
   }
-  final double gorgeTop = forestTop - 5;
+  final double gorgeTop = math.max(forestTop - _cleftAboveForest, ya);
   final double gorgeSpread = meadowLerp(1.6, 3, rf.next());
   double gorgeHalf(double y) {
     final double t = (y - ya) / len;
