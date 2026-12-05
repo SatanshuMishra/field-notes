@@ -2,7 +2,14 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:field_notes/features/garden/model/meadow_random.dart';
+import 'package:field_notes/features/garden/scene/meadow_climate.dart';
+import 'package:field_notes/features/garden/scene/meadow_falls.dart';
+import 'package:field_notes/features/garden/scene/meadow_snow.dart';
 import 'package:field_notes/features/garden/scene/meadow_water.dart';
+
+export 'package:field_notes/features/garden/scene/meadow_climate.dart';
+export 'package:field_notes/features/garden/scene/meadow_falls.dart';
+export 'package:field_notes/features/garden/scene/meadow_snow.dart';
 
 enum MeadowRole {
   m0,
@@ -25,6 +32,7 @@ enum MeadowRole {
   wfHi,
   fog,
   lkHi,
+  wetRock,
 }
 
 enum MeadowVerb { move, line, quad, cubic, close }
@@ -102,16 +110,46 @@ class MeadowEllipse extends MeadowGeometry {
   final double rotation;
 }
 
+class MeadowShadeStop {
+  const MeadowShadeStop(this.offset, this.opacity, {this.role, this.colour})
+    : assert((role == null) != (colour == null));
+
+  final double offset;
+  final double opacity;
+  final MeadowRole? role;
+  final Color? colour;
+}
+
+class MeadowShade {
+  const MeadowShade.vertical({
+    required this.from,
+    required this.to,
+    required this.stops,
+  }) : radial = false;
+
+  const MeadowShade.radial({required this.stops})
+    : radial = true,
+      from = 0,
+      to = 0;
+
+  final bool radial;
+  final double from;
+  final double to;
+  final List<MeadowShadeStop> stops;
+}
+
 class MeadowShape {
   const MeadowShape.fill(
     this.geometry, {
     this.role,
     this.colour,
     this.opacity = 1,
+    this.onlyOver = false,
   }) : assert((role == null) != (colour == null)),
        strokeWidth = null,
        dash = const <double>[],
-       rounded = false;
+       rounded = false,
+       shade = null;
 
   const MeadowShape.stroke(
     this.geometry, {
@@ -122,7 +160,18 @@ class MeadowShape {
     this.dash = const <double>[],
     this.rounded = false,
   }) : assert((role == null) != (colour == null)),
-       strokeWidth = width;
+       strokeWidth = width,
+       onlyOver = false,
+       shade = null;
+
+  const MeadowShape.shaded(this.geometry, MeadowShade this.shade)
+    : role = null,
+      colour = null,
+      opacity = 1,
+      strokeWidth = null,
+      dash = const <double>[],
+      rounded = false,
+      onlyOver = false;
 
   final MeadowGeometry geometry;
   final MeadowRole? role;
@@ -131,6 +180,8 @@ class MeadowShape {
   final double? strokeWidth;
   final List<double> dash;
   final bool rounded;
+  final bool onlyOver;
+  final MeadowShade? shade;
 
   bool get isStroke => strokeWidth != null;
 }
@@ -238,52 +289,6 @@ class MeadowFacets {
   final double shadeBottom;
 }
 
-class MeadowStreak {
-  const MeadowStreak({
-    required this.shape,
-    required this.period,
-    required this.phase,
-  });
-
-  final MeadowShape shape;
-  final double period;
-  final double phase;
-}
-
-class MeadowFall {
-  const MeadowFall({
-    required this.x,
-    required this.top,
-    required this.bend,
-    required this.base,
-    required this.bendShift,
-    required this.footShift,
-    required this.width,
-    required this.centreLine,
-    required this.gorge,
-    required this.sheet,
-    required this.streaks,
-    required this.pool,
-    required this.bounds,
-    required this.mist,
-  });
-
-  final double x;
-  final double top;
-  final double bend;
-  final double base;
-  final double bendShift;
-  final double footShift;
-  final double width;
-  final List<Offset> centreLine;
-  final List<MeadowShape> gorge;
-  final List<MeadowShape> sheet;
-  final List<MeadowStreak> streaks;
-  final MeadowShape pool;
-  final Rect bounds;
-  final Rect mist;
-}
-
 class MeadowFogBand {
   const MeadowFogBand({required this.rect, required this.strength});
 
@@ -303,16 +308,452 @@ double _skirt(MeadowRange massif, List<double> phases, double x) => math.max(
           6 * math.sin(x / 19 + phases[2])),
 );
 
-double _lerp(double a, double b, double t) => a + (b - a) * t;
-
-double _smooth(double t) => t * t * (3 - 2 * t);
-
 List<MeadowSegment> _spike(double x, double base, double height, double w) =>
     meadowPolygon(<Offset>[
       Offset(x - w / 2, base),
       Offset(x, base - height),
       Offset(x + w / 2, base),
     ]);
+
+const int _climateSalt = 0x9E3779B9;
+const int _lakeTopSamples = 145;
+const double _lakeTopStep = 10;
+const double _skirtStep = 8;
+const double _subdivision = 18;
+const double _fanClearance = 30;
+const double _fanFace = 45;
+
+double _exported(double v) => (v * 10).round() / 10;
+
+Offset _exportedPoint(Offset p) => Offset(_exported(p.dx), _exported(p.dy));
+
+Offset _drawnPoint(Offset p) => Offset(meadowTenth(p.dx), meadowTenth(p.dy));
+
+List<MeadowSegment> _exportedSegments(List<MeadowSegment> segments) =>
+    <MeadowSegment>[
+      for (final MeadowSegment s in segments)
+        switch (s.verb) {
+          MeadowVerb.move => MeadowSegment.move(_exportedPoint(s.to)),
+          MeadowVerb.line => MeadowSegment.line(_exportedPoint(s.to)),
+          MeadowVerb.quad => MeadowSegment.quad(
+            _exportedPoint(s.control1!),
+            _exportedPoint(s.to),
+          ),
+          MeadowVerb.cubic => MeadowSegment.cubic(
+            _exportedPoint(s.control1!),
+            _exportedPoint(s.control2!),
+            _exportedPoint(s.to),
+          ),
+          MeadowVerb.close => const MeadowSegment.close(),
+        },
+    ];
+
+List<MeadowSegment> _warpSegments(
+  List<MeadowSegment> segments,
+  MeadowWarp warp,
+) {
+  Offset mapped(double x, double y) => _drawnPoint(warp.apply(x, y));
+  final List<MeadowSegment> out = <MeadowSegment>[];
+  Offset? last;
+  for (final MeadowSegment s in segments) {
+    switch (s.verb) {
+      case MeadowVerb.close:
+        out.add(const MeadowSegment.close());
+      case MeadowVerb.quad:
+        out.add(
+          MeadowSegment.quad(
+            mapped(s.control1!.dx, s.control1!.dy),
+            mapped(s.to.dx, s.to.dy),
+          ),
+        );
+        last = s.to;
+      case MeadowVerb.cubic:
+        out.add(
+          MeadowSegment.cubic(
+            mapped(s.control1!.dx, s.control1!.dy),
+            mapped(s.control2!.dx, s.control2!.dy),
+            mapped(s.to.dx, s.to.dy),
+          ),
+        );
+        last = s.to;
+      case MeadowVerb.move:
+        out.add(MeadowSegment.move(mapped(s.to.dx, s.to.dy)));
+        last = s.to;
+      case MeadowVerb.line:
+        final Offset? from = last;
+        if (from != null) {
+          final int steps = math.max(
+            1,
+            ((s.to.dx - from.dx).abs() / _subdivision).ceil(),
+          );
+          for (int k = 1; k < steps; k++) {
+            out.add(
+              MeadowSegment.line(
+                mapped(
+                  meadowLerp(from.dx, s.to.dx, k / steps),
+                  meadowLerp(from.dy, s.to.dy, k / steps),
+                ),
+              ),
+            );
+          }
+        }
+        out.add(MeadowSegment.line(mapped(s.to.dx, s.to.dy)));
+        last = s.to;
+    }
+  }
+  return List<MeadowSegment>.unmodifiable(out);
+}
+
+List<Offset> _pointsOf(List<MeadowSegment> segments) => <Offset>[
+  for (final MeadowSegment s in segments)
+    if (s.verb == MeadowVerb.move || s.verb == MeadowVerb.line) s.to,
+];
+
+MeadowOutline _outlineOf(MeadowGeometry geometry) => switch (geometry) {
+  MeadowOutline() => geometry,
+  MeadowEllipse() => throw ArgumentError.value(
+    geometry,
+    'geometry',
+    'a warped mountain shape must be an outline',
+  ),
+};
+
+MeadowShape _warpShape(MeadowShape shape, MeadowWarp warp) {
+  final MeadowOutline warped = MeadowOutline(
+    _warpSegments(_exportedSegments(_outlineOf(shape.geometry).segments), warp),
+  );
+  final double? width = shape.strokeWidth;
+  return width == null
+      ? MeadowShape.fill(
+          warped,
+          role: shape.role,
+          colour: shape.colour,
+          opacity: shape.opacity,
+        )
+      : MeadowShape.stroke(
+          warped,
+          width: width,
+          role: shape.role,
+          colour: shape.colour,
+          opacity: shape.opacity,
+          dash: shape.dash,
+          rounded: shape.rounded,
+        );
+}
+
+MeadowRange _warpRange(MeadowRange range, MeadowWarp warp) {
+  final List<Offset> ridge = List<Offset>.unmodifiable(<Offset>[
+    for (final Offset p in range.ridge)
+      warp.apply(_exported(p.dx), _exported(p.dy)),
+  ]);
+  final double top = ridge.map((Offset p) => p.dy).reduce(math.min);
+  return MeadowRange(
+    heights: range.heights,
+    top: top,
+    bottom: range.bottom,
+    ridge: ridge,
+    peaks: range.peaks,
+    topRole: range.topRole,
+    bottomRole: range.bottomRole,
+    gradientTop: top,
+    gradientBottom: range.gradientBottom,
+  );
+}
+
+MeadowFacets _warpFacets(MeadowFacets facets, MeadowWarp warp) {
+  List<MeadowOutline> each(List<MeadowOutline> outlines) =>
+      List<MeadowOutline>.unmodifiable(<MeadowOutline>[
+        for (final MeadowOutline outline in outlines)
+          MeadowOutline(
+            _warpSegments(_exportedSegments(outline.segments), warp),
+          ),
+      ]);
+  final double middle = warp.apply(700, _exported(facets.litTop)).dy;
+  return MeadowFacets(
+    left: each(facets.left),
+    right: each(facets.right),
+    litTop: middle,
+    litBottom: facets.litBottom,
+    shadeTop: middle,
+    shadeBottom: facets.shadeBottom,
+  );
+}
+
+List<Offset?> _feet(MeadowFacets facets) => <Offset?>[
+  for (final MeadowOutline outline in facets.left)
+    _pointsOf(outline.segments).lastOrNull,
+];
+
+List<MeadowShape> _gappedSkirt(
+  List<MeadowShape> skirt,
+  List<MeadowFall> falls,
+) {
+  bool clear(List<Offset> points) {
+    if (points.isEmpty) {
+      return true;
+    }
+    final double low = points.map((Offset p) => p.dx).reduce(math.min);
+    final double high = points.map((Offset p) => p.dx).reduce(math.max);
+    return falls.every(
+      (MeadowFall fall) =>
+          high < fall.gapX - fall.gapHalf || low > fall.gapX + fall.gapHalf,
+    );
+  }
+
+  return List<MeadowShape>.unmodifiable(<MeadowShape>[
+    for (int k = 0; k < skirt.length; k++)
+      if (k == 0)
+        skirt[k]
+      else
+        () {
+          final List<MeadowSegment> kept = <MeadowSegment>[];
+          List<MeadowSegment> part = <MeadowSegment>[];
+          void flush() {
+            if (part.isNotEmpty && clear(_pointsOf(part))) {
+              kept.addAll(part);
+            }
+            part = <MeadowSegment>[];
+          }
+
+          for (final MeadowSegment s in _outlineOf(
+            skirt[k].geometry,
+          ).segments) {
+            if (s.verb == MeadowVerb.move) {
+              flush();
+            }
+            part.add(s);
+          }
+          flush();
+          return MeadowShape.fill(
+            MeadowOutline(List<MeadowSegment>.unmodifiable(kept)),
+            role: skirt[k].role,
+            colour: skirt[k].colour,
+            opacity: skirt[k].opacity,
+          );
+        }(),
+  ]);
+}
+
+class MeadowMountainDraft {
+  const MeadowMountainDraft({
+    required this.far,
+    required this.high,
+    required this.massif,
+    required this.highFacets,
+    required this.massifFacets,
+    required this.highGullies,
+    required this.strata,
+    required this.massifGullies,
+    required this.skirtPhases,
+    required this.skirtLine,
+    required this.skirt,
+    required this.fogBands,
+  });
+
+  final MeadowRange far;
+  final MeadowRange high;
+  final MeadowRange massif;
+  final MeadowFacets highFacets;
+  final MeadowFacets massifFacets;
+  final MeadowShape highGullies;
+  final MeadowShapeGroup strata;
+  final MeadowShape massifGullies;
+  final List<double> skirtPhases;
+  final List<Offset> skirtLine;
+  final List<MeadowShape> skirt;
+  final List<MeadowFogBand> fogBands;
+
+  MeadowMountains rebalance({required int seed, required MeadowWater water}) {
+    final MeadowRandom random = MeadowRandom(
+      (seed ^ _climateSalt) & 0xFFFFFFFF,
+    );
+    final double temperature = random.next();
+    final double moisture = random.next();
+    final MeadowComposer composer = MeadowComposer.draw(random);
+    final MeadowClimate climate = MeadowClimate.of(
+      temperature: temperature,
+      moisture: moisture,
+      composition: composer.composition,
+    );
+    final MeadowWarp massifWarp = MeadowWarp.massif(composer);
+    final MeadowWarp highWarp = MeadowWarp.high(
+      composer.highScaleFor(_exported(high.top)),
+    );
+    final MeadowRange warpedMassif = _warpRange(massif, massifWarp);
+    final MeadowRange warpedHigh = _warpRange(high, highWarp);
+    final MeadowFacets warpedMassifFacets = _warpFacets(
+      massifFacets,
+      massifWarp,
+    );
+    final MeadowFacets warpedHighFacets = _warpFacets(highFacets, highWarp);
+    final List<MeadowShape> warpedStrata = <MeadowShape>[
+      for (final MeadowShape shape in strata.shapes)
+        _warpShape(shape, massifWarp),
+    ];
+
+    final List<MeadowBed> beds = List<MeadowBed>.unmodifiable(<MeadowBed>[
+      for (int i = 0; i < strata.shapes.length; i++)
+        if (strata.shapes[i].role == MeadowRole.rL)
+          MeadowBed.of(
+            _pointsOf(_outlineOf(warpedStrata[i].geometry).segments)
+                .skip(1)
+                .toList(),
+            width: _exported(strata.shapes[i].strokeWidth ?? 2),
+          ),
+    ]);
+    final List<MeadowBed> highBeds = meadowPseudoBeds(
+      random,
+      beds,
+      top: warpedHigh.top,
+      bottom: meadowHighBase,
+    );
+    final MeadowStructure highStructure = MeadowStructure.of(
+      ridge: warpedHigh.ridge,
+      peaks: warpedHigh.peaks,
+      feet: _feet(warpedHighFacets),
+      bottom: warpedHigh.bottom,
+    );
+    final MeadowStructure massifStructure = MeadowStructure.of(
+      ridge: warpedMassif.ridge,
+      peaks: warpedMassif.peaks,
+      feet: _feet(warpedMassifFacets),
+      bottom: warpedMassif.bottom,
+    );
+    final MeadowSnow farSnow = MeadowSnow.build(
+      ridge: <Offset>[for (final Offset p in far.ridge) _exportedPoint(p)],
+      structure: MeadowStructure.none,
+      snowline: climate.snowlineFar,
+      random: random,
+      style: MeadowSnowStyle.far,
+      beds: null,
+    );
+    final MeadowSnow highSnow = MeadowSnow.build(
+      ridge: warpedHigh.ridge,
+      structure: highStructure,
+      snowline: climate.snowlineHigh,
+      random: random,
+      style: MeadowSnowStyle.high,
+      beds: highBeds,
+    );
+    final MeadowSnow massifSnow = MeadowSnow.build(
+      ridge: warpedMassif.ridge,
+      structure: massifStructure,
+      snowline: climate.snowlineMassif,
+      random: random,
+      style: MeadowSnowStyle.massif,
+      beds: beds,
+    );
+
+    final MeadowSampled skirtGrid = MeadowSampled(
+      List<double>.unmodifiable(<double>[
+        for (final Offset p in skirtLine) _exported(p.dy),
+      ]),
+      left: skirtLine.first.dx,
+      step: _skirtStep,
+    );
+    final MeadowSampled lakeTop = MeadowSampled(
+      List<double>.unmodifiable(<double>[
+        for (int i = 0; i < _lakeTopSamples; i++)
+          _exported(water.lakeTopAt(-20.0 + _lakeTopStep * i)),
+      ]),
+      left: -20,
+      step: _lakeTopStep,
+    );
+    final List<double> lakeXs = <double>[
+      for (final Offset p in water.lakeOutline) _exported(p.dx),
+    ];
+    final double lakeMid =
+        (lakeXs.reduce(math.min) + lakeXs.reduce(math.max)) / 2;
+    final List<MeadowFall> falls = meadowFalls(
+      MeadowFallSetting(
+        seed: seed,
+        water: water,
+        skirt: skirtGrid,
+        lakeTop: lakeTop,
+        lakeMid: lakeMid,
+        structure: massifStructure,
+        snow: massifSnow,
+        beds: beds,
+        moisture: moisture,
+      ),
+      random,
+    );
+
+    final List<(Offset, Offset, Offset)> fanSites = <(Offset, Offset, Offset)>[
+      for (final MeadowSaddle s in massifStructure.saddles)
+        if (meadowGullyMouth(s, skirtGrid) case final Offset mouth
+            when falls.every(
+                  (MeadowFall fall) =>
+                      (mouth.dx - fall.gapX).abs() > _fanClearance,
+                ) &&
+                mouth.dy - s.at.dy > _fanFace)
+          (s.at, meadowUnit(s.at, s.end), mouth),
+    ];
+    final List<MeadowShape> fans = <MeadowShape>[
+      for (final (Offset, Offset, Offset) site in fanSites)
+        () {
+          final (Offset at, Offset dir, Offset mouth) = site;
+          final double h =
+              meadowLerp(14, 24, random.next()) *
+              math.min(1, (mouth.dy - at.dy) / 110);
+          final Offset apex = Offset(
+            mouth.dx - dir.dx * h,
+            mouth.dy - dir.dy * h,
+          );
+          final double b = mouth.dy + 4;
+          final double w = h * meadowLerp(1.1, 1.45, random.next());
+          return MeadowShape.fill(
+            MeadowOutline(
+              List<MeadowSegment>.unmodifiable(<MeadowSegment>[
+                MeadowSegment.move(Offset(mouth.dx - w, b)),
+                MeadowSegment.cubic(
+                  Offset(mouth.dx - w * 0.45, b - h * 0.2),
+                  Offset(apex.dx - 3, apex.dy + h * 0.15),
+                  apex,
+                ),
+                MeadowSegment.cubic(
+                  Offset(apex.dx + 3, apex.dy + h * 0.15),
+                  Offset(mouth.dx + w * 0.45, b - h * 0.2),
+                  Offset(mouth.dx + w, b),
+                ),
+                const MeadowSegment.close(),
+              ]),
+            ),
+            role: MeadowRole.scr,
+            opacity: 0.55,
+          );
+        }(),
+    ];
+
+    return MeadowMountains(
+      far: far,
+      high: warpedHigh,
+      massif: warpedMassif,
+      highFacets: warpedHighFacets,
+      massifFacets: warpedMassifFacets,
+      snow: MeadowMountainSnow(
+        far: farSnow,
+        high: highSnow,
+        massif: massifSnow,
+      ),
+      highGullies: _warpShape(highGullies, highWarp),
+      strata: MeadowShapeGroup(
+        shapes: List<MeadowShape>.unmodifiable(warpedStrata),
+        clip: warpedMassif.outline,
+      ),
+      scree: MeadowShapeGroup(shapes: List<MeadowShape>.unmodifiable(fans)),
+      couloirs: const <MeadowShape>[],
+      massifGullies: _warpShape(massifGullies, massifWarp),
+      skirtPhases: skirtPhases,
+      skirtLine: skirtLine,
+      skirtRange: massif,
+      skirt: _gappedSkirt(skirt, falls),
+      falls: falls,
+      fogBands: fogBands,
+      climate: climate,
+    );
+  }
+}
 
 class MeadowMountains {
   const MeadowMountains({
@@ -321,7 +762,7 @@ class MeadowMountains {
     required this.massif,
     required this.highFacets,
     required this.massifFacets,
-    required this.snowfield,
+    required this.snow,
     required this.highGullies,
     required this.strata,
     required this.scree,
@@ -329,12 +770,14 @@ class MeadowMountains {
     required this.massifGullies,
     required this.skirtPhases,
     required this.skirtLine,
+    required this.skirtRange,
     required this.skirt,
     required this.falls,
     required this.fogBands,
+    required this.climate,
   });
 
-  static MeadowMountains build(MeadowRandom random, MeadowWater water) {
+  static MeadowMountainDraft build(MeadowRandom random, MeadowWater water) {
     final double farTop = random.between(100, 135);
     final MeadowRange far = _range(
       random,
@@ -381,33 +824,15 @@ class MeadowMountains {
       shadeReach: 0.95,
     );
 
-    final double snowLine =
-        high.top + (high.bottom - high.top) * random.between(0.2, 0.3);
-    final double snowPhase1 = random.between(0, 6);
-    final double snowPhase2 = random.between(0, 6);
-    final List<Offset> jag = <Offset>[
-      for (double x = 1420; x >= -20; x -= 12)
-        Offset(
-          x,
-          snowLine +
-              10 * math.sin(x / 61 + snowPhase1) +
-              6 * math.sin(x / 23 + snowPhase2) +
-              (random.next() < 0.2 ? random.between(8, 26) : 0),
-        ),
-    ];
-    final MeadowShapeGroup snowfield = MeadowShapeGroup(
-      shapes: List<MeadowShape>.unmodifiable(<MeadowShape>[
-        MeadowShape.fill(
-          MeadowOutline.polygon(<Offset>[
-            const Offset(-20, 0),
-            const Offset(1420, 0),
-            ...jag,
-          ]),
-          role: MeadowRole.snow,
-        ),
-      ]),
-      clip: high.outline,
-    );
+    random
+      ..next()
+      ..next()
+      ..next();
+    for (double x = 1420; x >= -20; x -= 12) {
+      if (random.next() < 0.2) {
+        random.next();
+      }
+    }
 
     final List<double> skirtPhases = List<double>.unmodifiable(<double>[
       for (int i = 0; i < 3; i++) random.between(0, 6),
@@ -456,88 +881,23 @@ class MeadowMountains {
       }
     }
 
-    final List<MeadowShape> couloirs = <MeadowShape>[];
-    final List<Offset> crest = massif.ridge;
     for (final int i in massif.peaks) {
-      final Offset peak = crest[i];
-      if (peak.dy > massif.top + (massif.bottom - massif.top) * 0.55) {
+      if (massif.ridge[i].dy >
+          massif.top + (massif.bottom - massif.top) * 0.55) {
         continue;
       }
       final int count = 2 + (random.next() * 3).floor();
-      for (int j = 0; j < count; j++) {
-        final double x0 = peak.dx + random.between(-40, 40);
-        final double y0 = massif.ridgeAt(x0) + random.between(2, 8);
-        final double length = random.between(18, 58);
-        final double w = random.between(1.6, 4.2);
-        final double dx = random.between(-8, 8);
-        couloirs.add(
-          MeadowShape.fill(
-            MeadowOutline(
-              List<MeadowSegment>.unmodifiable(<MeadowSegment>[
-                MeadowSegment.move(Offset(x0 - w, y0)),
-                MeadowSegment.quad(
-                  Offset(x0 + dx * 0.5, y0 + length * 0.6),
-                  Offset(x0 + dx, y0 + length),
-                ),
-                MeadowSegment.quad(
-                  Offset(x0 + dx * 0.5 + w * 0.3, y0 + length * 0.5),
-                  Offset(x0 + w, y0),
-                ),
-                const MeadowSegment.close(),
-              ]),
-            ),
-            role: MeadowRole.snow,
-            opacity: 0.9,
-          ),
-        );
+      for (int j = 0; j < count * 5; j++) {
+        random.next();
       }
-      final int from = math.max(0, i - 2);
-      final int to = math.min(_ridgePoints - 1, i + 2);
-      couloirs.add(
-        MeadowShape.fill(
-          MeadowOutline.polygon(<Offset>[
-            ...crest.sublist(from, math.min(_ridgePoints - 1, i + 3)),
-            Offset(crest[to].dx, peak.dy + 10),
-            Offset(crest[from].dx, peak.dy + 9),
-          ]),
-          role: MeadowRole.snow,
-          opacity: 0.85,
-        ),
-      );
     }
 
-    final List<MeadowShape> scree = <MeadowShape>[];
-    for (int i = 0; i < 14; i++) {
-      final double x = random.between(0, 1400);
-      final double b = skirtAt(x) + 3;
-      final double height = random.between(22, 58);
-      final double w = random.between(26, 70);
-      if (b - height < massif.ridgeAt(x) + 8) {
-        continue;
-      }
-      scree.add(
-        MeadowShape.fill(
-          MeadowOutline(
-            List<MeadowSegment>.unmodifiable(<MeadowSegment>[
-              MeadowSegment.move(Offset(x - w / 2, b)),
-              MeadowSegment.quad(
-                Offset(x - w * 0.12, b - height * 0.55),
-                Offset(x, b - height),
-              ),
-              MeadowSegment.quad(
-                Offset(x + w * 0.12, b - height * 0.55),
-                Offset(x + w / 2, b),
-              ),
-              const MeadowSegment.close(),
-            ]),
-          ),
-          role: MeadowRole.scr,
-        ),
-      );
+    for (int i = 0; i < 14 * 3; i++) {
+      random.next();
     }
 
     final List<Offset> skirtLine = List<Offset>.unmodifiable(<Offset>[
-      for (double x = -20; x <= 1420; x += 8) Offset(x, skirtAt(x)),
+      for (double x = -20; x <= 1420; x += _skirtStep) Offset(x, skirtAt(x)),
     ]);
     final List<MeadowSegment> spikesA = <MeadowSegment>[];
     final List<MeadowSegment> spikesB = <MeadowSegment>[];
@@ -589,15 +949,7 @@ class MeadowMountains {
       ],
     );
 
-    final List<_FallSite> sites = _fallSites(
-      random,
-      water: water,
-      massif: massif,
-      skirtAt: skirtAt,
-    );
-    final List<List<MeadowShape>> gorges = <List<MeadowShape>>[
-      for (final _FallSite site in sites) _gorge(random, site),
-    ];
+    _passRetiredFalls(random, water: water, massif: massif, skirtAt: skirtAt);
     final MeadowShape highGullies = _gullies(random, high, MeadowRole.m1d, 0.4);
     final MeadowShape massifGullies = _gullies(
       random,
@@ -606,30 +958,21 @@ class MeadowMountains {
       0.35,
     );
 
-    return MeadowMountains(
+    return MeadowMountainDraft(
       far: far,
       high: high,
       massif: massif,
       highFacets: highFacets,
       massifFacets: massifFacets,
-      snowfield: snowfield,
       highGullies: highGullies,
       strata: MeadowShapeGroup(
         shapes: List<MeadowShape>.unmodifiable(strata),
         clip: massif.outline,
       ),
-      scree: MeadowShapeGroup(
-        shapes: List<MeadowShape>.unmodifiable(scree),
-        opacity: 0.7,
-      ),
-      couloirs: List<MeadowShape>.unmodifiable(couloirs),
       massifGullies: massifGullies,
       skirtPhases: skirtPhases,
       skirtLine: skirtLine,
       skirt: skirt,
-      falls: List<MeadowFall>.unmodifiable(<MeadowFall>[
-        for (int i = 0; i < sites.length; i++) _fall(sites[i], gorges[i]),
-      ]),
       fogBands: List<MeadowFogBand>.unmodifiable(<MeadowFogBand>[
         MeadowFogBand(
           rect: Rect.fromLTWH(-20, far.bottom - 70, 1440, 80),
@@ -652,7 +995,7 @@ class MeadowMountains {
   final MeadowRange massif;
   final MeadowFacets highFacets;
   final MeadowFacets massifFacets;
-  final MeadowShapeGroup snowfield;
+  final MeadowMountainSnow snow;
   final MeadowShape highGullies;
   final MeadowShapeGroup strata;
   final MeadowShapeGroup scree;
@@ -660,11 +1003,56 @@ class MeadowMountains {
   final MeadowShape massifGullies;
   final List<double> skirtPhases;
   final List<Offset> skirtLine;
+  final MeadowRange skirtRange;
   final List<MeadowShape> skirt;
   final List<MeadowFall> falls;
   final List<MeadowFogBand> fogBands;
+  final MeadowClimate climate;
 
-  double skirtAt(double x) => _skirt(massif, skirtPhases, x);
+  double skirtAt(double x) => _skirt(skirtRange, skirtPhases, x);
+}
+
+void _passRetiredFalls(
+  MeadowRandom random, {
+  required MeadowWater water,
+  required MeadowRange massif,
+  required double Function(double x) skirtAt,
+}) {
+  final int count = 1 + (random.next() < 0.4 ? 1 : 0);
+  final List<double> sites = <double>[];
+  for (int i = 0; i < count; i++) {
+    double? chosen;
+    double? fallback;
+    double fallbackGap = double.negativeInfinity;
+    for (int tries = 0; chosen == null && tries < 30; tries++) {
+      final double candidate = random.between(
+        math.max(water.lakeLeftX + 90, 230),
+        math.min(water.lakeRightX - 90, 1170),
+      );
+      final double gap = skirtAt(candidate) - massif.ridgeAt(candidate);
+      final bool apart = sites.every(
+        (double site) => (site - candidate).abs() > 260,
+      );
+      final bool overLake = water.lakeTopAt(candidate) < 400;
+      if (apart && overLake && gap > (tries < 22 ? 85 : 50)) {
+        chosen = candidate;
+      } else if (apart && overLake && gap > fallbackGap) {
+        fallback = candidate;
+        fallbackGap = gap;
+      }
+    }
+    final double? site = chosen ?? (i == 0 ? fallback : null);
+    if (site == null) {
+      continue;
+    }
+    for (int k = 0; k < 5; k++) {
+      random.next();
+    }
+    sites.add(site);
+  }
+  for (int i = 0; i < sites.length * 2; i++) {
+    random.next();
+  }
 }
 
 List<double> _displace(MeadowRandom random, double rough) {
@@ -827,348 +1215,5 @@ MeadowShape _gullies(
     width: 0.9,
     opacity: opacity,
     rounded: true,
-  );
-}
-
-class _FallSite {
-  _FallSite({
-    required this.x,
-    required this.top,
-    required this.bend,
-    required this.base,
-    required this.bendShift,
-    required this.footShift,
-    required this.width,
-    required this.ridge,
-  }) : centreLine = List<Offset>.unmodifiable(<Offset>[
-         for (int i = 0; i <= 24; i++)
-           _fallCentre(
-             i / 24,
-             x: x,
-             top: top,
-             bend: bend,
-             base: base,
-             bendShift: bendShift,
-             footShift: footShift,
-           ),
-       ]);
-
-  final double x;
-  final double top;
-  final double bend;
-  final double base;
-  final double bendShift;
-  final double footShift;
-  final double width;
-  final double ridge;
-  final List<Offset> centreLine;
-}
-
-Offset _fallCentre(
-  double along, {
-  required double x,
-  required double top,
-  required double bend,
-  required double base,
-  required double bendShift,
-  required double footShift,
-}) {
-  final bool upper = along < 0.5;
-  final double t = upper ? along * 2 : (along - 0.5) * 2;
-  return Offset(
-    upper
-        ? x + bendShift * _smooth(t)
-        : x + bendShift + (footShift - bendShift) * _smooth(t),
-    upper ? _lerp(top, bend, t) : _lerp(bend, base, t),
-  );
-}
-
-List<_FallSite> _fallSites(
-  MeadowRandom random, {
-  required MeadowWater water,
-  required MeadowRange massif,
-  required double Function(double x) skirtAt,
-}) {
-  final int count = 1 + (random.next() < 0.4 ? 1 : 0);
-  final List<_FallSite> sites = <_FallSite>[];
-  for (int i = 0; i < count; i++) {
-    double? chosen;
-    double? fallback;
-    double fallbackGap = double.negativeInfinity;
-    for (int tries = 0; chosen == null && tries < 30; tries++) {
-      final double candidate = random.between(
-        math.max(water.lakeLeftX + 90, 230),
-        math.min(water.lakeRightX - 90, 1170),
-      );
-      final double gap = skirtAt(candidate) - massif.ridgeAt(candidate);
-      final bool apart = sites.every(
-        (_FallSite site) => (site.x - candidate).abs() > 260,
-      );
-      final bool overLake = water.lakeTopAt(candidate) < 400;
-      if (apart && overLake && gap > (tries < 22 ? 85 : 50)) {
-        chosen = candidate;
-      } else if (apart && overLake && gap > fallbackGap) {
-        fallback = candidate;
-        fallbackGap = gap;
-      }
-    }
-    final double? site = chosen ?? (i == 0 ? fallback : null);
-    if (site == null) {
-      continue;
-    }
-    final double x = site;
-    final double ridge = massif.ridgeAt(x);
-    final double base = water.lakeTopAt(x) + 1;
-    final double top = ridge + (skirtAt(x) - ridge) * random.between(0.36, 0.5);
-    final double bend = _lerp(top, base, random.between(0.38, 0.52));
-    final double bendShift = random.between(-6, 6);
-    final double footShift = bendShift + random.between(-5, 5);
-    final double width = i > 0
-        ? random.between(2.6, 3.6)
-        : random.between(4.2, 6);
-    sites.add(
-      _FallSite(
-        x: x,
-        top: top,
-        bend: bend,
-        base: base,
-        bendShift: bendShift,
-        footShift: footShift,
-        width: width,
-        ridge: ridge,
-      ),
-    );
-  }
-  return sites;
-}
-
-List<MeadowShape> _gorge(MeadowRandom random, _FallSite site) {
-  final double x = site.x;
-  final double y = site.top;
-  final double w = site.width;
-  final List<Offset> line = site.centreLine;
-  final List<Offset> wallLeft = <Offset>[
-    for (int i = 0; i < line.length; i++)
-      Offset(line[i].dx - w * (1 + 0.9 * i / 24), line[i].dy),
-  ];
-  final List<Offset> wallRight = <Offset>[
-    for (int i = 0; i < line.length; i++)
-      Offset(line[i].dx + w * (1 + 0.9 * i / 24), line[i].dy),
-  ];
-  final double cut = math.max(10, math.min(64, (y - site.ridge) * 0.85));
-  final double cleft = w * random.between(1.9, 2.6);
-  final double skew = random.between(-0.4, 0.4) * cleft;
-  final Offset joint = Offset(x + skew * 0.2, y - cut * 0.22);
-  final Offset beforeJoint = Offset(x - w * 0.7, y - cut * 0.4);
-  final Offset leftRock = Offset(x - w * 2, y + 2.5);
-  final Offset leftRockTip = leftRock + Offset(w * 1.3, -w * 0.3);
-  final Offset rightRock = Offset(x + w * 2.1, y + 3);
-  final Offset rightRockTip = rightRock + Offset(-w * 1.4, -w * 0.2);
-  return List<MeadowShape>.unmodifiable(<MeadowShape>[
-    MeadowShape.fill(
-      MeadowOutline.polygon(<Offset>[...wallLeft, ...wallRight.reversed]),
-      role: MeadowRole.rS,
-      opacity: 0.38,
-    ),
-    MeadowShape.fill(
-      MeadowOutline(
-        List<MeadowSegment>.unmodifiable(<MeadowSegment>[
-          MeadowSegment.move(Offset(x - cleft + skew, y - cut)),
-          MeadowSegment.cubic(
-            Offset(x - cleft * 0.55, y - cut * 0.5),
-            Offset(x - w * 1.1, y - 2),
-            Offset(x - w * 0.6, y + 1),
-          ),
-          MeadowSegment.line(Offset(x + w * 0.6, y + 1)),
-          MeadowSegment.cubic(
-            Offset(x + w * 1.1, y - 2),
-            Offset(x + cleft * 0.55, y - cut * 0.5),
-            Offset(x + cleft + skew, y - cut),
-          ),
-          const MeadowSegment.close(),
-        ]),
-      ),
-      role: MeadowRole.rS,
-      opacity: 0.42,
-    ),
-    MeadowShape.fill(
-      MeadowOutline(
-        List<MeadowSegment>.unmodifiable(<MeadowSegment>[
-          MeadowSegment.move(Offset(x + skew - cleft * 0.6, y - cut - 2)),
-          MeadowSegment.quad(
-            Offset(x + skew - cleft * 0.1, y - cut * 0.8),
-            Offset(x + skew * 0.6, y - cut * 0.58),
-          ),
-          MeadowSegment.quad(
-            Offset(x + skew + cleft * 0.2, y - cut * 0.85),
-            Offset(x + skew + cleft * 0.5, y - cut - 2),
-          ),
-          const MeadowSegment.close(),
-        ]),
-      ),
-      role: MeadowRole.snow,
-      opacity: 0.75,
-    ),
-    MeadowShape.stroke(
-      MeadowOutline(
-        List<MeadowSegment>.unmodifiable(<MeadowSegment>[
-          MeadowSegment.move(Offset(x + skew, y - cut + 2)),
-          MeadowSegment.cubic(
-            Offset(x + skew * 0.6 + w * 0.8, y - cut * 0.7),
-            beforeJoint,
-            joint,
-          ),
-          MeadowSegment.cubic(
-            joint * 2 - beforeJoint,
-            Offset(x, y - 3),
-            Offset(x, y),
-          ),
-        ]),
-      ),
-      role: MeadowRole.wf,
-      width: w * 0.36,
-      opacity: 0.85,
-      rounded: true,
-    ),
-    MeadowShape.fill(
-      MeadowOutline(
-        List<MeadowSegment>.unmodifiable(<MeadowSegment>[
-          MeadowSegment.move(leftRock),
-          MeadowSegment.quad(leftRock + Offset(w * 0.5, -w * 1.4), leftRockTip),
-          MeadowSegment.quad(
-            leftRockTip + Offset(-0.1 * w, w * 0.8),
-            leftRockTip + Offset(-w * 1.3, w * 0.3),
-          ),
-          const MeadowSegment.close(),
-        ]),
-      ),
-      role: MeadowRole.rS,
-      opacity: 0.3,
-    ),
-    MeadowShape.fill(
-      MeadowOutline(
-        List<MeadowSegment>.unmodifiable(<MeadowSegment>[
-          MeadowSegment.move(rightRock),
-          MeadowSegment.quad(
-            rightRock + Offset(-w * 0.6, -w * 1.2),
-            rightRockTip,
-          ),
-          MeadowSegment.quad(
-            rightRockTip + Offset(0, w * 0.8),
-            rightRockTip + Offset(w * 1.4, w * 0.2),
-          ),
-          const MeadowSegment.close(),
-        ]),
-      ),
-      role: MeadowRole.rS,
-      opacity: 0.26,
-    ),
-  ]);
-}
-
-MeadowFall _fall(_FallSite site, List<MeadowShape> gorge) {
-  final double w = site.width;
-  final List<Offset> line = site.centreLine;
-  double sheetWidth(double along) =>
-      w * (0.26 + 0.55 * along + 0.18 * math.exp(-along * 18));
-  final List<double> along = <double>[
-    for (int i = 0; i < line.length; i++) i / 24,
-  ];
-  final List<Offset> sheetLeft = <Offset>[
-    for (int i = 0; i < line.length; i++)
-      Offset(line[i].dx - sheetWidth(along[i]), line[i].dy),
-  ];
-  final List<Offset> sheetRight = <Offset>[
-    for (int i = 0; i < line.length; i++)
-      Offset(
-        line[i].dx + sheetWidth(along[i]) * (1 + 0.1 * math.sin(along[i] * 9)),
-        line[i].dy,
-      ),
-  ];
-  final List<Offset> glossLeft = <Offset>[
-    for (int i = 0; i < line.length; i++)
-      Offset(sheetLeft[i].dx + sheetWidth(along[i]) * 0.35, sheetLeft[i].dy),
-  ];
-  final List<Offset> glossRight = <Offset>[
-    for (int i = 0; i < line.length; i++)
-      Offset(sheetRight[i].dx - sheetWidth(along[i]) * 0.5, sheetRight[i].dy),
-  ];
-  final double left = <double>[
-    site.x,
-    site.x + site.bendShift,
-    site.x + site.footShift,
-  ].reduce(math.min);
-  final double right = <double>[
-    site.x,
-    site.x + site.bendShift,
-    site.x + site.footShift,
-  ].reduce(math.max);
-  return MeadowFall(
-    x: site.x,
-    top: site.top,
-    bend: site.bend,
-    base: site.base,
-    bendShift: site.bendShift,
-    footShift: site.footShift,
-    width: w,
-    centreLine: line,
-    gorge: gorge,
-    sheet: List<MeadowShape>.unmodifiable(<MeadowShape>[
-      MeadowShape.fill(
-        MeadowOutline.polygon(<Offset>[...sheetLeft, ...sheetRight.reversed]),
-        role: MeadowRole.wf,
-        opacity: 0.9,
-      ),
-      MeadowShape.fill(
-        MeadowOutline.polygon(<Offset>[...glossLeft, ...glossRight.reversed]),
-        role: MeadowRole.wfHi,
-        opacity: 0.45,
-      ),
-      MeadowShape.fill(
-        MeadowEllipse(
-          centre: Offset(site.x, site.top + 2),
-          radiusX: w * 0.55,
-          radiusY: w * 0.8,
-        ),
-        role: MeadowRole.wfHi,
-        opacity: 0.5,
-      ),
-    ]),
-    streaks: List<MeadowStreak>.unmodifiable(<MeadowStreak>[
-      MeadowStreak(
-        shape: MeadowShape.stroke(
-          MeadowOutline.polyline(line),
-          role: MeadowRole.wfHi,
-          width: w * 0.38,
-          dash: const <double>[5, 9],
-          rounded: true,
-        ),
-        period: 1.1,
-        phase: 0,
-      ),
-      MeadowStreak(
-        shape: MeadowShape.stroke(
-          MeadowOutline.polyline(line),
-          role: MeadowRole.wfHi,
-          width: w * 0.25,
-          opacity: 0.8,
-          dash: const <double>[3, 13],
-          rounded: true,
-        ),
-        period: 0.8,
-        phase: 0.3,
-      ),
-    ]),
-    pool: MeadowShape.fill(
-      MeadowEllipse(
-        centre: Offset(site.x + site.footShift, site.base + 1),
-        radiusX: w * 3.2,
-        radiusY: w * 0.7,
-      ),
-      role: MeadowRole.wfHi,
-      opacity: 0.85,
-    ),
-    bounds: Rect.fromLTRB(left - 24, site.top - 6, right + 24, site.base + 10),
-    mist: Rect.fromLTWH(site.x + site.footShift - 60, site.base - 34, 120, 46),
   );
 }
