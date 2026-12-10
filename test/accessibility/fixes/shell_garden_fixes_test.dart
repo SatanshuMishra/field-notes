@@ -29,6 +29,10 @@ import '../states/shell_states.dart';
 import '../support/a11y_rules.dart';
 import '../support/a11y_state.dart';
 
+import 'package:field_notes/state/repository_providers.dart';
+
+import '../../features/settings/support/fake_settings_repository.dart';
+
 Future<List<String>> _idsIn(
   WidgetTester tester,
   List<A11yState> states,
@@ -223,6 +227,13 @@ void main() {
               '2026-09-23': 1,
               '2026-09-24': 1,
             }),
+          ),
+          settingsRepositoryProvider.overrideWithValue(
+            FakeSettingsRepository(),
+          ),
+          journalSettingChangesProvider.overrideWith(
+            (Ref ref) =>
+                Stream<Map<String, String>>.value(const <String, String>{}),
           ),
           meadowKeyProvider.overrideWith((Ref ref) async => 24601),
           skyClockProvider.overrideWithValue(

@@ -25,6 +25,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/garden_harness.dart';
 
+import 'package:field_notes/state/repository_providers.dart';
+
+import '../../settings/support/fake_settings_repository.dart';
+
 const int _meadowKey = 24601;
 const int _buildFrames = 6000;
 const Size _desktop = Size(1100, 960);
@@ -168,6 +172,11 @@ Future<void> _pumpReference(WidgetTester tester, _Reference reference) async {
         ),
         journalEntryCountsProvider.overrideWith(
           (Ref ref) => Stream<Map<String, int>>.value(_counts),
+        ),
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        journalSettingChangesProvider.overrideWith(
+          (Ref ref) =>
+              Stream<Map<String, String>>.value(const <String, String>{}),
         ),
         meadowKeyProvider.overrideWith((Ref ref) async => _meadowKey),
         skyClockProvider.overrideWithValue(() => reference.instant),

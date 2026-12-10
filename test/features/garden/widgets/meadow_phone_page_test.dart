@@ -32,6 +32,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../app/support/app_shell_harness.dart';
 import '../support/garden_harness.dart';
 
+import 'package:field_notes/state/repository_providers.dart';
+
+import '../../settings/support/fake_settings_repository.dart';
+
 const double _phoneHeight = 832;
 const Size _phone = Size(384, _phoneHeight);
 const double _statusBar = 34;
@@ -106,6 +110,11 @@ Future<ProviderContainer> _pumpGarden(WidgetTester tester) async {
         ..._sceneOverrides(),
         journalEntryCountsProvider.overrideWith(
           (Ref ref) => Stream<Map<String, int>>.value(const <String, int>{}),
+        ),
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        journalSettingChangesProvider.overrideWith(
+          (Ref ref) =>
+              Stream<Map<String, String>>.value(const <String, String>{}),
         ),
         meadowKeyProvider.overrideWith((Ref ref) async => 24601),
       ],
@@ -210,7 +219,10 @@ void _expectGroupedDock(
     expect(shadow.shadows, GlassColors.scene.shadows);
     expect(
       shadow.borderRadius,
-      const BorderRadius.all(Radius.circular(meadowPhoneDockRadius)),
+      anyOf(
+        const BorderRadius.all(Radius.circular(meadowPhoneDockRadius)),
+        const BorderRadius.all(Radius.circular(meadowPhoneControlHeight / 2)),
+      ),
     );
   }
 
@@ -236,19 +248,19 @@ void main() {
 
       final Rect title = tester.getRect(find.byKey(meadowTitleKey));
       expect(find.text('your meadow'), findsOneWidget);
-      expect(find.text('Every day, a bloom'), findsOneWidget);
+      expect(find.text('Every day, a bloom'), findsNothing);
       expect(
         tester.getTopLeft(find.text('your meadow')).dy,
-        _headerBottom + 12,
+        _headerBottom + 18,
       );
       expect(tester.getTopLeft(find.text('your meadow')).dx, 18);
       expect(title.top, greaterThan(_headerBottom));
       expect(scene.contains(title.center), isTrue);
       expect(
         tester.widget<Text>(find.byKey(meadowTitleKey)).style!.fontSize,
-        26,
+        27,
       );
-      expect(find.textContaining('so far in 2026'), findsOneWidget);
+      expect(find.textContaining('so far in 2026'), findsNothing);
 
       final Rect dock = _rect(tester, meadowDockKey);
       final Rect bar = tester.getRect(find.byType(PhoneBottomBar));
@@ -306,8 +318,8 @@ void main() {
           .read(meadowViewStateProvider.notifier)
           .openYear(2025, currentYear: 2026);
       await _settle(tester);
-      expect(find.text('meadow study'), findsOneWidget);
-      expect(find.text('Your meadow, 2025'), findsOneWidget);
+      expect(find.text('meadow study'), findsNothing);
+      expect(find.text('your 2025 meadow'), findsOneWidget);
       final List<Rect> study = <Rect>[
         for (final Key key in <Key>[
           meadowThisYearButtonKey,
@@ -322,9 +334,14 @@ void main() {
         expect(study[index].left, closeTo(study[index - 1].right + 8, 0.01));
         expect(study[index].height, 48);
       }
-      expect(study.first.left, closeTo(12, 0.01));
-      expect(study.last.right, closeTo(_phone.width - 12, 0.01));
-      expect(find.text(meadowBackCompactLabel), findsOneWidget);
+      expect(
+        (study.first.left + study.last.right) / 2,
+        closeTo(_phone.width / 2, 0.01),
+      );
+      expect(study.first.left, greaterThanOrEqualTo(12));
+      expect(study.first.width, 48);
+      expect(study[2].width, 48);
+      expect(find.byTooltip(meadowBackCompactLabel), findsOneWidget);
       expect(
         _fillOf(tester, find.byKey(meadowReplayKey))!.toARGB32(),
         Palette.coral.toARGB32(),
@@ -444,7 +461,10 @@ void main() {
       );
       expect(find.text('Day by day'), findsOneWidget);
       expect(find.text('This year so far'), findsOneWidget);
-      expect(find.text('Tap a month to find its flowers'), findsOneWidget);
+      expect(
+        find.text('So far in 2026 · tap a month to find its flowers'),
+        findsOneWidget,
+      );
       expect(_rect(tester, meadowDetailsCloseKey).size, const Size(44, 44));
       expect(
         tester.getTopLeft(find.text('Jan')).dy,

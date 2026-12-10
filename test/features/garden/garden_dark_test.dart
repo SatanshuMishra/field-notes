@@ -30,6 +30,10 @@ import 'package:field_notes/state/settings_providers.dart';
 import '../../support/theme_harness.dart';
 import 'support/garden_harness.dart';
 
+import 'package:field_notes/state/repository_providers.dart';
+
+import '../settings/support/fake_settings_repository.dart';
+
 const Size _window = Size(1140, 900);
 const int _buildFrames = 6000;
 const FieldNotesColors _dark = FieldNotesColors.dark;
@@ -69,6 +73,11 @@ Future<void> _pump(WidgetTester tester, Brightness brightness) async {
             '2026-06-03': 3,
             '2026-07-01': 1,
           }),
+        ),
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        journalSettingChangesProvider.overrideWith(
+          (Ref ref) =>
+              Stream<Map<String, String>>.value(const <String, String>{}),
         ),
         meadowKeyProvider.overrideWith((Ref ref) async => 24601),
         skyClockProvider.overrideWithValue(() => _noon),
@@ -135,8 +144,7 @@ void main() {
     (WidgetTester tester) async {
       await _pump(tester, Brightness.light);
       final MeadowStage light = _stage(tester);
-      final int lightKicker = _argb(_textColour(tester, 'your meadow'));
-      final int lightTitle = _argb(_textColour(tester, 'Every day, a bloom'));
+      final int lightTitle = _argb(_textColour(tester, 'your meadow'));
 
       await _pump(tester, Brightness.dark);
       final MeadowStage dark = _stage(tester);
@@ -154,20 +162,10 @@ void main() {
       expect(dark.highlight, light.highlight);
       expect(dark.motion, light.motion);
 
-      expect(_argb(_textColour(tester, 'your meadow')), lightKicker);
-      expect(_argb(_textColour(tester, 'your meadow')), _argb(meadowKickerInk));
-      expect(_argb(_textColour(tester, 'Every day, a bloom')), lightTitle);
+      expect(_argb(_textColour(tester, 'your meadow')), lightTitle);
       expect(
-        _argb(_textColour(tester, 'Every day, a bloom')),
-        _argb(meadowCream),
-      );
-      expect(
-        _textColour(
-          tester,
-          '28 blooms and 1 sprout so far in 2026 · '
-          'quietly filling in as the year goes',
-        )!.r,
-        closeTo(meadowCream.r, 0.001),
+        _argb(_textColour(tester, 'your meadow')),
+        _argb(FieldNotesColors.light.accentInk),
       );
       expect(find.byKey(meadowDetailsPanelKey), findsNothing);
 
@@ -182,7 +180,12 @@ void main() {
       expect(_argb(panel.color), _argb(_dark.cardWarm));
       expect(_argb((panel.border! as Border).top.color), _argb(_dark.line));
       expect(
-        _argb(_textColour(tester, 'Hover a month to find its flowers')),
+        _argb(
+          _textColour(
+            tester,
+            'So far in 2026 · hover a month to find its flowers',
+          ),
+        ),
         _argb(_dark.muted),
       );
       expect(

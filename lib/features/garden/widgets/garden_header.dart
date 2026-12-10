@@ -1,7 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/format/clock_format.dart';
+import 'package:field_notes/design/icons/glyph_cross_fade.dart';
+import 'package:field_notes/design/icons/meadow_glyphs.dart'
+    show meadowReplayArrow;
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
@@ -18,6 +23,13 @@ const String meadowNowLabel = 'Now';
 const double meadowDockPillHeight = 40;
 
 const BorderRadius _pillRadius = BorderRadius.all(Radius.circular(20));
+const BorderRadius _roundRadius = BorderRadius.all(
+  Radius.circular(meadowDockPillHeight / 2),
+);
+const double _ringInset = 3;
+const double _ringStroke = 2;
+const double _ringTrackAlpha = 0.25;
+const double _replayStroke = 2.4;
 const double _glyphGap = 7;
 
 String _eventTime(BuildContext context, SkyEvent event) =>
@@ -111,7 +123,7 @@ class GardenSkyClock extends StatelessWidget {
   }
 }
 
-enum MeadowPlayGlyph { play, pause }
+enum MeadowPlayGlyph { play, pause, replay, planting }
 
 class MeadowDockPill extends StatelessWidget {
   const MeadowDockPill({
@@ -125,6 +137,7 @@ class MeadowDockPill extends StatelessWidget {
     this.tooltip,
     this.semanticValue,
     this.fontSize = 12.5,
+    this.progress = 0,
   });
 
   final String label;
@@ -136,11 +149,15 @@ class MeadowDockPill extends StatelessWidget {
   final String? tooltip;
   final String? semanticValue;
   final double fontSize;
+  final double progress;
 
   @override
   Widget build(BuildContext context) {
     final Color ink = filled ? Palette.onAccent : meadowCream;
     final MeadowPlayGlyph? glyph = this.glyph;
+    if (glyph != null) {
+      return _iconOnly(context, glyph, ink);
+    }
     final Widget content = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: meadowDockPillHeight),
       child: Padding(
@@ -148,13 +165,6 @@ class MeadowDockPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (glyph != null) ...<Widget>[
-              CustomPaint(
-                size: const Size.square(12),
-                painter: MeadowPlayGlyphPainter(glyph: glyph, color: ink),
-              ),
-              const SizedBox(width: _glyphGap),
-            ],
             Text(
               text ?? label,
               maxLines: 1,
@@ -206,6 +216,104 @@ class MeadowDockPill extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on MeadowDockPill {
+  Widget _iconOnly(BuildContext context, MeadowPlayGlyph glyph, Color ink) {
+    return Pressable(
+      label: label,
+      value: semanticValue,
+      tooltip: tooltip ?? label,
+      iconOnly: true,
+      onPressed: onPressed,
+      surface: FocusRingSurface.dark,
+      shape: HoverShape.circle,
+      borderRadius: _roundRadius,
+      paintsHover: false,
+      builder: (BuildContext context, bool hovered) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: filled ? Palette.coral : meadowGlassWhite(hovered ? 0.12 : 0),
+          shape: BoxShape.circle,
+          border: filled
+              ? Border.all(
+                  color: context.colors.line,
+                  width: Shapes.outlineWidth,
+                )
+              : null,
+        ),
+        child: HoverFill(
+          surface: FocusRingSurface.dark,
+          hovered: hovered,
+          borderRadius: _roundRadius,
+          shape: HoverShape.circle,
+          child: SizedBox.square(
+            dimension: meadowDockPillHeight,
+            child: Stack(
+              alignment: Alignment.center,
+              children: <Widget>[
+                if (glyph == MeadowPlayGlyph.planting)
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.all(_ringInset),
+                      child: CustomPaint(
+                        painter: MeadowRingPainter(
+                          progress: progress,
+                          color: ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                GlyphCrossFade(
+                  child: CustomPaint(
+                    key: ValueKey<MeadowPlayGlyph>(glyph),
+                    size: Size.square(glyph == MeadowPlayGlyph.play ? 13 : 14),
+                    painter: MeadowPlayGlyphPainter(glyph: glyph, color: ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MeadowRingPainter extends CustomPainter {
+  const MeadowRingPainter({required this.progress, required this.color});
+
+  final double progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect ring = (Offset.zero & size).deflate(_ringStroke / 2);
+    canvas.drawArc(
+      ring,
+      0,
+      2 * math.pi,
+      false,
+      Paint()
+        ..color = color.withValues(alpha: _ringTrackAlpha)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _ringStroke,
+    );
+    canvas.drawArc(
+      ring,
+      -math.pi / 2,
+      2 * math.pi * progress.clamp(0, 1),
+      false,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _ringStroke
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(MeadowRingPainter oldDelegate) =>
+      progress != oldDelegate.progress || color != oldDelegate.color;
 }
 
 final Path meadowCaretUp = Path()
@@ -287,6 +395,17 @@ class MeadowPlayGlyphPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromLTRBR(14, 5, 18, 19, const Radius.circular(1)),
           fill,
+        );
+      case MeadowPlayGlyph.replay:
+      case MeadowPlayGlyph.planting:
+        canvas.drawPath(
+          meadowReplayArrow,
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = _replayStroke
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round,
         );
     }
     canvas.restore();

@@ -18,11 +18,13 @@ import 'package:field_notes/features/garden/widgets/meadow_study_controls.dart';
 import 'package:field_notes/features/garden/widgets/meadow_year_picker.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
+import 'package:field_notes/state/repository_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../settings/support/fake_settings_repository.dart';
 import 'support/garden_harness.dart';
 
 const int _meadowKey = 24601;
@@ -58,6 +60,11 @@ Future<void> _pump(
       const GardenScreen(),
       platform: TargetPlatform.macOS,
       overrides: <Override>[
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        journalSettingChangesProvider.overrideWith(
+          (Ref ref) =>
+              Stream<Map<String, String>>.value(const <String, String>{}),
+        ),
         allDaysProvider.overrideWith((Ref ref) => days),
         journalEntryCountsProvider.overrideWith((Ref ref) => counts),
         meadowKeyProvider.overrideWith(
@@ -109,12 +116,11 @@ void main() {
     );
 
     expect(find.text('your meadow'), findsOneWidget);
-    expect(find.text('Every day, a bloom'), findsOneWidget);
     expect(find.text(meadowLoadingMessage), findsOneWidget);
     expect(find.byType(MeadowStage), findsNothing);
     expect(
       tester.getTopLeft(find.text(meadowLoadingMessage)).dy,
-      greaterThan(tester.getBottomLeft(find.text('Every day, a bloom')).dy),
+      greaterThan(tester.getBottomLeft(find.text('your meadow')).dy),
     );
 
     days.add(const <Day>[]);
@@ -137,13 +143,6 @@ void main() {
     expect(stage.year.sprouts, 0);
     expect(stage.seed, meadowSeed(_meadowKey, 2026));
     expect(stage.sky, _skyAt(_noon));
-    expect(
-      find.text(
-        '0 blooms and 0 sprouts so far in 2026 · '
-        'quietly filling in as the year goes',
-      ),
-      findsOneWidget,
-    );
     final MeadowStageState state = tester.state<MeadowStageState>(
       find.byType(MeadowStage),
     );
@@ -154,12 +153,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
     }
     expect(state.debugIsReady, isTrue);
-    final Finder message = find.text(_waiting);
-    expect(message, findsOneWidget);
-    expect(tester.widget<Text>(message).style?.color, meadowTextInk);
-    final Rect scene = tester.getRect(find.byType(MeadowStage));
-    expect(scene.contains(tester.getCenter(message)), isTrue);
-    expect(tester.getCenter(message).dx, closeTo(scene.center.dx, 1));
+    expect(find.text(_waiting), findsNothing);
+    expect(find.text('your meadow'), findsOneWidget);
 
     days.addError(Exception('boom'));
     await tester.pump();
@@ -170,10 +165,9 @@ void main() {
     expect(find.byType(MeadowStage), findsNothing);
     expect(find.text(_waiting), findsNothing);
     expect(find.text('your meadow'), findsOneWidget);
-    expect(find.text('Every day, a bloom'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text(_error)).dy,
-      greaterThan(tester.getBottomLeft(find.text('Every day, a bloom')).dy),
+      greaterThan(tester.getBottomLeft(find.text('your meadow')).dy),
     );
   });
 
@@ -213,13 +207,6 @@ void main() {
     expect(stage.year.days[_indexOf(2026, 12, 24)], isNull);
     expect(find.text(_waiting), findsNothing);
     expect(
-      find.text(
-        '2 blooms and 1 sprout so far in 2026 · '
-        'quietly filling in as the year goes',
-      ),
-      findsOneWidget,
-    );
-    expect(
       find.bySemanticsLabel('Meadow, 2026: 2 blooms and 1 sprout so far'),
       findsOneWidget,
     );
@@ -256,9 +243,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(meadowViewStateProvider).studyYear, 2025);
-    expect(find.text('meadow study'), findsOneWidget);
-    expect(find.text('Your meadow, 2025'), findsOneWidget);
-    expect(find.text(meadowBackLabel), findsOneWidget);
+    expect(find.text('your 2025 meadow'), findsOneWidget);
+    expect(find.byTooltip(meadowBackLabel), findsOneWidget);
     expect(find.byType(MeadowStudyControls), findsOneWidget);
     MeadowStage stage = _stage(tester);
     expect(stage.mode, MeadowSceneMode.study);
@@ -310,7 +296,7 @@ void main() {
     expect(_stage(tester).mode, MeadowSceneMode.study);
     expect(_stage(tester).growthPoint, 183);
 
-    await tester.tap(find.text(meadowBackLabel));
+    await tester.tap(find.byTooltip(meadowBackLabel));
     await tester.pumpAndSettle();
     expect(container.read(meadowViewStateProvider).studyYear, isNull);
     expect(find.text('your meadow'), findsOneWidget);

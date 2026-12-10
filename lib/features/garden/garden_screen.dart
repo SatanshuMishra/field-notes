@@ -9,17 +9,23 @@ import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/settings/settings_providers.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
+import 'package:field_notes/state/repository_providers.dart';
 
 import 'model/meadow_key_provider.dart';
-import 'model/meadow_random.dart';
+import 'model/meadow_land.dart';
 import 'model/meadow_view_state.dart';
 import 'model/meadow_year.dart';
+import 'model/year_meadow_calendar.dart';
+import 'model/year_meadow_providers.dart';
 import 'scene/meadow_stage.dart';
 import 'sky/sky_location.dart';
 import 'sky/sky_location_provider.dart';
 import 'sky/sky_time.dart';
 import 'widgets/garden_view.dart';
 import 'widgets/meadow_full_screen.dart';
+import 'widgets/meadow_picker_page.dart';
+import 'widgets/meadow_year_picker.dart';
+import 'widgets/next_year_widgets.dart';
 
 const String meadowErrorMessage = 'Your meadow could not be loaded right now.';
 
@@ -35,11 +41,106 @@ class GardenScreen extends ConsumerStatefulWidget {
 class _GardenScreenState extends ConsumerState<GardenScreen> {
   late final MeadowViewState _view;
   _MeadowYears? _years;
+  bool _pickOffered = false;
+  bool _panToGrown = false;
+
+  bool get _hosted => widget.fullScreen == null;
 
   @override
   void initState() {
     super.initState();
     _view = ref.read(meadowViewStateProvider.notifier);
+    if (_hosted) {
+      ref.listenManual<int?>(
+        meadowNeedsPickProvider,
+        (int? previous, int? year) => _offerPick(year),
+        fireImmediately: true,
+      );
+    }
+  }
+
+  void _offerPick(int? year) {
+    if (year == null || _pickOffered) {
+      return;
+    }
+    _pickOffered = true;
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      if (mounted) {
+        unawaited(_pickLand(year, panAfter: true));
+      }
+    });
+  }
+
+  Future<void> _pickLand(int year, {required bool panAfter}) async {
+    final int? kept = await Navigator.of(context)
+        .push<int?>(meadowPickerRoute(year));
+    if (!mounted || kept == null) {
+      return;
+    }
+    if (panAfter) {
+      setState(() => _panToGrown = true);
+    }
+    showTransientToast(context, meadowPickerKeptLine(year));
+  }
+
+  void _replay(int year, {required int currentYear}) {
+    _view.openYear(year, currentYear: currentYear);
+    unawaited(_markReplayed(year));
+  }
+
+  Future<void> _markReplayed(int year) async {
+    try {
+      await ref.read(settingsRepositoryProvider).setMeadowReplayed(year);
+    } catch (error) {
+      debugPrint('Could not mark the meadow of $year replayed: $error');
+      return;
+    }
+    if (mounted) {
+      ref.invalidate(meadowReplayedYearsProvider);
+    }
+  }
+
+  Widget? _cornerFor(
+    YearMeadowMoment? moment, {
+    required int shownYear,
+    required int currentYear,
+  }) {
+    if (!_hosted || moment == null || shownYear != currentYear) {
+      return null;
+    }
+    final int nextYear = moment.nextYear;
+    final NextYearButton button = moment.nextYearButton;
+    final int? replayYear = moment.replayYear;
+    return switch (button) {
+      NextYearButton.open ||
+      NextYearButton.kept ||
+      NextYearButton.locked => YearCircleButton.nextYear(
+        year: nextYear,
+        quiet: button != NextYearButton.open,
+        onPressed: () => unawaited(_pickLand(nextYear, panAfter: false)),
+      ),
+      NextYearButton.hidden =>
+        replayYear == null
+            ? null
+            : YearCircleButton.replay(
+                year: replayYear,
+                onPressed: () => _replay(replayYear, currentYear: currentYear),
+              ),
+    };
+  }
+
+  MeadowNextYearRow? _nextYearRowFor(YearMeadowMoment? moment) {
+    if (!_hosted || moment == null || !moment.listsNextYear) {
+      return null;
+    }
+    final int nextYear = moment.nextYear;
+    final NextYearButton button = moment.nextYearButton;
+    return MeadowNextYearRow(
+      year: nextYear,
+      kept: button == NextYearButton.kept || button == NextYearButton.locked,
+      locked: button == NextYearButton.locked,
+      onOpen: () => unawaited(_pickLand(nextYear, panAfter: false)),
+    );
   }
 
   @override
@@ -107,6 +208,11 @@ class _GardenScreenState extends ConsumerState<GardenScreen> {
         ref.watch(skyLocationProvider).value ??
         resolveSkyLocation(null, DateTime.now().timeZoneOffset);
     final bool pausesWhenInactive = ref.watch(meadowPausesWhenInactiveProvider);
+    final Map<int, int> picks =
+        ref.watch(meadowYearLandsProvider).value ?? const <int, int>{};
+    final YearMeadowMoment? yearMoment = _hosted
+        ? ref.watch(yearMeadowMomentProvider).value
+        : null;
     final bool study = studyYear != null;
     if (days.hasError || counts.hasError || key.hasError) {
       return MeadowPageNotice(
@@ -131,7 +237,11 @@ class _GardenScreenState extends ConsumerState<GardenScreen> {
       today: today,
     );
     final MeadowYear shown = years.of(shownYear);
-    final int seed = meadowSeed(meadowKey, shown.year);
+    final int seed = meadowLandSeed(
+      key: meadowKey,
+      year: shown.year,
+      picks: picks,
+    );
     final MeadowFullScreenRequest? fullScreen = widget.fullScreen;
     final SkyTime sky = ref.read(skyTimeProvider.notifier);
     final MeadowViewState view = ref.read(meadowViewStateProvider.notifier);
@@ -145,6 +255,13 @@ class _GardenScreenState extends ConsumerState<GardenScreen> {
       location: location,
       fullScreen: fullScreen,
       pausesWhenInactive: pausesWhenInactive,
+      corner: _cornerFor(
+        yearMoment,
+        shownYear: shown.year,
+        currentYear: currentYear,
+      ),
+      nextYear: _nextYearRowFor(yearMoment),
+      panToGrown: _panToGrown,
       onNow: sky.now,
       onFastForward: sky.toggleFastForward,
       onPickYear: (int year) => view.openYear(year, currentYear: currentYear),

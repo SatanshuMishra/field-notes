@@ -327,10 +327,13 @@ void main() {
       final List<MeadowRange?> calls = <MeadowRange?>[];
       await _pumpTabs(tester, past, compact: false, calls: calls);
 
-      expect(find.text('The year, day by day'), findsOneWidget);
+      expect(find.text('Your year, day by day'), findsOneWidget);
       expect(find.text('Landmarks'), findsOneWidget);
       expect(find.text('This year so far'), findsNothing);
-      expect(find.text('Hover a month to find its flowers'), findsOneWidget);
+      expect(
+        find.textContaining('· hover a month to find its flowers'),
+        findsOneWidget,
+      );
       expect(
         tester.getSemantics(find.text('Landmarks')),
         isSemantics(
@@ -412,7 +415,7 @@ void main() {
       await _focusAndPress(tester, 'Butterflies', LogicalKeyboardKey.space);
       expect(calls.last, isNull);
 
-      await tester.tap(find.text('The year, day by day'));
+      await tester.tap(find.text('Your year, day by day'));
       await tester.pumpAndSettle();
       expect(find.text('Jan'), findsOneWidget);
       await mouse.removePointer();
@@ -421,7 +424,10 @@ void main() {
       await _pumpTabs(tester, past, compact: true, calls: calls);
       expect(find.text('Day by day'), findsOneWidget);
       expect(find.text('Landmarks'), findsOneWidget);
-      expect(find.text('Tap a month to find its flowers'), findsOneWidget);
+      expect(
+        find.textContaining('· tap a month to find its flowers'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Jan'));
       await tester.pumpAndSettle();
       expect(calls, <MeadowRange?>[

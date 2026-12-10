@@ -49,7 +49,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../app/support/app_shell_harness.dart' show pumpShell, shellOverrides;
+import '../app/support/app_shell_harness.dart'
+    show pumpShell, shellOverrides, shellSkyClock;
 import '../features/capture/core/capture_test_support.dart'
     show FakeDraftStore, FakeNoteWriter;
 import '../features/capture/photo/photo_test_support.dart' show FakePhotoPicker;
@@ -239,7 +240,7 @@ Future<void> _pumpDarkSyncedShell(WidgetTester tester, _Layout layout) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: <Override>[
-        for (final Override override in shellOverrides())
+        for (final Override override in shellOverrides(skyClock: shellSkyClock))
           if (!replaced.contains(override.origin)) override,
         ...sync,
         ..._walkthroughOverrides(),

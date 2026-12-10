@@ -32,6 +32,41 @@ String _metaOf(MeadowYear year, {required bool current}) => current
 String _titleOf(MeadowYear year, {required bool current}) =>
     current ? 'This year, still growing' : year.weather;
 
+const String meadowNextYearOpenTitle = 'Next year, not chosen yet';
+const String meadowNextYearKeptTitle = 'Next year, ready';
+const String meadowNextYearOpensLater = 'opens Jan 1';
+const String meadowNextYearOpensAtMidnight = 'opens at midnight';
+
+@immutable
+class MeadowNextYearRow {
+  const MeadowNextYearRow({
+    required this.year,
+    required this.kept,
+    required this.locked,
+    required this.onOpen,
+  });
+
+  final int year;
+  final bool kept;
+  final bool locked;
+  final VoidCallback onOpen;
+
+  String get title => kept ? meadowNextYearKeptTitle : meadowNextYearOpenTitle;
+
+  String get meta =>
+      locked ? meadowNextYearOpensAtMidnight : meadowNextYearOpensLater;
+
+  MeadowNextYearRow closingFirst(VoidCallback close) => MeadowNextYearRow(
+    year: year,
+    kept: kept,
+    locked: locked,
+    onOpen: () {
+      close();
+      onOpen();
+    },
+  );
+}
+
 class MeadowYearList extends StatelessWidget {
   const MeadowYearList({
     super.key,
@@ -39,12 +74,14 @@ class MeadowYearList extends StatelessWidget {
     required this.openYear,
     required this.onPick,
     required this.compact,
+    this.nextYear,
   });
 
   final List<MeadowYear> years;
   final int openYear;
   final ValueChanged<int> onPick;
   final bool compact;
+  final MeadowNextYearRow? nextYear;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +90,19 @@ class MeadowYearList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
+        if (nextYear case final MeadowNextYearRow next when years.isNotEmpty)
+          _YearRow(
+            key: meadowYearRowKey(next.year),
+            year: years.first,
+            shownYear: next.year,
+            current: false,
+            open: false,
+            compact: compact,
+            onPressed: next.onOpen,
+            meta: next.meta,
+            title: next.title,
+            blankStripe: true,
+          ),
         for (int index = 0; index < years.length; index++)
           _YearRow(
             key: meadowYearRowKey(years[index].year),
@@ -75,9 +125,17 @@ class _YearRow extends StatelessWidget {
     required this.open,
     required this.compact,
     required this.onPressed,
+    this.shownYear,
+    this.meta,
+    this.title,
+    this.blankStripe = false,
   });
 
   final MeadowYear year;
+  final int? shownYear;
+  final String? meta;
+  final String? title;
+  final bool blankStripe;
   final bool current;
   final bool open;
   final bool compact;
@@ -88,8 +146,9 @@ class _YearRow extends StatelessWidget {
     final BorderRadius radius = BorderRadius.all(
       Radius.circular(compact ? 14 : 12),
     );
-    final String meta = _metaOf(year, current: current);
-    final String title = _titleOf(year, current: current);
+    final String meta = this.meta ?? _metaOf(year, current: current);
+    final String title = this.title ?? _titleOf(year, current: current);
+    final int shownYear = this.shownYear ?? year.year;
     final Widget body = Padding(
       padding: compact
           ? const EdgeInsets.fromLTRB(12, 11, 12, 12)
@@ -103,7 +162,7 @@ class _YearRow extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: <Widget>[
               Text(
-                '${year.year}',
+                '$shownYear',
                 style: TextStyle(
                   fontFamily: TypographyTokens.accent,
                   fontSize: compact ? 20 : 19,
@@ -143,8 +202,10 @@ class _YearRow extends StatelessWidget {
             height: 7,
             child: CustomPaint(
               painter: _WeekStripePainter(
-                weeks: year.weeks,
-                limit: year.limit,
+                weeks: blankStripe
+                    ? List<Mood?>.filled(year.weeks.length, null)
+                    : year.weeks,
+                limit: blankStripe ? 0 : year.limit,
                 empty: meadowGlassWhite(0.14),
                 edge: meadowGlassWhite(0.3),
               ),
@@ -165,7 +226,7 @@ class _YearRow extends StatelessWidget {
               borderRadius: radius,
             ),
             child: Pressable(
-              label: '${year.year}\n$meta\n$title',
+              label: '$shownYear\n$meta\n$title',
               selected: open,
               onPressed: onPressed,
               surface: FocusRingSurface.dark,

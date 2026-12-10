@@ -7,6 +7,7 @@ import 'package:field_notes/design/focus/keyboard_focus_builder.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
+import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 
@@ -194,10 +195,13 @@ class _MeadowGlassButtonState extends State<MeadowGlassButton> {
 
   @override
   Widget build(BuildContext context) {
-    const BorderRadius radius = BorderRadius.all(
-      Radius.circular(meadowPhoneDockRadius),
-    );
     final double? width = widget.width;
+    final bool round = width == meadowPhoneControlHeight;
+    final BorderRadius radius = BorderRadius.all(
+      Radius.circular(
+        round ? meadowPhoneControlHeight / 2 : meadowPhoneDockRadius,
+      ),
+    );
     final Widget glass = GlassSurface(
       tone: GlassTone.scene,
       borderRadius: radius,
@@ -214,6 +218,7 @@ class _MeadowGlassButtonState extends State<MeadowGlassButton> {
       value: widget.value,
       focusNode: _focus,
       surface: FocusRingSurface.dark,
+      shape: round ? HoverShape.circle : HoverShape.rounded,
       borderRadius: radius,
       paintsHover: false,
       builder: (BuildContext context, bool hovered) => Stack(
@@ -244,7 +249,7 @@ class _MeadowGlassButtonState extends State<MeadowGlassButton> {
               child: KeyboardFocusBuilder(
                 focusNode: _focus,
                 builder: (BuildContext context, bool shown) => shown
-                    ? const CustomPaint(
+                    ? CustomPaint(
                         key: meadowFocusHaloKey,
                         painter: _MeadowFocusHaloPainter(borderRadius: radius),
                       )

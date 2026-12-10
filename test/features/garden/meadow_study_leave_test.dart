@@ -16,7 +16,7 @@ final DateTime _noon = DateTime.utc(_thisYear, 9, 28, 18);
 
 final Finder _gardenRail = find.byKey(const ValueKey<String>('rail-garden'));
 final Finder _todayRail = find.byKey(const ValueKey<String>('rail-today'));
-final Finder _pastStudy = find.text('Your meadow, $_pastYear');
+final Finder _pastStudy = find.text('your $_pastYear meadow');
 
 Future<void> _switchTo(WidgetTester tester, Finder rail) async {
   await tester.tap(rail);

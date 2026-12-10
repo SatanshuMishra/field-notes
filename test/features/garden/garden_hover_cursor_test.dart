@@ -34,6 +34,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/garden_harness.dart';
 import 'support/meadow_stage_harness.dart';
 
+import 'package:field_notes/state/repository_providers.dart';
+
+import '../settings/support/fake_settings_repository.dart';
+
 const int _mousePointerId = 47;
 const int _mouseDevice = 1;
 
@@ -190,6 +194,11 @@ Future<void> _pumpGarden(WidgetTester tester) async {
         journalEntryCountsProvider.overrideWith(
           (Ref ref) => Stream<Map<String, int>>.value(const <String, int>{}),
         ),
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        journalSettingChangesProvider.overrideWith(
+          (Ref ref) =>
+              Stream<Map<String, String>>.value(const <String, String>{}),
+        ),
         meadowKeyProvider.overrideWith((Ref ref) async => 24601),
         skyClockProvider.overrideWithValue(() => _noon),
         skyLocationProvider.overrideWith((Ref ref) async => _edmonton),
@@ -327,7 +336,7 @@ void main() {
       _Row(
         'details dock round',
         find.byKey(meadowDetailsButtonKey),
-        equals('The year, day by day'),
+        equals('Your year, day by day'),
         _dark,
         _Shape.circle,
       ),
@@ -405,8 +414,8 @@ void main() {
     await _expectRows(tester, mouse, <_Row>[
       _Row(
         'days tab',
-        _pressableAround('The year, day by day'),
-        equals('The year, day by day'),
+        _pressableAround('Your year, day by day'),
+        equals('Your year, day by day'),
         _light,
         _Shape.rounded,
         9,
@@ -504,8 +513,7 @@ void main() {
         find.byType(MeadowBackLink),
         equals('Your meadow this year'),
         _dark,
-        _Shape.rounded,
-        6,
+        _Shape.circle,
       ),
       _Row(
         'previous month',
@@ -547,20 +555,18 @@ void main() {
         _Role.slider,
       ),
       _Row(
-        'play the day pill',
+        'play the day circle',
         find.byKey(meadowStudyPlayKey),
         equals('Play the day'),
         _dark,
-        _Shape.rounded,
-        20,
+        _Shape.circle,
       ),
       _Row(
-        'replay pill',
+        'replay circle',
         find.byKey(meadowReplayKey),
         equals('Replay the year'),
         _dark,
-        _Shape.rounded,
-        20,
+        _Shape.circle,
       ),
     ]);
 
@@ -649,12 +655,11 @@ void main() {
         14,
       ),
       _Row(
-        'phone replay button',
+        'phone replay circle',
         find.byKey(meadowReplayKey),
         equals('Replay the year'),
         _dark,
-        _Shape.rounded,
-        14,
+        _Shape.circle,
       ),
     ]);
 

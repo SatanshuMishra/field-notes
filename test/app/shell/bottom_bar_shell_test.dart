@@ -20,7 +20,7 @@ const Key _pageKey = ValueKey<String>('page');
 const double _barHeight = 64;
 const double _captureExtent = 46;
 const double _iconSize = 22;
-const double _labelGap = 2;
+const double _tabIconSize = 25;
 const double _plusStroke = 2.6;
 
 const Color _sceneInk = Color.fromRGBO(251, 243, 228, 0.82);
@@ -299,17 +299,15 @@ void main() {
               expect(icon, findsOneWidget, reason: reason);
               final NavIcon drawn = tester.widget<NavIcon>(icon);
               expect(drawn.glyph, d.glyph, reason: reason);
-              expect(drawn.size, _iconSize, reason: reason);
+              expect(drawn.size, _tabIconSize, reason: reason);
               expect(
                 tester.getSize(icon),
-                const Size.square(_iconSize),
+                const Size.square(_tabIconSize),
                 reason: reason,
               );
-              final Rect iconRect = tester.getRect(icon);
-              final Rect label = tester.getRect(_labelOf(d));
               expect(
-                iconRect.top - bar.top,
-                moreOrLessEquals(bar.bottom - label.bottom, epsilon: 0.5),
+                tester.getCenter(icon).dy,
+                moreOrLessEquals(bar.center.dy, epsilon: 0.5),
                 reason: reason,
               );
               expect(
@@ -334,7 +332,7 @@ void main() {
       },
     );
 
-    testWidgets('tab labels are eleven-point semibold on one line', (
+    testWidgets('tab names live in tooltips and labels, not words', (
       WidgetTester tester,
     ) async {
       tester.view.physicalSize = const Size(360, 640);
@@ -342,6 +340,7 @@ void main() {
       addTearDown(tester.view.reset);
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final SemanticsHandle handle = tester.ensureSemantics();
       await tester.pumpWidget(
         _app(_shell(selected: ShellDestination.calendar)),
       );
@@ -351,51 +350,27 @@ void main() {
       expect(bar.height, _barHeight);
       final double column = bar.width / 5;
       for (final ShellDestination d in ShellDestination.primary) {
-        final Finder label = _labelOf(d);
-        expect(label, findsOneWidget, reason: d.name);
-        final Text text = tester.widget<Text>(label);
-        expect(text.maxLines, 1, reason: d.name);
-        expect(text.softWrap, isFalse, reason: d.name);
-        final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(
-          label,
-        );
-        final TextStyle style = paragraph.text.style!;
-        expect(style.fontFamily, TypographyTokens.sans, reason: d.name);
-        expect(style.fontSize, 11, reason: d.name);
-        expect(style.fontWeight, FontWeight.w600, reason: d.name);
-        expect(paragraph.didExceedMaxLines, isFalse, reason: d.name);
+        expect(_labelOf(d), findsNothing, reason: d.name);
         expect(
-          style.color!.toARGB32(),
-          tester.widget<NavIcon>(_iconOf(d)).color.toARGB32(),
+          find.descendant(of: _tab(d), matching: find.byTooltip(d.label)),
+          findsOneWidget,
           reason: d.name,
         );
         expect(
-          tester.getRect(label).top,
-          moreOrLessEquals(
-            tester.getRect(_iconOf(d)).bottom + _labelGap,
-            epsilon: 0.01,
-          ),
-          reason: d.name,
-        );
-        expect(
-          tester.getRect(label).bottom,
-          lessThanOrEqualTo(bar.bottom),
-          reason: d.name,
-        );
-        expect(
-          tester.getRect(label).width,
-          lessThanOrEqualTo(column + 0.01),
+          tester.getSemantics(_tab(d)).getSemanticsData().label,
+          d.label,
           reason: d.name,
         );
         final int index = ShellDestination.primary.indexOf(d);
         final double centre =
             bar.left + column * (index < 2 ? index + 0.5 : index + 1.5);
         expect(
-          tester.getCenter(label).dx,
+          tester.getCenter(_iconOf(d)).dx,
           moreOrLessEquals(centre, epsilon: 0.01),
           reason: d.name,
         );
       }
+      handle.dispose();
     });
 
     testWidgets('an inert bar takes no taps, focus or screen reader nodes', (
@@ -431,6 +406,16 @@ void main() {
       for (final ShellDestination d in ShellDestination.primary) {
         expect(
           find.descendant(of: inert, matching: find.text(d.label)),
+          findsNothing,
+          reason: d.name,
+        );
+        expect(
+          find.descendant(
+            of: inert,
+            matching: find.byWidgetPredicate(
+              (Widget widget) => widget is NavIcon && widget.glyph == d.glyph,
+            ),
+          ),
           findsOneWidget,
           reason: d.name,
         );

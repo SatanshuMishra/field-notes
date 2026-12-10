@@ -4,6 +4,7 @@ import 'package:field_notes/app/shell/shell_content.dart';
 import 'package:field_notes/app/shell/shell_destination.dart';
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/design/glass/glass.dart';
+import 'package:field_notes/design/icons/nav_icons.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/features/today/today.dart';
 import 'package:flutter/material.dart';
@@ -202,14 +203,13 @@ void main() {
     expect(tester.widget<GlassSurface>(sceneGlass).tone, GlassTone.scene);
     expect(
       tester
-          .widget<Text>(
+          .widget<NavIcon>(
             find.descendant(
               of: _tab(ShellDestination.today),
-              matching: find.text('Today'),
+              matching: find.byType(NavIcon),
             ),
           )
-          .style!
-          .color!
+          .color
           .toARGB32(),
       const Color.fromRGBO(251, 243, 228, 0.82).toARGB32(),
     );

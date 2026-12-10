@@ -28,6 +28,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/garden_harness.dart';
 
+import 'package:field_notes/state/repository_providers.dart';
+
+import '../../settings/support/fake_settings_repository.dart';
+
 const Size _window = Size(1140, 820);
 const int _buildFrames = 6000;
 const Duration _frame = Duration(milliseconds: 16);
@@ -62,6 +66,11 @@ Future<ProviderContainer> _pump(WidgetTester tester) async {
         ),
         journalEntryCountsProvider.overrideWith(
           (Ref ref) => Stream<Map<String, int>>.value(const <String, int>{}),
+        ),
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        journalSettingChangesProvider.overrideWith(
+          (Ref ref) =>
+              Stream<Map<String, String>>.value(const <String, String>{}),
         ),
         meadowKeyProvider.overrideWith((Ref ref) async => 24601),
         skyClockProvider.overrideWithValue(() => _noon),
@@ -119,10 +128,10 @@ void main() {
     expect(_stage(tester).covers, isTrue);
     expect(_stage(tester).compact, isFalse);
     expect(tester.getTopLeft(find.text('your meadow')), const Offset(26, 22));
-    expect(tester.widget<Text>(find.byKey(meadowTitleKey)).style!.fontSize, 34);
+    expect(tester.widget<Text>(find.byKey(meadowTitleKey)).style!.fontSize, 32);
     expect(
       find.textContaining('· quietly filling in as the year goes'),
-      findsOneWidget,
+      findsNothing,
     );
 
     final Rect dock = _rect(tester, meadowDockKey);
@@ -162,7 +171,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byTooltip('Your meadows, year by year (← →)'), findsOneWidget);
-    expect(find.byTooltip('The year, day by day (D)'), findsOneWidget);
+    expect(find.byTooltip('Your year, day by day (D)'), findsOneWidget);
     expect(find.byTooltip('Full screen (F)'), findsOneWidget);
     expect(find.textContaining('sunset'), findsOneWidget);
     expect(find.byKey(meadowStudyPanelKey), findsNothing);
@@ -172,9 +181,9 @@ void main() {
         .read(meadowViewStateProvider.notifier)
         .openYear(2025, currentYear: 2026);
     await _settle(tester);
-    expect(find.text(meadowBackLabel), findsOneWidget);
-    expect(find.text('meadow study'), findsOneWidget);
-    expect(find.text('Your meadow, 2025'), findsOneWidget);
+    expect(find.byTooltip(meadowBackLabel), findsOneWidget);
+    expect(find.text('meadow study'), findsNothing);
+    expect(find.text('your 2025 meadow'), findsOneWidget);
     expect(find.byType(GardenSkyClock), findsNothing);
     expect(find.byKey(meadowTimeButtonKey), findsNothing);
     final List<Rect> study = <Rect>[
@@ -187,8 +196,8 @@ void main() {
     for (int index = 1; index < study.length; index++) {
       expect(study[index].left, greaterThan(study[index - 1].right));
     }
-    expect(find.text(meadowPlayTheDayLabel), findsOneWidget);
-    expect(find.text(meadowReplayLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
+    expect(find.byTooltip(meadowReplayLabel), findsOneWidget);
     final Rect panel = _rect(tester, meadowStudyPanelKey);
     expect(panel.width, 520);
     expect(panel.center.dx, closeTo(_window.width / 2, 0.5));
@@ -197,7 +206,7 @@ void main() {
     expect(find.text('Grown through'), findsOneWidget);
     expect(_rect(tester, meadowHourSliderKey).height, 22);
 
-    await tester.tap(find.text(meadowBackLabel));
+    await tester.tap(find.byTooltip(meadowBackLabel));
     await _settle(tester);
     expect(container.read(meadowViewStateProvider).studyYear, isNull);
 
@@ -258,11 +267,14 @@ void main() {
         closeTo(_window.width - 26 - meadowDetailsPanelReserve, 0.5),
       );
 
-      expect(find.text('The year, day by day'), findsOneWidget);
+      expect(find.text('Your year, day by day'), findsOneWidget);
       expect(find.text('This year so far'), findsOneWidget);
       expect(find.byTooltip('Close (Esc)'), findsOneWidget);
       expect(_rect(tester, meadowDetailsCloseKey).size, const Size(34, 34));
-      expect(find.text('Hover a month to find its flowers'), findsOneWidget);
+      expect(
+        find.text('So far in 2026 · hover a month to find its flowers'),
+        findsOneWidget,
+      );
       expect(find.text(meadowDetailsKeysHint), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Jan')).dy,

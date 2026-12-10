@@ -7,7 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/format/clock_format.dart';
 import 'package:field_notes/design/glass/glass.dart';
+import 'package:field_notes/design/icons/glyph_cross_fade.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
+import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/features/garden/model/meadow_year_replay.dart';
@@ -22,7 +24,7 @@ const int meadowLatestHourMinutes = meadowDayMinutes - meadowHourStepMinutes;
 const Duration meadowDayPlayerTick = Duration(milliseconds: 50);
 const Duration meadowReplayDuration = Duration(seconds: 13);
 const String meadowReplayLabel = 'Replay the year';
-const String meadowPlantingLabel = 'Planting…';
+const String meadowPlantingLabel = 'Replaying the year';
 const ValueKey<String> meadowHourSliderKey = ValueKey<String>(
   'meadow-hour-slider',
 );
@@ -272,6 +274,7 @@ class _MeadowStudyControlsState extends State<MeadowStudyControls>
     final String replayText = _planting
         ? meadowPlantingLabel
         : meadowReplayLabel;
+    final double plantedShare = _planting ? widget.growthPoint / limit : 0;
     final Widget panel = GlassSurface(
       key: meadowStudyPanelKey,
       tone: GlassTone.scene,
@@ -306,10 +309,19 @@ class _MeadowStudyControlsState extends State<MeadowStudyControls>
       onPressed: _togglePlay,
     );
     final Widget replay = compact
-        ? _PhoneReplayButton(label: replayText, onPressed: _startReplay)
+        ? _PhoneReplayButton(
+            label: replayText,
+            planting: _planting,
+            progress: plantedShare,
+            onPressed: _startReplay,
+          )
         : MeadowDockPill(
             key: meadowReplayKey,
             label: replayText,
+            glyph: _planting
+                ? MeadowPlayGlyph.planting
+                : MeadowPlayGlyph.replay,
+            progress: plantedShare,
             filled: true,
             onPressed: _startReplay,
           );
@@ -374,48 +386,45 @@ class _SliderRow extends StatelessWidget {
   }
 }
 
-const double meadowReplayPadding = 12;
 const double _phoneLabelWidth = 84;
 const double _deskLabelWidth = 96;
-const String meadowReplayShortLabel = 'Replay';
-
-String _shortReplay(String label) =>
-    label == meadowReplayLabel ? meadowReplayShortLabel : label;
-
-double _measureText(BuildContext context, String text, TextStyle style) {
-  final TextPainter painter = TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    maxLines: 1,
-  )..layout();
-  final double width = painter.width;
-  painter.dispose();
-  return width;
-}
+const double _phoneRingInset = 7;
+const double _phoneReplayGlyph = 17;
+const BorderRadius _phoneReplayRadius = BorderRadius.all(
+  Radius.circular(meadowPhoneControlHeight / 2),
+);
 
 class _PhoneReplayButton extends StatelessWidget {
-  const _PhoneReplayButton({required this.label, required this.onPressed});
+  const _PhoneReplayButton({
+    required this.label,
+    required this.planting,
+    required this.progress,
+    required this.onPressed,
+  });
 
   final String label;
+  final bool planting;
+  final double progress;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    const BorderRadius radius = BorderRadius.all(
-      Radius.circular(meadowPhoneDockRadius),
-    );
+    final MeadowPlayGlyph glyph = planting
+        ? MeadowPlayGlyph.planting
+        : MeadowPlayGlyph.replay;
     return Pressable(
       key: meadowReplayKey,
       label: label,
+      iconOnly: true,
       onPressed: onPressed,
       surface: FocusRingSurface.dark,
-      borderRadius: radius,
+      shape: HoverShape.circle,
+      borderRadius: _phoneReplayRadius,
       paintsHover: false,
       builder: (BuildContext context, bool hovered) => DecoratedBox(
         decoration: BoxDecoration(
           color: Palette.coral,
-          borderRadius: radius,
+          shape: BoxShape.circle,
           border: Border.all(
             color: context.colors.line,
             width: Shapes.outlineWidth,
@@ -424,34 +433,36 @@ class _PhoneReplayButton extends StatelessWidget {
         child: HoverFill(
           surface: FocusRingSurface.dark,
           hovered: hovered,
-          borderRadius: radius,
-          child: SizedBox(
-            height: meadowPhoneControlHeight,
-            child: LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints constraints) {
-                final TextStyle style = meadowSans(13)
-                    .copyWith(color: Palette.onAccent);
-                final double room = constraints.maxWidth - meadowReplayPadding;
-                final String shown = _measureText(context, label, style) <= room
-                    ? label
-                    : _shortReplay(label);
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: meadowReplayPadding / 2,
-                  ),
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        shown,
-                        maxLines: 1,
-                        softWrap: false,
-                        style: style,
+          borderRadius: _phoneReplayRadius,
+          shape: HoverShape.circle,
+          child: SizedBox.square(
+            dimension: meadowPhoneControlHeight,
+            child: Stack(
+              alignment: Alignment.center,
+              children: <Widget>[
+                if (planting)
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.all(_phoneRingInset),
+                      child: CustomPaint(
+                        painter: MeadowRingPainter(
+                          progress: progress,
+                          color: Palette.onAccent,
+                        ),
                       ),
                     ),
                   ),
-                );
-              },
+                GlyphCrossFade(
+                  child: CustomPaint(
+                    key: ValueKey<MeadowPlayGlyph>(glyph),
+                    size: const Size.square(_phoneReplayGlyph),
+                    painter: MeadowPlayGlyphPainter(
+                      glyph: glyph,
+                      color: Palette.onAccent,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
