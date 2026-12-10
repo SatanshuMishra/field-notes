@@ -417,8 +417,16 @@ void main() {
     expect(find.byType(PhoneSheet), findsNothing);
     expect(find.byType(LogActionsPill), findsNothing);
     expect(tester.getSize(find.byKey(composerPanelKey)), _desktop);
-    expect(_inRoom(find.text('Back')), findsOneWidget);
-    expect(_inRoom(find.text(noteReadingEditLabel)), findsOneWidget);
+    expect(
+      tester.widget<Pressable>(_inRoom(find.byKey(logViewerBackKey))).label,
+      'Back',
+    );
+    expect(
+      tester.widget<Pressable>(_inRoom(find.byKey(logActionsEditKey))).label,
+      logActionsEditLabel,
+    );
+    expect(_inRoom(find.text('Back')), findsNothing);
+    expect(_inRoom(find.text(noteReadingEditLabel)), findsNothing);
     expect(_inRoom(find.byKey(logActionsMoreKey)), findsOneWidget);
   });
 }

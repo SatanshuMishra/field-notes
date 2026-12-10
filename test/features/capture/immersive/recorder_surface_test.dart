@@ -187,8 +187,16 @@ void main() {
       expect(leave.left, 18);
       expect(leave.top, greaterThanOrEqualTo(42));
       expect(leave.height, greaterThanOrEqualTo(48));
-      expect(find.text('Leave'), findsOneWidget);
-      expect(find.byType(Tooltip), findsNothing);
+      expect(leave.width, leave.height);
+      expect(find.text('Leave'), findsNothing);
+      expect(
+        tester.getSemantics(find.byKey(recorderLeaveKey)),
+        isSemantics(label: 'Leave', isButton: true),
+      );
+      expect(
+        tester.widget<Tooltip>(find.byType(Tooltip)).message,
+        recorderLeaveLabel,
+      );
 
       final Rect band = tester.getRect(find.byKey(recorderTopBandKey));
       expect(band.top, 0);

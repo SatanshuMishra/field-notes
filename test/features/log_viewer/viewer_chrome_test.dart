@@ -441,7 +441,7 @@ void main() {
   });
 
   testWidgets(
-    'the phone dock sits in the bottom third with 48-point controls and kept slots',
+    'the phone dock sits at the bottom centre with 48-point controls and kept slots',
     (WidgetTester tester) async {
       expect(viewerDockLift, 18);
       expect(Palette.coral.toARGB32(), 0xFFB8566A);
@@ -460,19 +460,8 @@ void main() {
 
           final double dockBottom = size.height - _gestureBar - viewerDockLift;
           for (final String label in _labels) {
-            final Finder text = find.text(label);
-            expect(text, findsOneWidget);
-            final Finder scrim = find.ancestor(
-              of: text,
-              matching: find.byType(ViewerLabelScrim),
-            );
-            expect(scrim, findsOneWidget);
-            expect(tester.getRect(scrim).bottom, moreOrLessEquals(dockBottom));
-            expect(tester.getRect(text).bottom, lessThan(dockBottom));
-            expect(
-              tester.widget<Text>(text).style?.color?.toARGB32(),
-              Palette.mediaInk.toARGB32(),
-            );
+            expect(find.text(label), findsNothing);
+            expect(find.bySemanticsLabel(label), findsOneWidget);
           }
 
           final Map<Key, double> centres = <Key, double>{};
@@ -481,6 +470,7 @@ void main() {
             expect(rect.width, greaterThanOrEqualTo(48));
             expect(rect.height, greaterThanOrEqualTo(48));
             expect(rect.center.dy, greaterThan(size.height * 2 / 3));
+            expect(rect.bottom, moreOrLessEquals(dockBottom));
             expect(rect.left, greaterThanOrEqualTo(24));
             expect(rect.right, lessThanOrEqualTo(size.width - 24));
             centres[key] = rect.center.dx;
