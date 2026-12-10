@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T03:23:21.848Z
+Updated: 2026-12-10T03:23:32.699Z
 Next ids: c1 D3 R1 S1
 
 ## Goal
@@ -15,7 +15,7 @@ Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, 
 
 ## Next step
 
-Wait for the drive to rest, then act on its result
+Wait for the drive to rest, then act on its result; remind the owner that SatanshuMishra/pipeline#94 must merge before any pipeline plugin update, or the hand patch is lost
 
 ## Decisions in force
 
