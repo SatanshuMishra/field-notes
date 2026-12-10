@@ -114,6 +114,8 @@ Finder get _skip => find.byKey(onboardingSkipKey);
 
 Finder get _bar => find.byKey(onboardingControlBarKey);
 
+Finder get _forward => find.byKey(onboardingPrimaryKey);
+
 Finder _mark(String name) =>
     find.descendant(of: _progress, matching: find.bySemanticsLabel(name));
 
@@ -144,7 +146,7 @@ Future<void> _flipTheme(WidgetTester tester) async {
 
 void main() {
   testWidgets(
-    'phone progress, skip and toggle sit at the top and the control bar is clear',
+    'phone progress, skip and toggle sit at the top and the controls are clear',
     (WidgetTester tester) async {
       final SemanticsHandle semantics = tester.ensureSemantics();
       await _onPlatform(TargetPlatform.android, () async {
@@ -184,10 +186,15 @@ void main() {
 
         expect(
           tester.getRect(_bar),
-          Rect.fromLTWH(12, _phone.height - _gestureBar - 8 - 60, 360, 60),
+          Rect.fromLTWH(12, _phone.height - _gestureBar - 8 - 48, 360, 48),
         );
-        expect(_glassIn(_bar), findsNothing);
-        expect(_hitTestable(tester, _back), isFalse);
+        expect(_back, findsNothing);
+        expect(_glassIn(_bar), findsOneWidget);
+        expect(_glassIn(_forward), findsNothing);
+        expect(
+          find.ancestor(of: _forward, matching: find.byType(GlassSurface)),
+          findsOneWidget,
+        );
 
         controller
           ..plant()
@@ -195,7 +202,11 @@ void main() {
           ..next();
         await _settle(tester);
         expect(_chapter(container), OnboardingChapter.day);
-        expect(_glassIn(_bar), findsNothing);
+        expect(_glassIn(_bar), findsNWidgets(2));
+        expect(
+          find.ancestor(of: _back, matching: find.byType(GlassSurface)),
+          findsOneWidget,
+        );
 
         final Rect skip = tester.getRect(_skip);
         expect(skip.right, _phone.width - 8);
@@ -208,11 +219,15 @@ void main() {
 
         final Rect back = tester.getRect(_back);
         expect(back.size, const Size.square(48));
-        expect(back.left, 12 + 8);
+        expect(back.left, 12);
         expect(
           back.center.dy,
-          moreOrLessEquals(_phone.height - _gestureBar - 8 - 30),
+          moreOrLessEquals(_phone.height - _gestureBar - 8 - 24),
         );
+        final Rect forward = tester.getRect(_forward);
+        expect(forward.size, const Size.square(48));
+        expect(forward.right, _phone.width - 12);
+        expect(forward.center.dy, moreOrLessEquals(back.center.dy));
         expect(_hitTestable(tester, _back), isTrue);
 
         await _tap(tester, _mark('A month'));
@@ -245,12 +260,12 @@ void main() {
         controller.goTo(OnboardingChapter.year);
         await _settle(tester);
         expect(_chapter(container), OnboardingChapter.year);
-        expect(_glassIn(_bar), findsOneWidget);
-        expect(
-          tester.widget<GlassSurface>(_glassIn(_bar)).tint!.toARGB32(),
-          _meadowBar.toARGB32(),
-        );
-        expect(tester.getRect(_glassIn(_bar)), tester.getRect(_bar));
+        expect(_glassIn(_bar), findsNWidgets(2));
+        for (final Element glass in _glassIn(_bar).evaluate()) {
+          final GlassSurface surface = glass.widget as GlassSurface;
+          expect(surface.tint!.toARGB32(), _meadowBar.toARGB32());
+          expect(tester.getSize(find.byWidget(surface)), const Size.square(48));
+        }
       });
       semantics.dispose();
     },

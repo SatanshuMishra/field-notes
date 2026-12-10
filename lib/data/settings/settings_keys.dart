@@ -28,11 +28,35 @@ abstract final class SettingsKeys {
   static const String updateLastAvailable = 'update_last_available';
   static const String updateLastSeenVersion = 'update_last_seen_version';
   static const String reminderLedger = 'reminder_ledger';
+  static const String meadowLandPrefix = 'meadow_land_';
+  static const String meadowReplayedPrefix = 'meadow_replayed_';
 
   static const Set<String> deviceIdentifierKeys = <String>{
     audioInputId,
     audioOutputId,
   };
+
+  static String meadowLandKey(int year) => '$meadowLandPrefix$year';
+
+  static String meadowReplayedKey(int year) => '$meadowReplayedPrefix$year';
+
+  static int? meadowLandYear(String key) =>
+      _yearAfter(key, meadowLandPrefix, meadowLandKey);
+
+  static int? meadowReplayedYear(String key) =>
+      _yearAfter(key, meadowReplayedPrefix, meadowReplayedKey);
+
+  static int? _yearAfter(
+    String key,
+    String prefix,
+    String Function(int year) keyFor,
+  ) {
+    if (!key.startsWith(prefix)) {
+      return null;
+    }
+    final int? year = int.tryParse(key.substring(prefix.length));
+    return year != null && keyFor(year) == key ? year : null;
+  }
 
   static bool isUpdateRecordKey(String key) =>
       key.startsWith(updateRecordPrefix);

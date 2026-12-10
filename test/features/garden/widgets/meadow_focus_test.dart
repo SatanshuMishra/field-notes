@@ -29,6 +29,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/garden_harness.dart';
 
+import 'package:field_notes/state/repository_providers.dart';
+
+import '../../settings/support/fake_settings_repository.dart';
+
 const Size _phone = Size(384, 832);
 const Size _window = Size(1140, 820);
 const int _buildFrames = 6000;
@@ -81,6 +85,11 @@ Future<void> _pump(
         ),
         journalEntryCountsProvider.overrideWith(
           (Ref ref) => Stream<Map<String, int>>.value(const <String, int>{}),
+        ),
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        journalSettingChangesProvider.overrideWith(
+          (Ref ref) =>
+              Stream<Map<String, String>>.value(const <String, String>{}),
         ),
         meadowKeyProvider.overrideWith((Ref ref) async => 24601),
         skyClockProvider.overrideWithValue(() => _noon),
@@ -237,7 +246,10 @@ void main() {
     await _settle(tester);
     expect(find.byKey(meadowFocusStepperKey), findsNothing);
     expect(find.byKey(meadowDetailsSheetKey), findsOneWidget);
-    expect(find.text('Tap a month to find its flowers'), findsOneWidget);
+    expect(
+      find.textContaining('· tap a month to find its flowers'),
+      findsOneWidget,
+    );
     expect(_stage(tester).highlight, isNull);
     await tester.pumpWidget(const SizedBox());
   });

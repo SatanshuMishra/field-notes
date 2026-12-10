@@ -10,13 +10,18 @@ class FakeSettingsRepository implements SettingsRepository {
     this.storedValues = true,
     this._meadowKey = 24601,
     this.failMeadowKey = false,
-  });
+    Map<int, int> yearLands = const <int, int>{},
+    Set<int> replayedYears = const <int>{},
+  }) : _yearLands = Map<int, int>.of(yearLands),
+       _replayedYears = Set<int>.of(replayedYears);
 
   final AppSettings initial;
   final Object? writeError;
   final bool storedValues;
   final bool failMeadowKey;
   final int _meadowKey;
+  final Map<int, int> _yearLands;
+  final Set<int> _replayedYears;
 
   @override
   final StorageMode storageMode;
@@ -44,6 +49,9 @@ class FakeSettingsRepository implements SettingsRepository {
   final List<int> inputVolumeWrites = <int>[];
   final List<String?> audioOutputIdWrites = <String?>[];
   final List<int> outputVolumeWrites = <int>[];
+  final List<({int year, int seed})> yearLandWrites =
+      <({int year, int seed})>[];
+  final List<int> meadowReplayedWrites = <int>[];
   late AppSettings _latest = initial;
 
   void emit(AppSettings settings) {
@@ -214,6 +222,28 @@ class FakeSettingsRepository implements SettingsRepository {
       throw StateError('The meadow key could not be saved.');
     }
     return _meadowKey;
+  }
+
+  @override
+  Future<Map<int, int>> yearLands() async =>
+      Map<int, int>.unmodifiable(_yearLands);
+
+  @override
+  Future<void> setYearLand(int year, int seed) async {
+    _failIfConfigured();
+    yearLandWrites.add((year: year, seed: seed));
+    _yearLands[year] = seed;
+  }
+
+  @override
+  Future<Set<int>> meadowReplayedYears() async =>
+      Set<int>.unmodifiable(_replayedYears);
+
+  @override
+  Future<void> setMeadowReplayed(int year) async {
+    _failIfConfigured();
+    meadowReplayedWrites.add(year);
+    _replayedYears.add(year);
   }
 
   void _failIfConfigured() {

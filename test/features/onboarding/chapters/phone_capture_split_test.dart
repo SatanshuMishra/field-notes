@@ -159,8 +159,6 @@ Future<void> _fling(WidgetTester tester, Finder from, double dx) async {
   await _rest(tester);
 }
 
-Finder get _cue => find.byKey(onboardingCueKey);
-
 void _expectOnOtherWays(
   WidgetTester tester,
   ProviderContainer container, {
@@ -172,8 +170,8 @@ void _expectOnOtherWays(
   expect(_running(container).chapter, OnboardingChapter.moment, reason: reason);
   expect(_running(container).draft.showingOtherWays, isTrue, reason: reason);
   expect(
-    find.descendant(of: _cue, matching: find.text('swipe to continue')),
-    findsOneWidget,
+    tester.getSemantics(find.byKey(onboardingPrimaryKey)),
+    isSemantics(label: 'Continue', isEnabled: true),
     reason: reason,
   );
 }
@@ -229,7 +227,7 @@ void main() {
     });
   }
 
-  testWidgets('on the phone the swipe bar and note card rise above the '
+  testWidgets('on the phone the controls and note card rise above the '
       'keyboard', (WidgetTester tester) async {
     const double keyboard = 300;
     await _onLayout(ShellLayout.bottomBar, () async {
@@ -253,7 +251,8 @@ void main() {
         lessThanOrEqualTo(above),
       );
       final Rect card = tester.getRect(find.byKey(momentCardKey));
-      expect(card.bottom, moreOrLessEquals(bar.top - 4 - 12));
+      expect(card.bottom, moreOrLessEquals(above - 72 - 12));
+      expect(card.bottom, lessThan(bar.top));
       expect(card.top, greaterThan(_statusBar));
 
       tester.view.resetViewInsets();

@@ -19,6 +19,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/garden_harness.dart';
 
+import 'package:field_notes/state/repository_providers.dart';
+
+import '../../settings/support/fake_settings_repository.dart';
+
 const Size _sidebarSurface = Size(1140, 900);
 const Size _phone = Size(384, 832);
 
@@ -258,6 +262,13 @@ void main() {
           journalEntryCountsProvider.overrideWith(
             (Ref ref) => Stream<Map<String, int>>.value(_entryCounts),
           ),
+          settingsRepositoryProvider.overrideWithValue(
+            FakeSettingsRepository(),
+          ),
+          journalSettingChangesProvider.overrideWith(
+            (Ref ref) =>
+                Stream<Map<String, String>>.value(const <String, String>{}),
+          ),
           meadowKeyProvider.overrideWith((Ref ref) async => 24601),
           skyClockProvider.overrideWithValue(() => _clock),
           skyLocationProvider.overrideWith((Ref ref) async => _edmonton),
@@ -296,7 +307,7 @@ void main() {
     await tester.tap(find.byKey(meadowYearRowKey(2024)));
     await closed();
     expect(container.read(meadowViewStateProvider).studyYear, 2024);
-    expect(find.text('Your meadow, 2024'), findsOneWidget);
+    expect(find.text('your 2024 meadow'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

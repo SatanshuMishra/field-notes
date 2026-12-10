@@ -221,12 +221,12 @@ void main() {
           ..plant()
           ..markGrown();
         await _settle(tester);
-        expect(find.byKey(onboardingPrimaryKey), findsNothing);
+        expect(find.byKey(onboardingPrimaryKey), findsOneWidget);
         expect(find.text('Begin'), findsNothing);
 
         await _fling(tester, _middle(tester), -120);
         expect(_chapter(container), OnboardingChapter.day);
-        expect(find.byKey(onboardingPrimaryKey), findsNothing);
+        expect(find.byKey(onboardingPrimaryKey), findsOneWidget);
         expect(find.text('Next'), findsNothing);
 
         await _fling(tester, _middle(tester), 120);
@@ -238,7 +238,7 @@ void main() {
         expect(_chapter(container), OnboardingChapter.day);
         await _fling(tester, _middle(tester), -120);
         expect(_chapter(container), OnboardingChapter.moment);
-        expect(find.byKey(onboardingPrimaryKey), findsNothing);
+        expect(find.byKey(onboardingPrimaryKey), findsOneWidget);
 
         await _fling(tester, tester.getCenter(find.text(_momentTitle)), 120);
         expect(_chapter(container), OnboardingChapter.day);
@@ -260,10 +260,8 @@ void main() {
         expect(_chapter(container), OnboardingChapter.opening);
         expect(
           find.descendant(of: _cue, matching: find.byType(RichText)),
-          findsOneWidget,
+          findsNothing,
         );
-        expect(_cueReading(''), findsOneWidget);
-        expect(find.byKey(onboardingCueTrackKey), findsNothing);
 
         await _fling(tester, _middle(tester), -120);
         expect(_chapter(container), OnboardingChapter.opening);
@@ -279,8 +277,7 @@ void main() {
           ..next();
         await _rest(tester);
         expect(_chapter(container), OnboardingChapter.moment);
-        expect(_cueReading('write a line or two'), findsOneWidget);
-        expect(find.byKey(onboardingCueTrackKey), findsNothing);
+        expect(_cueReading('Write a line or two'), findsOneWidget);
 
         final Finder title = find.text(_momentTitle);
         final Rect rest = tester.getRect(title);

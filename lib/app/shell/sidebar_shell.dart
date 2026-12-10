@@ -127,6 +127,14 @@ String settingsSemanticLabel({required bool badged}) => badged
     ? '${ShellDestination.settings.label}$gearBadgeSuffix'
     : ShellDestination.settings.label;
 
+bool meadowTabBadged(ShellDestination destination, int? meadowNeedsPick) =>
+    destination == ShellDestination.garden && meadowNeedsPick != null;
+
+String shellTabLabel(ShellDestination destination, {int? meadowNeedsPick}) =>
+    meadowTabBadged(destination, meadowNeedsPick)
+    ? '${destination.label}, $meadowNeedsPick needs a meadow'
+    : destination.label;
+
 class SettingsBadged extends StatelessWidget {
   const SettingsBadged({super.key, required this.badged, required this.child});
 
@@ -178,6 +186,7 @@ class SidebarShell extends StatefulWidget {
     this.syncStatus,
     this.updateNotice,
     this.settingsBadge = false,
+    this.meadowNeedsPick,
     this.soundOn = true,
     this.obscured = false,
     this.collapsed = false,
@@ -194,6 +203,7 @@ class SidebarShell extends StatefulWidget {
   final SidebarSyncStatusBuilder? syncStatus;
   final Widget Function(BuildContext context, bool collapsed)? updateNotice;
   final bool settingsBadge;
+  final int? meadowNeedsPick;
   final bool soundOn;
   final bool obscured;
   final bool collapsed;
@@ -572,7 +582,7 @@ class _SidebarShellState extends State<SidebarShell> {
     final NavGlyph? glyph = d.glyph;
     final Widget item = Pressable(
       key: ValueKey<String>('rail-${d.name}'),
-      label: d.label,
+      label: shellTabLabel(d, meadowNeedsPick: widget.meadowNeedsPick),
       selected: isSelected,
       onPressed: () => widget.onSelect(d),
       borderRadius: _navItemRadius,
@@ -603,14 +613,16 @@ class _SidebarShellState extends State<SidebarShell> {
                     ? MainAxisAlignment.center
                     : MainAxisAlignment.start,
                 children: <Widget>[
-                  if (glyph == null)
-                    Icon(d.icon, size: _navIconSize, color: foreground)
-                  else
-                    NavIcon(
-                      glyph: glyph,
-                      color: foreground,
-                      size: _navIconSize,
-                    ),
+                  SettingsBadged(
+                    badged: meadowTabBadged(d, widget.meadowNeedsPick),
+                    child: glyph == null
+                        ? Icon(d.icon, size: _navIconSize, color: foreground)
+                        : NavIcon(
+                            glyph: glyph,
+                            color: foreground,
+                            size: _navIconSize,
+                          ),
+                  ),
                   if (!collapsed) ...<Widget>[
                     const SizedBox(width: _navLabelGap),
                     Flexible(

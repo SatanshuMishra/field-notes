@@ -2,6 +2,11 @@ import 'dart:async';
 
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/settings/settings.dart';
+import 'package:field_notes/features/garden/model/meadow_key_provider.dart';
+import 'package:field_notes/features/garden/model/meadow_land.dart';
+import 'package:field_notes/features/garden/model/year_meadow_providers.dart';
+import 'package:field_notes/features/garden/sky/sky_time.dart';
+import 'package:field_notes/features/onboarding/chapters/sample_year.dart';
 import 'package:field_notes/features/onboarding/first_entry.dart';
 import 'package:field_notes/features/onboarding/onboarding_chapter.dart';
 import 'package:field_notes/features/onboarding/onboarding_gate.dart';
@@ -50,6 +55,8 @@ class OnboardingDraft {
     this.monthReached = false,
     this.yearDay = 0,
     this.yearScrubbed = false,
+    this.yearPicking = true,
+    this.yearLand,
     this.showingOtherWays = false,
     this.reminder = ReminderChoice.evenings,
     this.customTime = ReminderTime.defaultTime,
@@ -71,6 +78,8 @@ class OnboardingDraft {
   final bool monthReached;
   final int yearDay;
   final bool yearScrubbed;
+  final bool yearPicking;
+  final int? yearLand;
   final bool showingOtherWays;
   final ReminderChoice reminder;
   final ReminderTime customTime;
@@ -94,6 +103,8 @@ class OnboardingDraft {
     bool? monthReached,
     int? yearDay,
     bool? yearScrubbed,
+    bool? yearPicking,
+    ValueGetter<int?>? yearLand,
     bool? showingOtherWays,
     ReminderChoice? reminder,
     ReminderTime? customTime,
@@ -116,6 +127,8 @@ class OnboardingDraft {
     monthReached: monthReached ?? this.monthReached,
     yearDay: yearDay ?? this.yearDay,
     yearScrubbed: yearScrubbed ?? this.yearScrubbed,
+    yearPicking: yearPicking ?? this.yearPicking,
+    yearLand: yearLand == null ? this.yearLand : yearLand(),
     showingOtherWays: showingOtherWays ?? this.showingOtherWays,
     reminder: reminder ?? this.reminder,
     customTime: customTime ?? this.customTime,
@@ -143,6 +156,8 @@ class OnboardingDraft {
           other.monthReached == monthReached &&
           other.yearDay == yearDay &&
           other.yearScrubbed == yearScrubbed &&
+          other.yearPicking == yearPicking &&
+          other.yearLand == yearLand &&
           other.showingOtherWays == showingOtherWays &&
           other.reminder == reminder &&
           other.customTime == customTime &&
@@ -167,6 +182,8 @@ class OnboardingDraft {
     monthReached,
     yearDay,
     yearScrubbed,
+    yearPicking,
+    yearLand,
     showingOtherWays,
     reminder,
     customTime,
@@ -184,7 +201,8 @@ class OnboardingDraft {
       'noteEntryId: $noteEntryId, noteSave: $noteSave, '
       'noteError: $noteError, monthFill: $monthFill, '
       'monthReached: $monthReached, yearDay: $yearDay, '
-      'yearScrubbed: $yearScrubbed, showingOtherWays: $showingOtherWays, '
+      'yearScrubbed: $yearScrubbed, yearPicking: $yearPicking, '
+      'yearLand: $yearLand, showingOtherWays: $showingOtherWays, '
       'reminder: $reminder, customTime: $customTime, '
       'notificationsOff: $notificationsOff, petalFlower: $petalFlower, '
       'regionWeek: $regionWeek, week: $week, finishError: $finishError)';
@@ -254,7 +272,7 @@ bool _taskDone(OnboardingChapter chapter, OnboardingDraft draft) =>
       OnboardingChapter.month =>
         draft.monthFill >= _minimumMonthFill || draft.monthReached,
       OnboardingChapter.year =>
-        draft.yearDay >= _daysInYear || draft.yearScrubbed,
+        draft.yearPicking || draft.yearDay >= _daysInYear || draft.yearScrubbed,
       OnboardingChapter.theme ||
       OnboardingChapter.reminder ||
       OnboardingChapter.week ||
@@ -340,6 +358,11 @@ class OnboardingController extends _$OnboardingController {
     ),
   );
 
+  void showYearLand(int seed) => _edit(
+    (OnboardingDraft draft) =>
+        draft.yearPicking ? draft.copyWith(yearLand: () => seed) : draft,
+  );
+
   void chooseReminder(ReminderChoice choice) =>
       _edit((OnboardingDraft draft) => draft.copyWith(reminder: choice));
 
@@ -367,6 +390,11 @@ class OnboardingController extends _$OnboardingController {
         draft: OnboardingDraft(planted: false),
       ):
         plant();
+      case OnboardingFlowRunning(
+        chapter: OnboardingChapter.year,
+        draft: OnboardingDraft(yearPicking: true, :final int? yearLand),
+      ):
+        await _keepYearLand(_run, yearLand);
       case OnboardingFlowRunning(
         chapter: OnboardingChapter.reminder,
         :final OnboardingDraft draft,
@@ -490,6 +518,44 @@ class OnboardingController extends _$OnboardingController {
     run,
     (OnboardingDraft draft) => draft.copyWith(finishError: () => _finishError),
   );
+
+  Future<void> _keepYearLand(int run, int? shown) async {
+    _edit((OnboardingDraft draft) => draft.copyWith(yearPicking: false));
+    final int year = ref.read(skyClockProvider)().year;
+    final int land;
+    try {
+      land = shown ?? await _landOfYear(year);
+    } catch (error) {
+      debugPrint('Could not read the land of $year: $error');
+      _editRun(
+        run,
+        (OnboardingDraft draft) =>
+            draft.copyWith(yearLand: () => sampleMeadowSeed),
+      );
+      return;
+    }
+    if (run != _run) {
+      return;
+    }
+    _edit((OnboardingDraft draft) => draft.copyWith(yearLand: () => land));
+    try {
+      await ref.read(settingsRepositoryProvider).setYearLand(year, land);
+    } catch (error) {
+      debugPrint('Could not keep the land of $year: $error');
+      return;
+    }
+    if (ref.mounted) {
+      ref.invalidate(meadowYearLandsProvider);
+    }
+  }
+
+  Future<int> _landOfYear(int year) async {
+    final (int key, Map<int, int> picks) = await (
+      ref.read(meadowKeyProvider.future),
+      ref.read(meadowYearLandsProvider.future),
+    ).wait;
+    return meadowLandSeed(key: key, year: year, picks: picks);
+  }
 
   Future<void> _leaveReminder(int run, OnboardingDraft draft) async {
     if (_asking) {

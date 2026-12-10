@@ -52,7 +52,7 @@ typedef _Layout = ({
   String name,
   TargetPlatform platform,
   Size surface,
-  String? start,
+  bool swipes,
 });
 
 typedef _Passing = ({
@@ -104,13 +104,13 @@ const List<_Layout> _layouts = <_Layout>[
     name: 'sidebar',
     platform: TargetPlatform.macOS,
     surface: Size(1280, 1400),
-    start: 'Start journaling',
+    swipes: false,
   ),
   (
     name: 'bottom bar',
     platform: TargetPlatform.android,
     surface: Size(412, 1400),
-    start: null,
+    swipes: true,
   ),
 ];
 
@@ -332,21 +332,14 @@ Future<void> _walkToTour(
   expect(find.byType(TourChapter), findsOneWidget);
 }
 
-Finder _start(_Layout layout) => switch (layout.start) {
-  final String label => find.descendant(
-    of: find.byKey(onboardingPrimaryKey),
-    matching: find.text(label),
-  ),
-  null => find.descendant(
-    of: find.byKey(onboardingCueKey),
-    matching: find.text('swipe to start journaling'),
-  ),
-};
+Finder get _start => find.descendant(
+  of: find.byKey(onboardingPrimaryKey),
+  matching: find.text('Start journaling'),
+);
 
 Future<void> _pressStart(WidgetTester tester, _Layout layout) async {
-  expect(_start(layout), findsOneWidget, reason: layout.name);
-  if (layout.start == null) {
-    expect(find.byKey(onboardingPrimaryKey), findsNothing, reason: layout.name);
+  expect(_start, findsOneWidget, reason: layout.name);
+  if (layout.swipes) {
     final Rect frame = tester.getRect(find.byType(OnboardingFrame));
     await tester.flingFrom(
       Offset(frame.center.dx, frame.top + frame.height * 0.45),
@@ -354,7 +347,7 @@ Future<void> _pressStart(WidgetTester tester, _Layout layout) async {
       800,
     );
   } else {
-    await tester.tap(_start(layout));
+    await tester.tap(_start);
   }
   await _settle(tester);
 }
@@ -409,16 +402,14 @@ void _expectStillOnTour(
       tester
           .getRect(
             find.byKey(
-              layout.start == null
-                  ? onboardingControlBarKey
-                  : onboardingPrimaryKey,
+              layout.swipes ? onboardingControlBarKey : onboardingPrimaryKey,
             ),
           )
           .top,
     ),
     reason: reason,
   );
-  expect(_start(layout), findsOneWidget, reason: reason);
+  expect(_start, findsOneWidget, reason: reason);
   expect(settings.onboardingStatusWrites, <OnboardingStatus>[
     OnboardingStatus.pending,
   ], reason: reason);
@@ -685,9 +676,10 @@ void main() {
             ..next()
             ..setNote(_finalLine)
             ..setMonthFill(1)
+            ..next()
+            ..next()
+            ..next()
             ..setYearDay(365, scrubbed: false)
-            ..next()
-            ..next()
             ..next()
             ..next();
           await _settle(tester);

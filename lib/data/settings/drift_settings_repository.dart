@@ -170,6 +170,58 @@ class DriftSettingsRepository implements SettingsRepository {
     });
   }
 
+  @override
+  Future<Map<int, int>> yearLands() async {
+    final List<JournalSetting> rows = await _journalRowsStartingWith(
+      SettingsKeys.meadowLandPrefix,
+    );
+    final Map<int, int> lands = <int, int>{};
+    for (final JournalSetting row in rows) {
+      final int? year = SettingsKeys.meadowLandYear(row.key);
+      final int? seed = _decodeMeadowKey(row.value);
+      if (year != null && seed != null) {
+        lands[year] = seed;
+      }
+    }
+    return Map<int, int>.unmodifiable(lands);
+  }
+
+  @override
+  Future<void> setYearLand(int year, int seed) async {
+    if (_decodeMeadowKey(seed.toString()) == null) {
+      throw ArgumentError.value(
+        seed,
+        'seed',
+        'A land seed is a whole number from 0 to 4294967295.',
+      );
+    }
+    await _journal.put(SettingsKeys.meadowLandKey(year), seed.toString());
+  }
+
+  @override
+  Future<Set<int>> meadowReplayedYears() async {
+    final List<JournalSetting> rows = await _journalRowsStartingWith(
+      SettingsKeys.meadowReplayedPrefix,
+    );
+    return Set<int>.unmodifiable(<int>{
+      for (final JournalSetting row in rows)
+        if (row.value == _trueValue) ?SettingsKeys.meadowReplayedYear(row.key),
+    });
+  }
+
+  @override
+  Future<void> setMeadowReplayed(int year) =>
+      _journal.put(SettingsKeys.meadowReplayedKey(year), _trueValue);
+
+  Future<List<JournalSetting>> _journalRowsStartingWith(String prefix) {
+    return (_db.select(_db.journalSettings)
+          ..where((t) => t.key.substr(1, prefix.length).equals(prefix))
+          ..orderBy(<OrderClauseGenerator<$JournalSettingsTable>>[
+            (t) => OrderingTerm.asc(t.key),
+          ]))
+        .get();
+  }
+
   Selectable<QueryRow> _storedValues() {
     return _db.customSelect(
       _storedValuesQuery,

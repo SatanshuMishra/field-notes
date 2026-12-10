@@ -3,6 +3,7 @@ import 'package:field_notes/app/shell/app_shell.dart';
 import 'package:field_notes/app/shell/shell_destination.dart';
 import 'package:field_notes/app/shell/window_chrome.dart';
 import 'package:field_notes/domain/settings/settings.dart';
+import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/onboarding/chapters/day_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/moment_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/month_chapter.dart';
@@ -100,6 +101,7 @@ List<Override> _overrides(FakeSettingsRepository settings) {
     settingsRepositoryProvider.overrideWithValue(settings),
     reminderSchedulerProvider.overrideWithValue(RecordingReminderScheduler()),
     onboardingCountryCodeProvider.overrideWithValue('US'),
+    skyClockProvider.overrideWithValue(() => DateTime(2026, 6, 10, 12)),
   ];
 }
 
