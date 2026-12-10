@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T10:44:35.835Z
+Updated: 2026-12-10T13:15:53.453Z
 Next ids: c1 D9 R1 S1
 
 ## Goal
@@ -15,7 +15,7 @@ Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, 
 
 ## Next step
 
-Owner chooses: fix resolved_finding in SatanshuMishra/pipeline so a lead resolution can name its MSP, then resume; or resume as is, which settles only meadow-year's V1-V4 and needs a resume for each further MSP
+The drive entered lead and runs it next.
 
 ## Decisions in force
 
