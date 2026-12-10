@@ -1016,25 +1016,21 @@ class _UpdateAction extends StatelessWidget {
         ),
       );
     }
-    return MergeSemantics(
-      child: Semantics(
-        liveRegion: true,
-        child: Pressable(
-          label: text,
-          onPressed: onPressed,
-          focusNode: focusNode,
-          autofocus: autofocus,
-          surface: fillSurface,
-          borderRadius: radius,
-          paintsHover: false,
-          builder: (BuildContext context, bool hovered) => HoverFill(
-            hovered: hovered,
-            surface: fillSurface,
-            borderRadius: radius,
-            position: DecorationPosition.foreground,
-            child: sized,
-          ),
-        ),
+    return Pressable(
+      label: text,
+      onPressed: onPressed,
+      focusNode: focusNode,
+      autofocus: autofocus,
+      surface: fillSurface,
+      borderRadius: radius,
+      paintsHover: false,
+      liveRegion: true,
+      builder: (BuildContext context, bool hovered) => HoverFill(
+        hovered: hovered,
+        surface: fillSurface,
+        borderRadius: radius,
+        position: DecorationPosition.foreground,
+        child: sized,
       ),
     );
   }

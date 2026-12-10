@@ -285,6 +285,20 @@ void main() {
       tester.getSemantics(find.byKey(updateNotesNoteKey)),
       isSemantics(isLiveRegion: true),
     );
+
+    await _show(tester, updates, _failed);
+    expect(
+      tester.getSemantics(find.byKey(updateNotesActionKey)),
+      isSemantics(
+        label: 'Try again',
+        isLiveRegion: true,
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        isFocusable: true,
+        hasTapAction: true,
+      ),
+    );
     semantics.dispose();
   });
 

@@ -38,6 +38,7 @@ class Pressable extends StatefulWidget {
     this.behavior = HitTestBehavior.opaque,
     this.ringsFace = false,
     this.includeFocusSemantics = true,
+    this.liveRegion,
   }) : assert(
          (child == null) != (builder == null),
          'Give exactly one of child and builder.',
@@ -67,6 +68,7 @@ class Pressable extends StatefulWidget {
   final HitTestBehavior behavior;
   final bool ringsFace;
   final bool includeFocusSemantics;
+  final bool? liveRegion;
 
   bool get enabled => onPressed != null || onPressedAt != null;
 
@@ -162,6 +164,7 @@ class _PressableState extends State<Pressable> {
       toggled: widget.toggled,
       checked: widget.checked,
       inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup,
+      liveRegion: widget.liveRegion,
       onTap: enabled ? _pressAtCentre : null,
       child: tooltip == null
           ? pressable
