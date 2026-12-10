@@ -16,17 +16,17 @@ missing-role | b5-delete-all-dialog@2x | Dismiss | <root> # Flutter's own contro
 text-contrast | b14-sync-delete-all-dialog | About | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | Data | <root> # measured: 6.02:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | Data | <root> #2 # measured: 6.71:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog | Delete all | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog | Erase every entry, photo, and mood on this device. | <root> # measured: 4.51:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog | Delete photo, video and voice files left behind by entrie... | Free up space / Delete photo, video and voice files left behind by entries you deleted. Entries you keep are not touched. # measured: 4.51:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog | Erase every entry, photo, mood and setting on this device... | Reset application / Erase every entry, photo, mood and setting on this device, then start again from the welcome screen. # measured: 4.51:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | Export | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog | Export… | <root> # measured: 4.50:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog | Export | <root> #2 # measured: 4.50:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog | Free up space | <root> # measured: 6.71:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog | Free up space | <root> #2 # measured: 4.50:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | Journal | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | Open | <root> # measured: 4.50:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | Privacy policy | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog | Reclaim space | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog | Reclaim space | <root> #2 # measured: 4.50:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | Reminders & sound | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog | Remove photo files no entry or draft still refers to. | <root> # measured: 4.51:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog | Reset application | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | Save a zip of every entry and photo. | <root> # measured: 4.51:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | Sync & storage | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | Voice | <root> # measured: 6.71:1 by token arithmetic
@@ -37,17 +37,17 @@ text-contrast | b14-sync-delete-all-dialog | your journal | <root> # measured: 4
 text-contrast | b14-sync-delete-all-dialog@2x | About | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog@2x | Data | <root> # measured: 6.02:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog@2x | Data | <root> #2 # measured: 6.71:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog@2x | Delete all | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog@2x | Erase every entry, photo, and mood on this device. | <root> # measured: 4.51:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog@2x | Delete photo, video and voice files left behind by entrie... | Free up space / Delete photo, video and voice files left behind by entries you deleted. Entries you keep are not touched. # measured: 4.51:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog@2x | Erase every entry, photo, mood and setting on this device... | Reset application / Erase every entry, photo, mood and setting on this device, then start again from the welcome screen. # measured: 4.51:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog@2x | Export | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog@2x | Export… | <root> # measured: 4.50:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog@2x | Export | <root> #2 # measured: 4.50:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog@2x | Free up space | <root> # measured: 6.71:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog@2x | Free up space | <root> #2 # measured: 4.50:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog@2x | Journal | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog@2x | Open | <root> # measured: 4.50:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog@2x | Privacy policy | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog@2x | Reclaim space | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog@2x | Reclaim space | <root> #2 # measured: 4.50:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog@2x | Reminders & sound | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog@2x | Remove photo files no entry or draft still refers to. | <root> # measured: 4.51:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog@2x | Reset application | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog@2x | Save a zip of every entry and photo. | <root> # measured: 4.51:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog@2x | Sync & storage | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog@2x | Voice | <root> # measured: 6.71:1 by token arithmetic
@@ -58,17 +58,17 @@ text-contrast | b14-sync-delete-all-dialog@2x | your journal | <root> # measured
 text-contrast | b5-delete-all-dialog | About | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | Data | <root> # measured: 6.02:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | Data | <root> #2 # measured: 6.71:1 by token arithmetic
-text-contrast | b5-delete-all-dialog | Delete all | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b5-delete-all-dialog | Erase every entry, photo, and mood on this device. | <root> # measured: 4.51:1 by token arithmetic
+text-contrast | b5-delete-all-dialog | Delete photo, video and voice files left behind by entrie... | Free up space / Delete photo, video and voice files left behind by entries you deleted. Entries you keep are not touched. # measured: 4.51:1 by token arithmetic
+text-contrast | b5-delete-all-dialog | Erase every entry, photo, mood and setting on this device... | Reset application / Erase every entry, photo, mood and setting on this device, then start again from the welcome screen. # measured: 4.51:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | Export | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b5-delete-all-dialog | Export… | <root> # measured: 4.50:1 by token arithmetic
+text-contrast | b5-delete-all-dialog | Export | <root> #2 # measured: 4.50:1 by token arithmetic
+text-contrast | b5-delete-all-dialog | Free up space | <root> # measured: 6.71:1 by token arithmetic
+text-contrast | b5-delete-all-dialog | Free up space | <root> #2 # measured: 4.50:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | Journal | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | Open | <root> # measured: 4.50:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | Privacy policy | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b5-delete-all-dialog | Reclaim space | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b5-delete-all-dialog | Reclaim space | <root> #2 # measured: 4.50:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | Reminders & sound | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b5-delete-all-dialog | Remove photo files no entry or draft still refers to. | <root> # measured: 4.51:1 by token arithmetic
+text-contrast | b5-delete-all-dialog | Reset application | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | Save a zip of every entry and photo. | <root> # measured: 4.51:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | Sync & storage | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | Voice | <root> # measured: 6.71:1 by token arithmetic
@@ -79,17 +79,17 @@ text-contrast | b5-delete-all-dialog | your journal | <root> # measured: 4.52:1 
 text-contrast | b5-delete-all-dialog@2x | About | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b5-delete-all-dialog@2x | Data | <root> # measured: 6.02:1 by token arithmetic
 text-contrast | b5-delete-all-dialog@2x | Data | <root> #2 # measured: 6.71:1 by token arithmetic
-text-contrast | b5-delete-all-dialog@2x | Delete all | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b5-delete-all-dialog@2x | Erase every entry, photo, and mood on this device. | <root> # measured: 4.51:1 by token arithmetic
+text-contrast | b5-delete-all-dialog@2x | Delete photo, video and voice files left behind by entrie... | Free up space / Delete photo, video and voice files left behind by entries you deleted. Entries you keep are not touched. # measured: 4.51:1 by token arithmetic
+text-contrast | b5-delete-all-dialog@2x | Erase every entry, photo, mood and setting on this device... | Reset application / Erase every entry, photo, mood and setting on this device, then start again from the welcome screen. # measured: 4.51:1 by token arithmetic
 text-contrast | b5-delete-all-dialog@2x | Export | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b5-delete-all-dialog@2x | Export… | <root> # measured: 4.50:1 by token arithmetic
+text-contrast | b5-delete-all-dialog@2x | Export | <root> #2 # measured: 4.50:1 by token arithmetic
+text-contrast | b5-delete-all-dialog@2x | Free up space | <root> # measured: 6.71:1 by token arithmetic
+text-contrast | b5-delete-all-dialog@2x | Free up space | <root> #2 # measured: 4.50:1 by token arithmetic
 text-contrast | b5-delete-all-dialog@2x | Journal | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b5-delete-all-dialog@2x | Open | <root> # measured: 4.50:1 by token arithmetic
 text-contrast | b5-delete-all-dialog@2x | Privacy policy | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b5-delete-all-dialog@2x | Reclaim space | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b5-delete-all-dialog@2x | Reclaim space | <root> #2 # measured: 4.50:1 by token arithmetic
 text-contrast | b5-delete-all-dialog@2x | Reminders & sound | <root> # measured: 6.71:1 by token arithmetic
-text-contrast | b5-delete-all-dialog@2x | Remove photo files no entry or draft still refers to. | <root> # measured: 4.51:1 by token arithmetic
+text-contrast | b5-delete-all-dialog@2x | Reset application | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b5-delete-all-dialog@2x | Save a zip of every entry and photo. | <root> # measured: 4.51:1 by token arithmetic
 text-contrast | b5-delete-all-dialog@2x | Sync & storage | <root> # measured: 6.71:1 by token arithmetic
 text-contrast | b5-delete-all-dialog@2x | Voice | <root> # measured: 6.71:1 by token arithmetic

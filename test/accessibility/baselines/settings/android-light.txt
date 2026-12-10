@@ -4,8 +4,8 @@ missing-role | b4-select-open | Dismiss | <root> # Flutter's own control
 missing-role | b4-select-open@2x | Dismiss | <root> # Flutter's own control
 missing-role | b5-delete-all-dialog | Dismiss | <root> # Flutter's own control
 missing-role | b5-delete-all-dialog@2x | Dismiss | <root> # Flutter's own control
-text-contrast | b14-sync-delete-all-dialog | Erase every entry, photo, and mood on this device. | Data # measured: 6.32:1 by token arithmetic
-text-contrast | b14-sync-delete-all-dialog | Remove photo files no entry or draft still refers to. | Data # measured: 6.32:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog | Delete photo, video and voice files left behind by entrie... | Free up space / Delete photo, video and voice files left behind by entries you deleted. Entries you keep are not touched. # measured: 6.32:1 by token arithmetic
+text-contrast | b14-sync-delete-all-dialog | Erase every entry, photo, mood and setting on this device... | Reset application / Erase every entry, photo, mood and setting on this device, then start again from the welcome screen. # measured: 6.32:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | Save a zip of every entry and photo. | Data # measured: 6.32:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | What Field Notes keeps, what the sync server sees, and ho... | Privacy policy / What Field Notes keeps, what the sync server sees, and how to delete it. # measured: 6.32:1 by token arithmetic
 text-contrast | b14-sync-delete-all-dialog | settings | Data # measured: 4.50:1 by token arithmetic
@@ -27,8 +27,8 @@ text-contrast | b4-select-open@2x | Large | Journal # measured: 5.64:1 by token 
 text-contrast | b4-select-open@2x | Small | Journal # measured: 5.64:1 by token arithmetic
 text-contrast | b4-select-open@2x | System | Journal # measured: 5.64:1 by token arithmetic
 text-contrast | b4-select-open@2x | settings | Journal # measured: 4.50:1 by token arithmetic
-text-contrast | b5-delete-all-dialog | Erase every entry, photo, and mood on this device. | Data # measured: 6.32:1 by token arithmetic
-text-contrast | b5-delete-all-dialog | Remove photo files no entry or draft still refers to. | Data # measured: 6.32:1 by token arithmetic
+text-contrast | b5-delete-all-dialog | Delete photo, video and voice files left behind by entrie... | Free up space / Delete photo, video and voice files left behind by entries you deleted. Entries you keep are not touched. # measured: 6.32:1 by token arithmetic
+text-contrast | b5-delete-all-dialog | Erase every entry, photo, mood and setting on this device... | Reset application / Erase every entry, photo, mood and setting on this device, then start again from the welcome screen. # measured: 6.32:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | Save a zip of every entry and photo. | Data # measured: 6.32:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | What Field Notes keeps, what the sync server sees, and ho... | Privacy policy / What Field Notes keeps, what the sync server sees, and how to delete it. # measured: 6.32:1 by token arithmetic
 text-contrast | b5-delete-all-dialog | settings | Data # measured: 4.50:1 by token arithmetic
