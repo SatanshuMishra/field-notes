@@ -295,6 +295,7 @@ class UpdateController extends _$UpdateController {
     final ReleaseInfo release = current.release;
     final DateTime checkedAt = current.checkedAt;
     _installing = true;
+    state = UpdateDownloading(release, null, stage: DownloadStage.preparing);
     try {
       final UpdateInstaller installer = await ref.read(
         updateInstallerProvider.future,
@@ -311,7 +312,11 @@ class UpdateController extends _$UpdateController {
                 : null;
             state = UpdateDownloading(release, fraction);
           case InstallVerifying():
-            state = UpdateDownloading(release, fraction);
+            state = UpdateDownloading(
+              release,
+              fraction,
+              stage: DownloadStage.verifying,
+            );
           case InstallRestarting():
             state = UpdateRestarting(release);
           case InstallHandedOff():

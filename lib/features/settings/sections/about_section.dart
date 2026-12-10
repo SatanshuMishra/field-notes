@@ -230,13 +230,28 @@ _UpdateView _updateView(
         fraction: null,
         downloading: false,
       ),
-    UpdateDownloading(:final ReleaseInfo release, :final double? fraction) =>
+    UpdateDownloading(
+      :final ReleaseInfo release,
+      :final double? fraction,
+      :final DownloadStage stage,
+    ) =>
       _UpdateView(
         title: downloadingTitle(release.version.toString()),
-        description: fraction == null
-            ? downloadingUnknown
-            : progressText(fraction, _assetSize(release, platform)),
-        phoneLine: downloadingTitle(release.version.toString()),
+        description: switch (stage) {
+          DownloadStage.preparing => gettingReadyLabel,
+          DownloadStage.verifying => checkingDownloadLabel,
+          DownloadStage.downloading =>
+            fraction == null
+                ? downloadingUnknown
+                : progressText(fraction, _assetSize(release, platform)),
+        },
+        phoneLine: switch (stage) {
+          DownloadStage.preparing => gettingReadyLabel,
+          DownloadStage.verifying => checkingDownloadLabel,
+          DownloadStage.downloading => downloadingTitle(
+            release.version.toString(),
+          ),
+        },
         tone: AboutDotTone.attention,
         release: release,
         fraction: fraction,

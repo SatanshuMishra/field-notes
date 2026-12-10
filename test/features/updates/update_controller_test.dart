@@ -747,8 +747,10 @@ void main() {
       inPlace.install();
       expect(installer.releases, <ReleaseInfo>[_r13]);
       expect(inPlace.changes, <UpdateStatus>[
+        UpdateDownloading(_r13, null, stage: DownloadStage.preparing),
         UpdateDownloading(_r13, 0),
         UpdateDownloading(_r13, 0.5),
+        UpdateDownloading(_r13, 0.5, stage: DownloadStage.verifying),
         UpdateRestarting(_r13),
       ]);
       inPlace.install();
@@ -776,7 +778,9 @@ void main() {
       unknownSize.states.clear();
       unknownSize.install();
       expect(unknownSize.changes, <UpdateStatus>[
+        UpdateDownloading(_r13, null, stage: DownloadStage.preparing),
         UpdateDownloading(_r13, null),
+        UpdateDownloading(_r13, null, stage: DownloadStage.verifying),
         UpdateRestarting(_r13),
       ]);
       unknownSize.dispose();
@@ -809,7 +813,9 @@ void main() {
         expect(handOff.state, UpdateAvailable(_r13, checked), reason: '$route');
         if (route == InstallRoute.systemInstaller) {
           expect(handOff.changes, <UpdateStatus>[
+            UpdateDownloading(_r13, null, stage: DownloadStage.preparing),
             UpdateDownloading(_r13, 0.5),
+            UpdateDownloading(_r13, 0.5, stage: DownloadStage.verifying),
             UpdateAvailable(_r13, checked),
           ]);
         }
@@ -835,6 +841,7 @@ void main() {
       failing.states.clear();
       failing.install();
       expect(failing.changes, <UpdateStatus>[
+        UpdateDownloading(_r13, null, stage: DownloadStage.preparing),
         UpdateDownloading(_r13, 0.1),
         UpdateAvailable(_r13, checked, lastFailure: InstallFailure.network),
       ]);

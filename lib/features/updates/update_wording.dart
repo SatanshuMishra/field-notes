@@ -15,8 +15,8 @@ const List<String> _months = <String>[
   'December',
 ];
 
-const int _bytesPerKilobyte = 1000;
-const int _bytesPerMegabyte = 1000 * 1000;
+const int _bytesPerKilobyte = 1024;
+const int _bytesPerMegabyte = 1024 * 1024;
 
 String _clockTime(DateTime at) {
   final DateTime local = at.toLocal();
@@ -68,10 +68,12 @@ String sizeText(int bytes) {
   return '$kilobytes KB';
 }
 
-String percentText(double fraction) {
-  final int percent = (fraction * 100 + 1e-9).floor().clamp(0, 100);
-  return '$percent%';
-}
+int _wholePercent(double fraction) =>
+    (fraction * 100 + 1e-9).floor().clamp(0, 100);
+
+String percentText(double fraction) => '${_wholePercent(fraction)}%';
+
+String percentSpoken(double fraction) => '${_wholePercent(fraction)} percent';
 
 String progressText(double fraction, int? bytes) => bytes == null
     ? percentText(fraction)
@@ -162,9 +164,9 @@ String phoneUpToDateLine(String time) => 'Up to date · checked $time';
 const String checkForUpdatesLabel = 'Check for updates';
 const String checkingLabel = 'Checking…';
 const String readChangelogLabel = 'Read changelog';
-const String updateNowLabel = 'Update now…';
+const String updateNowLabel = 'Update now';
 
-String phoneUpdateLabel(String version) => 'Update to $version…';
+String phoneUpdateLabel(String version) => 'Update to $version';
 
 const String checkAutomaticallyLabel = 'Check automatically';
 const String checkAutomaticallyDescription =
@@ -195,6 +197,22 @@ const String closeTooltip = 'Close (Esc)';
 String downloadingNote(double? fraction, int? bytes) => fraction == null
     ? downloadingUnknown
     : 'Downloading · ${progressText(fraction, bytes)}';
+
+const String gettingReadyLabel = 'Getting ready';
+
+String downloadingStepLabel(double fraction) =>
+    'Downloading ${percentText(fraction)}';
+
+const String checkingDownloadLabel = 'Checking the download';
+const String tryAgainLabel = 'Try again';
+const String gettingReadyNote =
+    'Getting the update ready. This takes a few seconds.';
+
+String downloadingStepNote(int bytes) =>
+    'Downloading ${sizeText(bytes)}. Keep Field Notes open; your journal is safe.';
+
+const String checkingDownloadNote =
+    'Checking the download, then Field Notes restarts.';
 
 const String restartingTitle = 'Restarting Field Notes';
 
