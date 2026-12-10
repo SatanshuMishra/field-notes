@@ -15,6 +15,7 @@ import 'package:field_notes/features/today/today_header.dart';
 
 const Size _phone = Size(384, 832);
 const double _minTarget = 48;
+const double _approvedDockSlot = 66;
 const Key _exitKey = ValueKey<String>('viewer-exit');
 const Key _closeSlotKey = ValueKey<String>('dock-close');
 const Key _nextSlotKey = ValueKey<String>('dock-next');
@@ -160,13 +161,13 @@ void main() {
           .first,
     );
     expect((row.center.dx - _phone.width / 2).abs(), lessThanOrEqualTo(1));
-    expect(row.width, closeTo(3 * viewerDockSlotWidth, 0.01));
+    expect(row.width, closeTo(3 * _approvedDockSlot, 0.01));
 
     final Rect close = tester.getRect(_slotBox(_closeSlotKey));
     final Rect next = tester.getRect(_slotBox(_nextSlotKey));
-    expect(close.width, viewerDockSlotWidth);
-    expect(next.width, viewerDockSlotWidth);
-    expect(close.left - row.left, closeTo(viewerDockSlotWidth, 0.01));
+    expect(close.width, closeTo(_approvedDockSlot, 0.01));
+    expect(next.width, closeTo(_approvedDockSlot, 0.01));
+    expect(close.left - row.left, closeTo(_approvedDockSlot, 0.01));
     expect(next.left - close.right, closeTo(0, 0.01));
 
     for (final Key key in <Key>[_closeSlotKey, _nextSlotKey]) {
