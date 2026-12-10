@@ -205,6 +205,7 @@ class GlassSurface extends StatelessWidget {
     this.opacity = 1,
     this.grouped = false,
     this.castsShadow = true,
+    this.clipsChild = true,
   });
 
   final GlassTone tone;
@@ -217,6 +218,7 @@ class GlassSurface extends StatelessWidget {
   final double opacity;
   final bool grouped;
   final bool castsShadow;
+  final bool clipsChild;
 
   @override
   Widget build(BuildContext context) {
@@ -249,16 +251,27 @@ class GlassSurface extends StatelessWidget {
         ),
       ),
     );
-    final Widget glass = ClipRRect(
-      borderRadius: borderRadius,
-      child: grouped
-          ? BackdropFilter.grouped(
-              enabled: shown > 0,
-              filter: filter,
-              child: face,
-            )
-          : BackdropFilter(enabled: shown > 0, filter: filter, child: face),
-    );
+    Widget blurBehind(Widget front) => grouped
+        ? BackdropFilter.grouped(
+            enabled: shown > 0,
+            filter: filter,
+            child: front,
+          )
+        : BackdropFilter(enabled: shown > 0, filter: filter, child: front);
+    final Widget glass = clipsChild
+        ? ClipRRect(borderRadius: borderRadius, child: blurBehind(face))
+        : Stack(
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: borderRadius,
+                  child: blurBehind(const SizedBox.expand()),
+                ),
+              ),
+              face,
+            ],
+          );
     if (!castsShadow) {
       return glass;
     }

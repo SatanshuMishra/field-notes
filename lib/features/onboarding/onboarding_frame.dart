@@ -715,27 +715,29 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
         left: _barSide,
         right: _barSide,
         bottom: _bottomInset + _barLift,
-        child: _PhoneControls(
-          look: look,
-          back: chapter == OnboardingChapter.opening
-              ? null
-              : _InOrder(
-                  _Region.back,
-                  child: _PhoneBack(look: look, onPressed: _back),
-                ),
-          waiting: OnboardingWaitingLine(
-            key: onboardingCueKey,
-            text: ready ? '' : _waitingCue(chapter, draft),
-            cream: look.cream,
-          ),
-          forward: _InOrder(
-            _Region.action,
-            child: OnboardingForwardButton(
-              key: ValueKey<OnboardingChapter>(chapter),
-              backdrop: look.backdrop,
-              ready: ready,
-              label: last && ready ? onboardingStartLabelSidebar : null,
-              onPressed: ready ? _forward : null,
+        child: _SwipeableRow(
+          child: _PhoneControls(
+            look: look,
+            back: chapter == OnboardingChapter.opening
+                ? null
+                : _InOrder(
+                    _Region.back,
+                    child: _PhoneBack(look: look, onPressed: _back),
+                  ),
+            waiting: OnboardingWaitingLine(
+              key: onboardingCueKey,
+              text: ready ? '' : _waitingCue(chapter, draft),
+              cream: look.cream,
+            ),
+            forward: _InOrder(
+              _Region.action,
+              child: OnboardingForwardButton(
+                key: ValueKey<OnboardingChapter>(chapter),
+                backdrop: look.backdrop,
+                ready: ready,
+                label: last && ready ? onboardingStartLabelSidebar : null,
+                onPressed: ready ? _forward : null,
+              ),
             ),
           ),
         ),
@@ -1109,8 +1111,8 @@ class _PhoneControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget? back = this.back;
-    return SizedBox(
-      height: _phoneBack,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _phoneBack),
       child: Row(
         children: <Widget>[
           SizedBox.square(
@@ -1118,7 +1120,7 @@ class _PhoneControls extends StatelessWidget {
             child: back == null ? null : _circle(back),
           ),
           const SizedBox(width: _barGap),
-          Expanded(child: Center(child: waiting)),
+          Expanded(child: _WithinControlBand(child: waiting)),
           const SizedBox(width: _barGap),
           _circle(forward),
         ],
@@ -1705,4 +1707,34 @@ class _MarkTarget extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SwipeableRow extends StatelessWidget {
+  const _SwipeableRow({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Listener(behavior: HitTestBehavior.opaque, child: child);
+}
+
+class _WithinControlBand extends StatelessWidget {
+  const _WithinControlBand({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (BuildContext context, BoxConstraints constraints) =>
+        ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxHeight: onboardingControlBarReserve - _barLift,
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(width: constraints.maxWidth, child: child),
+          ),
+        ),
+  );
 }

@@ -269,6 +269,7 @@ class OnboardingGlassCircle extends StatelessWidget {
       tone: GlassTone.scene,
       tint: _sceneTint,
       borderRadius: _round,
+      clipsChild: false,
       child: child,
     );
   }

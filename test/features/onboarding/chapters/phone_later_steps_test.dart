@@ -367,7 +367,7 @@ void main() {
         final Rect bar = _bar(tester);
         expect(slider.height, 36);
         expect(slider.bottom, lessThan(bar.top));
-        expect(bar.top - slider.bottom, lessThanOrEqualTo(24));
+        expect(bar.top - slider.bottom, moreOrLessEquals(32));
         expect(slider.left, greaterThanOrEqualTo(14));
         expect(slider.right, lessThanOrEqualTo(_phone.width - 14));
         final Finder cue = find.text(_monthCue);
@@ -481,7 +481,7 @@ void main() {
           ),
         );
         expect(glass.bottom, lessThan(bar.top));
-        expect(bar.top - glass.bottom, lessThanOrEqualTo(20));
+        expect(bar.top - glass.bottom, moreOrLessEquals(28));
         expect(tester.getRect(find.byKey(yearSliderKey)).height, 32);
 
         final Rect replay = tester.getRect(find.byKey(yearReplayKey));
@@ -772,7 +772,7 @@ void main() {
       expect(_running(meadow).draft.yearScrubbed, isTrue);
 
       await tester.flingFrom(
-        tester.getCenter(find.byKey(onboardingCueKey)),
+        tester.getCenter(find.byKey(onboardingControlBarKey)),
         const Offset(-120, 0),
         800,
       );
@@ -780,7 +780,7 @@ void main() {
       expect(
         _running(meadow).chapter,
         OnboardingChapter.theme,
-        reason: 'a swipe on the control bar still leaves the meadow',
+        reason: 'a swipe on the controls still leaves the meadow',
       );
       await _unmount(tester);
     });
