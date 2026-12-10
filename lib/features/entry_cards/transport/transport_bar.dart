@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../design/focus/focus_ring.dart';
 import '../../../design/focus/input_modality.dart';
+import '../../../design/icons/glyph_cross_fade.dart';
 import '../../../design/interaction/hover_fill.dart';
 import '../../../design/interaction/hover_style.dart';
 import '../../../design/interaction/min_target.dart';
@@ -423,10 +424,13 @@ class TransportIconButton extends StatelessWidget {
         child: Center(
           child: Opacity(
             opacity: onPressed == null ? _disabledAlpha : 1,
-            child: TransportGlyphIcon(
-              glyph: glyph,
-              color: hovered ? colors.ink : colors.inkSoft,
-              size: glyphSize,
+            child: GlyphCrossFade(
+              child: TransportGlyphIcon(
+                key: ValueKey<TransportGlyph>(glyph),
+                glyph: glyph,
+                color: hovered ? colors.ink : colors.inkSoft,
+                size: glyphSize,
+              ),
             ),
           ),
         ),
@@ -487,10 +491,13 @@ class TransportPlayButton extends StatelessWidget {
             padding: EdgeInsets.only(
               left: playing ? 0 : extent * _playGlyphNudge,
             ),
-            child: PlayPauseGlyph(
-              playing: playing,
-              color: _glyph(colors),
-              size: extent * _playGlyphShare,
+            child: GlyphCrossFade(
+              child: PlayPauseGlyph(
+                key: ValueKey<bool>(playing),
+                playing: playing,
+                color: _glyph(colors),
+                size: extent * _playGlyphShare,
+              ),
             ),
           ),
         ),
