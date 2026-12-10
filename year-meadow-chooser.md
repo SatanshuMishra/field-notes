@@ -1,7 +1,7 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: active
-Updated: 2026-12-10T00:32:40.232Z
-Next ids: c1 D1 R1 S1
+Updated: 2026-12-10T00:51:02.376Z
+Next ids: c1 D2 R1 S1
 
 ## Goal
 
@@ -18,6 +18,8 @@ Interphase running unattended (feature pathway, full lane, no interview by the o
 Fix the issues the spec reviewer reports (once), rerender and rerun check_spec and check_items, then Phase 10: glossary terms, ADR for per-year land in synced journal settings, guard verify --unattended, delete the guard, status handed-off; then pipeline stage 2.
 
 ## Decisions in force
+
+- D1 hand-off: build the year-meadow-chooser spec through the drive unattended: Hand the handed-off spec to the pipeline drive now, unattended
 
 ## Open risks
 
