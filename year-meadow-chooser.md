@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T15:07:53.873Z
+Updated: 2026-12-10T15:13:03.006Z
 Next ids: c1 D12 R1 S2
 
 ## Goal
@@ -15,7 +15,7 @@ The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in t
 
 ## Next step
 
-The drive entered awaiting-merge: pull requests are ready to merge: Runner fault, not a code defect: the windows job fails in the Flutter setup step (subosito/flutter-action setup.sh line 54: 'unzip: command not found', exit 127) before any project code runs, and the same failure hits sibling branches mitosis/icon-circles and mitosis/settings-update in the same minute; the only remedy is in the CI workflow or runner image, which this step may not change.; it resumes on pipeline drive event --name merged.
+The drive entered ci-fix and runs it next.
 
 ## Decisions in force
 
