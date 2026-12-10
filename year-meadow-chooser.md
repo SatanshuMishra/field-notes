@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: active
-Updated: 2026-12-10T00:51:08.461Z
+Updated: 2026-12-10T00:51:11.020Z
 Next ids: c1 D2 R1 S1
 
 ## Goal
@@ -15,9 +15,7 @@ Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, 
 
 ## Next step
 
-Start the pipeline drive for year-meadow-chooser and wait for it to rest
-
-Needs: D1.
+The drive entered plan and runs it next.
 
 ## Decisions in force
 
