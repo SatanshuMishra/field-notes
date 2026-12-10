@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T14:39:30.344Z
+Updated: 2026-12-10T15:02:05.678Z
 Next ids: c1 D12 R1 S2
 
 ## Goal
@@ -15,7 +15,7 @@ The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in t
 
 ## Next step
 
-The drive entered ship and runs it next.
+The drive entered awaiting-merge: pull requests are ready to merge; it resumes on pipeline drive event --name merged.
 
 ## Decisions in force
 
