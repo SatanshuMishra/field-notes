@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T02:59:06.950Z
+Updated: 2026-12-10T02:59:32.463Z
 Next ids: c1 D2 R1 S1
 
 ## Goal
@@ -15,7 +15,7 @@ Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, 
 
 ## Next step
 
-The drive entered lead and runs it next.
+Wait for the drive to rest; open the pipeline 0.29.1 pull request from fix/lead-reply-schema-root once its full suite finishes
 
 ## Decisions in force
 
@@ -34,3 +34,4 @@ The drive entered lead and runs it next.
 - Prototype suite results: scratchpad year/spec/proto_suite.json and proto_fails.txt; test ownership and unaffected reasons: classify.py there
 - Glossary terms (Land, Land pick, Fallback land, Candidate land, Next-year button, Picking hint, Replay, Forward circle, Waiting line, Free up space, Reset application) in GLOSSARY.md; ADR docs/adr/0014-keep-each-year-s-land-pick-as-its-own-synced-journal-setting.md
 - Run facts: ~/.mitosis/fireplace/year-meadow-chooser/facts.json
+- Pipeline lead schema fix: worktree /Users/satanshumishra/.worktrees/lead-reply-schema/pipeline; pull request fields in scratchpad pipeline-pr-fields.json
