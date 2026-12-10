@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T15:13:28.654Z
+Updated: 2026-12-10T15:18:38.290Z
 Next ids: c1 D12 R1 S2
 
 ## Goal
@@ -15,7 +15,7 @@ The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in t
 
 ## Next step
 
-The drive entered awaiting-merge: pull requests are ready to merge: Windows runner fault: the Flutter install step failed with "unzip: command not found" (exit 127) before any project code ran; the fix belongs in the CI workflow (branch fix/windows-ci-unzip is in progress), not in this branch.; it resumes on pipeline drive event --name merged.
+The drive entered ci-fix and runs it next.
 
 ## Decisions in force
 
