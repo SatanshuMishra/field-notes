@@ -7,6 +7,7 @@ import 'package:field_notes/features/entry_cards/compact/compact_log_card.dart';
 import 'package:field_notes/features/mood/mood_banner_for_date.dart';
 import 'package:field_notes/features/today/this_week_garden.dart';
 import 'package:field_notes/features/today/today_capture_buttons.dart';
+import 'package:field_notes/features/today/today_header.dart';
 import 'package:field_notes/features/today/today_layout.dart';
 import 'package:field_notes/features/today/today_memory.dart';
 import 'package:field_notes/features/today/today_mood_dock.dart';
@@ -173,7 +174,7 @@ void main() {
     expect(find.byType(TodayMoodDock), findsNothing);
     expect(find.byType(ThisWeekGarden), findsNothing);
     expect(find.text('capture a moment'), findsNothing);
-    expect(find.text('New log'), findsOneWidget);
+    expect(find.byKey(todayNewLogButtonKey), findsOneWidget);
   });
 
   testWidgets('crossing the column breakpoint keeps the feed where it was', (
@@ -226,7 +227,7 @@ void main() {
       surface: todayDesktopSurface,
     );
 
-    await tester.tap(find.text('New log'));
+    await tester.tap(find.byKey(todayNewLogButtonKey));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Write a note'));
     await tester.pumpAndSettle();
