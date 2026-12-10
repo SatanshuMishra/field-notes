@@ -1,8 +1,8 @@
+import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:flutter/material.dart';
 
 import 'package:field_notes/app/shell/bottom_bar_shell.dart';
 import 'package:field_notes/features/garden/model/meadow_time_of_day.dart';
-import 'package:field_notes/features/garden/widgets/garden_header.dart';
 import 'package:field_notes/features/garden/widgets/garden_view.dart';
 import 'package:field_notes/features/garden/widgets/meadow_details_sheet.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
@@ -124,6 +124,7 @@ class MeadowPhonePage extends StatelessWidget {
           width: meadowPhoneControlHeight,
           onPressed: chrome.onBack,
           child: MeadowGlyph(
+            color: meadowCream,
             path: meadowBackChevron,
             size: _backChevronSize,
             stroke: 2.4,
@@ -199,7 +200,12 @@ class MeadowPhonePage extends StatelessWidget {
         selected: chrome.detailsOpen,
         width: meadowPhoneControlHeight,
         onPressed: chrome.onDetails,
-        child: MeadowGlyph(path: meadowFourSquares, size: 18, stroke: 1.8),
+        child: MeadowGlyph(
+          color: meadowCream,
+          path: meadowFourSquares,
+          size: 18,
+          stroke: 1.8,
+        ),
       ),
       MeadowGlassButton(
         key: meadowFullScreenButtonKey,
@@ -208,7 +214,11 @@ class MeadowPhonePage extends StatelessWidget {
         tooltip: meadowFullScreenLabel,
         width: meadowPhoneControlHeight,
         onPressed: chrome.onFullScreen,
-        child: MeadowGlyph(path: meadowExpandCorners, size: 16),
+        child: MeadowGlyph(
+          color: meadowCream,
+          path: meadowExpandCorners,
+          size: 16,
+        ),
       ),
     ];
     return MeadowChromeBlock(

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:field_notes/design/icons/nav_icons.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
@@ -5,6 +7,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const double _boundsTolerance = 0.01;
+const String _glyphFile = 'lib/design/icons/meadow_glyphs.dart';
+final RegExp _glyphDeclaration = RegExp(
+  r'^(?:final Path|Path) (meadow\w+)|^class (MeadowGlyph|MeadowStrokePainter)\b',
+  multiLine: true,
+);
 
 Future<List<Invocation>> _paintedPaths(
   WidgetTester tester,
@@ -65,4 +72,24 @@ void main() {
     expect(stroke.strokeWidth, closeTo(2.2, _boundsTolerance));
     expect(stroke.color.toARGB32(), Palette.coral.toARGB32());
   });
+
+  test(
+    'every meadow glyph and its stroke painter live in the one design file',
+    () {
+      final List<String> elsewhere = <String>[
+        for (final FileSystemEntity entity in Directory(
+          'lib',
+        ).listSync(recursive: true))
+          if (entity is File &&
+              entity.path.endsWith('.dart') &&
+              entity.path != _glyphFile)
+            for (final RegExpMatch match in _glyphDeclaration.allMatches(
+              entity.readAsStringSync(),
+            ))
+              '${entity.path}: ${match.group(1) ?? match.group(2)}',
+      ];
+
+      expect(elsewhere, isEmpty);
+    },
+  );
 }

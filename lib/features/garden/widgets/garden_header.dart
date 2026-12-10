@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/format/clock_format.dart';
 import 'package:field_notes/design/icons/glyph_cross_fade.dart';
-import 'package:field_notes/design/icons/meadow_glyphs.dart'
-    show meadowReplayArrow;
+import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
@@ -314,51 +313,6 @@ class MeadowRingPainter extends CustomPainter {
   @override
   bool shouldRepaint(MeadowRingPainter oldDelegate) =>
       progress != oldDelegate.progress || color != oldDelegate.color;
-}
-
-final Path meadowCaretUp = Path()
-  ..moveTo(6, 15)
-  ..lineTo(12, 9)
-  ..lineTo(18, 15);
-
-final Path meadowCaretDown = Path()
-  ..moveTo(6, 9)
-  ..lineTo(12, 15)
-  ..lineTo(18, 9);
-
-class MeadowStrokePainter extends CustomPainter {
-  const MeadowStrokePainter({
-    required this.path,
-    required this.color,
-    required this.stroke,
-  });
-
-  final Path path;
-  final Color color;
-  final double stroke;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double scale = size.shortestSide / 24;
-    canvas.save();
-    canvas.scale(scale);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(MeadowStrokePainter oldDelegate) =>
-      !identical(oldDelegate.path, path) ||
-      oldDelegate.color != color ||
-      oldDelegate.stroke != stroke;
 }
 
 class MeadowPlayGlyphPainter extends CustomPainter {

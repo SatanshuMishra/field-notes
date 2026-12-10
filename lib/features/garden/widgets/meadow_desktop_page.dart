@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:flutter/material.dart';
 
 import 'package:field_notes/app/shell/window_chrome.dart';
@@ -247,7 +248,12 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
         tooltip: meadowDetailsTooltip,
         selected: chrome.detailsOpen,
         onPressed: chrome.onDetails,
-        child: MeadowGlyph(path: meadowFourSquares, size: 17, stroke: 1.8),
+        child: MeadowGlyph(
+          color: meadowCream,
+          path: meadowFourSquares,
+          size: 17,
+          stroke: 1.8,
+        ),
       ),
       _DockRound(
         key: meadowFullScreenButtonKey,
@@ -260,6 +266,7 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
         selected: false,
         onPressed: chrome.onFullScreen,
         child: MeadowGlyph(
+          color: meadowCream,
           path: chrome.fullScreen ? meadowCollapseCorners : meadowExpandCorners,
           size: 15,
         ),

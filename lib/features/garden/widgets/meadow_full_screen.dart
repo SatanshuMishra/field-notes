@@ -6,7 +6,7 @@ import 'package:field_notes/app/shell/system_bars.dart';
 import 'package:field_notes/design/feedback/feedback.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/icons/glyph_cross_fade.dart';
-import 'package:field_notes/design/icons/meadow_glyphs.dart' show meadowCamera;
+import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/typography.dart';
@@ -25,7 +25,6 @@ import 'package:field_notes/features/garden/sky/sky_scene.dart';
 import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/garden/widgets/garden_header.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
-import 'package:field_notes/features/garden/widgets/meadow_header.dart';
 import 'package:field_notes/features/garden/widgets/meadow_study_controls.dart';
 import 'package:field_notes/features/settings/settings_providers.dart';
 
@@ -402,6 +401,7 @@ class _MeadowFullScreenState extends ConsumerState<_MeadowFullScreen>
                         selected: _menuOpen,
                         onPressed: _rendering ? null : _openMenu,
                         child: MeadowGlyph(
+                          color: meadowCream,
                           path: meadowCamera,
                           size: 18,
                           stroke: 1.8,
@@ -417,6 +417,7 @@ class _MeadowFullScreenState extends ConsumerState<_MeadowFullScreen>
                         width: meadowPhoneControlHeight,
                         onPressed: _close,
                         child: MeadowGlyph(
+                          color: meadowCream,
                           path: meadowCross,
                           size: 16,
                           stroke: 2.4,

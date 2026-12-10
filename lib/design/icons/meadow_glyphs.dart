@@ -105,6 +105,50 @@ final Path meadowCross = Path()
   ..moveTo(18, 6)
   ..lineTo(6, 18);
 
+final Path meadowExpandCorners = Path()
+  ..moveTo(4, 9)
+  ..lineTo(4, 4)
+  ..lineTo(9, 4)
+  ..moveTo(20, 9)
+  ..lineTo(20, 4)
+  ..lineTo(15, 4)
+  ..moveTo(4, 15)
+  ..lineTo(4, 20)
+  ..lineTo(9, 20)
+  ..moveTo(20, 15)
+  ..lineTo(20, 20)
+  ..lineTo(15, 20);
+
+final Path meadowCollapseCorners = Path()
+  ..moveTo(9, 4)
+  ..lineTo(9, 9)
+  ..lineTo(4, 9)
+  ..moveTo(15, 4)
+  ..lineTo(15, 9)
+  ..lineTo(20, 9)
+  ..moveTo(9, 20)
+  ..lineTo(9, 15)
+  ..lineTo(4, 15)
+  ..moveTo(15, 20)
+  ..lineTo(15, 15)
+  ..lineTo(20, 15);
+
+final Path meadowFourSquares = Path()
+  ..addRRect(RRect.fromLTRBR(3.5, 4, 10.5, 11, const Radius.circular(1.5)))
+  ..addRRect(RRect.fromLTRBR(13.5, 4, 20.5, 11, const Radius.circular(1.5)))
+  ..addRRect(RRect.fromLTRBR(3.5, 14, 10.5, 21, const Radius.circular(1.5)))
+  ..addRRect(RRect.fromLTRBR(13.5, 14, 20.5, 21, const Radius.circular(1.5)));
+
+final Path meadowCaretUp = Path()
+  ..moveTo(6, 15)
+  ..lineTo(12, 9)
+  ..lineTo(18, 15);
+
+final Path meadowCaretDown = Path()
+  ..moveTo(6, 9)
+  ..lineTo(12, 15)
+  ..lineTo(18, 9);
+
 final Path meadowLand = Path()
   ..moveTo(2.5, 19.5)
   ..lineTo(9, 9.5)
@@ -144,19 +188,17 @@ class MeadowGlyph extends StatelessWidget {
   Widget build(BuildContext context) {
     return CustomPaint(
       size: Size.square(size),
-      painter: _MeadowGlyphPainter(path: path, color: color, stroke: stroke),
+      painter: MeadowStrokePainter(path: path, color: color, stroke: stroke),
     );
   }
 }
 
-class _MeadowGlyphPainter extends CustomPainter {
-  const _MeadowGlyphPainter({
+class MeadowStrokePainter extends CustomPainter {
+  const MeadowStrokePainter({
     required this.path,
     required this.color,
     required this.stroke,
   });
-
-  static const double _viewBox = 24;
 
   final Path path;
   final Color color;
@@ -164,8 +206,9 @@ class _MeadowGlyphPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final double scale = size.shortestSide / 24;
     canvas.save();
-    canvas.scale(size.shortestSide / _viewBox);
+    canvas.scale(scale);
     canvas.drawPath(
       path,
       Paint()
@@ -179,7 +222,7 @@ class _MeadowGlyphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MeadowGlyphPainter oldDelegate) =>
+  bool shouldRepaint(MeadowStrokePainter oldDelegate) =>
       !identical(oldDelegate.path, path) ||
       oldDelegate.color != color ||
       oldDelegate.stroke != stroke;
