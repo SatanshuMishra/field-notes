@@ -116,7 +116,7 @@ class FakeMediaStore implements MediaStore {
       throw UnimplementedError();
 
   @override
-  Future<int> collectGarbage() async => 0;
+  Future<MediaCollection> collectGarbage() async => MediaCollection.none;
 }
 
 Entry entryOf({

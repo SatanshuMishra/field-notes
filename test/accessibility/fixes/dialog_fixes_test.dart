@@ -120,12 +120,12 @@ void main() {
   );
 
   testWidgets(
-    'the delete-all confirm sheet buttons are 48 dp',
+    'the reset confirm sheet buttons are 48 dp',
     (WidgetTester tester) => _expectConfirmButtons(
       tester,
       settingsStates,
       'b5-delete-all-dialog',
-      <String>['Keep my journal', 'Delete everything'],
+      <String>['Keep my journal', 'Reset application'],
     ),
   );
 

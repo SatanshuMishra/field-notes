@@ -3,6 +3,7 @@ import 'package:field_notes/data/updates/bundled_changelog.dart';
 import 'package:field_notes/data/updates/changelog_parser.dart';
 import 'package:field_notes/design/flowers/flowers.dart';
 import 'package:field_notes/design/icons/settings_icons.dart';
+import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/domain/updates/updates.dart';
@@ -54,12 +55,12 @@ final ReleaseInfo _release = ReleaseInfo(
     ReleaseAsset(
       name: 'field-notes-2.4.0-macos.dmg',
       url: Uri.parse('https://github.com/a/field-notes-2.4.0-macos.dmg'),
-      size: 38000000,
+      size: 39845888,
     ),
     ReleaseAsset(
       name: 'field-notes-2.4.0-android.apk',
       url: Uri.parse('https://github.com/a/field-notes-2.4.0-android.apk'),
-      size: 41000000,
+      size: 42991616,
     ),
   ],
 );
@@ -371,21 +372,36 @@ void main() {
       expect(panel, findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(updateNotesNoteKey)).data,
-        'Downloading · 45% of 38 MB',
+        'Downloading 38 MB. Keep Field Notes open; your journal is safe.',
       );
       expect(find.byKey(updateNotesProgressKey), findsOneWidget);
       expect(
-        tester.getSize(find.byKey(updateNotesProgressKey)).height,
-        closeTo(10, _tolerance),
+        tester.getSize(find.byKey(updateNotesProgressKey)).width,
+        closeTo(
+          tester.getSize(find.byKey(updateNotesActionKey)).width * 0.45,
+          _tolerance,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byKey(updateNotesActionKey)),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(updateNotesActionKey),
+          matching: find.byType(Pressable),
+        ),
+        findsNothing,
       );
       expect(
         tester
-            .widget<StickerButton>(find.byKey(updateNotesActionKey))
+            .widget<Pressable>(
+              find.descendant(
+                of: find.byKey(updateNotesLaterKey),
+                matching: find.byType(Pressable),
+              ),
+            )
             .onPressed,
-        isNull,
-      );
-      expect(
-        tester.widget<StickerButton>(find.byKey(updateNotesLaterKey)).onPressed,
         isNull,
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -542,7 +558,7 @@ void main() {
       await tester.pump();
       expect(
         tester.widget<Text>(find.byKey(updateNotesNoteKey)).data,
-        'Downloading…',
+        'Downloading 41 MB. Keep Field Notes open; your journal is safe.',
       );
       await tester.tap(find.byKey(updateNotesLaterKey));
       await tester.pumpAndSettle();
@@ -574,6 +590,54 @@ void main() {
       expect(sheet, findsNothing);
     },
   );
+
+  testWidgets('every Update step meets text contrast in both themes at 2x', (
+    WidgetTester tester,
+  ) async {
+    final List<UpdateStatus> steps = <UpdateStatus>[
+      UpdateAvailable(_release, DateTime(2026, 10, 10)),
+      UpdateDownloading(_release, null, stage: DownloadStage.preparing),
+      UpdateDownloading(_release, 0.42),
+      UpdateDownloading(_release, 0.42, stage: DownloadStage.verifying),
+      UpdateAvailable(
+        _release,
+        DateTime(2026, 10, 10),
+        lastFailure: InstallFailure.network,
+      ),
+    ];
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    tester.view.physicalSize = _desktopWindow;
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final Brightness brightness in Brightness.values) {
+      for (final UpdateStatus step in steps) {
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: _overrides(updates: _FixedUpdates(step)),
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: fieldNotesTheme(
+                platform: TargetPlatform.macOS,
+                brightness: brightness,
+              ),
+              home: const Scaffold(body: UpdateNotesPanel(newVersion: true)),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        await expectLater(
+          tester,
+          meetsGuideline(textContrastGuideline),
+          reason: '$brightness $step',
+        );
+      }
+    }
+    semantics.dispose();
+  });
 
   testWidgets('the restart splash names the new version', (
     WidgetTester tester,

@@ -28,7 +28,6 @@ import 'sections/reminders_sound_section.dart';
 import 'sections/sync_storage_section.dart';
 import 'sections/voice_section.dart';
 import 'spell_check_availability.dart';
-import 'widgets/settings_notice.dart';
 import 'widgets/settings_phone_pages.dart';
 import 'widgets/settings_tabs.dart';
 
@@ -129,7 +128,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _sectionsKey = GlobalKey();
-  String? _notice;
   SettingsTab _tab = SettingsTab.journal;
   _PhonePage _page = const _ListPage();
 
@@ -154,15 +152,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!mounted) {
       return;
     }
-    setState(() => _notice = message);
-    _scrollToTop();
-  }
-
-  void _dismissNotice() {
-    if (!mounted) {
-      return;
-    }
-    setState(() => _notice = null);
+    showTransientToast(context, message);
   }
 
   void _selectTab(SettingsTab tab) {
@@ -234,12 +224,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref
         .read(shellNavigationProvider.notifier)
         .select(ShellDestination.settings);
-  }
-
-  void _scrollToTop() {
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(0);
-    }
   }
 
   @override
@@ -441,8 +425,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             _showPage(_SectionPage(tab));
                           },
                         ),
-                        if (_notice != null)
-                          const SizedBox(height: _phoneTitleGap),
                       ],
                       _SectionPage(:final SettingsTab tab) => <Widget>[
                         SettingsPageHeading(title: tab.label),
@@ -512,7 +494,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildTabColumn(AppSettings settings, SettingsTab? shown) {
-    final String? notice = _notice;
     final SpellCheckAvailability spellCheckAvailability =
         ref.watch(spellCheckAvailabilityProvider).value ??
         SpellCheckAvailability.available;
@@ -520,10 +501,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       key: settingsTabContentKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (notice != null) ...<Widget>[
-          SettingsNotice(message: notice, onDismiss: _dismissNotice),
-          const SizedBox(height: _sectionGap),
-        ],
         for (final SettingsTab tab in settingsTabsFor(
           syncAvailable: ref.watch(syncAvailableProvider),
         ))

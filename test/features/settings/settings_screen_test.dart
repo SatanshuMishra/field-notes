@@ -160,7 +160,7 @@ void main() {
     );
   }, variant: _phoneAndDesktop);
 
-  testWidgets('surfaces a failed write as a dismissible notice', (
+  testWidgets('surfaces a failed write as the bottom toast', (
     WidgetTester tester,
   ) async {
     await _pumpScreen(
@@ -173,15 +173,16 @@ void main() {
     await tester.tap(find.byType(SettingsToggle).first);
     await tester.pumpAndSettle();
 
-    expect(find.byType(SettingsNotice), findsOneWidget);
-    expect(
-      find.text('Could not save your daily reminder setting.'),
-      findsOneWidget,
+    final Finder toast = find.text(
+      'Could not save your daily reminder setting.',
     );
-
-    await tester.tap(find.text('Dismiss'));
-    await tester.pumpAndSettle();
-
+    expect(toast, findsOneWidget);
+    expect(
+      tester.getRect(toast).top,
+      greaterThan(
+        tester.view.physicalSize.height / tester.view.devicePixelRatio / 2,
+      ),
+    );
     expect(find.byType(SettingsNotice), findsNothing);
   });
 

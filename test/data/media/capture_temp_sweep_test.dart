@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:field_notes/data/media/capture_temp_sweep.dart';
+import 'package:field_notes/domain/services/media_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -45,9 +46,12 @@ void main() {
       _write(temp, p.join(_otherUuidFolder, 'readme.txt')),
     ];
 
-    final int removed = await sweepCaptureTemp(temp);
+    final MediaCollection removed = await sweepCaptureTemp(temp);
 
-    expect(removed, captures.length);
+    expect(
+      removed,
+      MediaCollection(files: captures.length, bytes: captures.length * 3),
+    );
     for (final File capture in captures) {
       expect(capture.existsSync(), isFalse, reason: capture.path);
     }
@@ -70,9 +74,9 @@ void main() {
     final Link folderLink = Link(p.join(temp.path, _pickerFolder))
       ..createSync(picked.parent.path);
 
-    final int removed = await sweepCaptureTemp(temp);
+    final MediaCollection removed = await sweepCaptureTemp(temp);
 
-    expect(removed, 0);
+    expect(removed, MediaCollection.none);
     expect(recording.existsSync(), isTrue);
     expect(picked.existsSync(), isTrue);
     expect(fileLink.existsSync(), isTrue);

@@ -53,17 +53,17 @@ void main() {
   test('sizes and progress round as the design shows them', () {
     final Map<int, String> sizes = <int, String>{
       0: '0 KB',
-      499: '0 KB',
-      500: '1 KB',
-      850000: '850 KB',
-      999499: '999 KB',
-      999500: '1 MB',
-      1000000: '1 MB',
-      1499999: '1 MB',
-      1500000: '2 MB',
-      38000000: '38 MB',
-      38400000: '38 MB',
-      41700000: '42 MB',
+      511: '0 KB',
+      512: '1 KB',
+      870400: '850 KB',
+      1048063: '1023 KB',
+      1048064: '1 MB',
+      1048576: '1 MB',
+      1572863: '1 MB',
+      1572864: '2 MB',
+      39845888: '38 MB',
+      40265318: '38 MB',
+      43725619: '42 MB',
     };
     for (final MapEntry<int, String> sample in sizes.entries) {
       expect(sizeText(sample.key), sample.value, reason: '${sample.key}');
@@ -83,14 +83,16 @@ void main() {
     for (final MapEntry<double, String> sample in percents.entries) {
       expect(percentText(sample.key), sample.value, reason: '${sample.key}');
     }
+    expect(percentSpoken(0.42), '42 percent');
+    expect(percentSpoken(1.2), '100 percent');
 
-    expect(progressText(0.42, 38000000), '42% of 38 MB');
+    expect(progressText(0.42, 39845888), '42% of 38 MB');
     expect(progressText(0.42, null), '42%');
-    expect(downloadingNote(null, 38000000), 'Downloading…');
-    expect(downloadingNote(0.42, 38000000), 'Downloading · 42% of 38 MB');
+    expect(downloadingNote(null, 39845888), 'Downloading…');
+    expect(downloadingNote(0.42, 39845888), 'Downloading · 42% of 38 MB');
     expect(downloadingNote(0.42, null), 'Downloading · 42%');
-    expect(downloadSizeSuffix(38000000), ' · 38 MB download');
-    expect(downloadSizeSuffix(850000), ' · 850 KB download');
+    expect(downloadSizeSuffix(39845888), ' · 38 MB download');
+    expect(downloadSizeSuffix(870400), ' · 850 KB download');
   });
 
   test('failures say what happened and what to do', () {
@@ -212,8 +214,8 @@ void main() {
     expect(checkForUpdatesLabel, 'Check for updates');
     expect(checkingLabel, 'Checking…');
     expect(readChangelogLabel, 'Read changelog');
-    expect(updateNowLabel, 'Update now…');
-    expect(phoneUpdateLabel('1.3.0'), 'Update to 1.3.0…');
+    expect(updateNowLabel, 'Update now');
+    expect(phoneUpdateLabel('1.3.0'), 'Update to 1.3.0');
     expect(checkAutomaticallyLabel, 'Check automatically');
     expect(
       checkAutomaticallyDescription,
@@ -235,6 +237,23 @@ void main() {
     expect(laterLabel, 'Later');
     expect(closeLabel, 'Close');
     expect(closeTooltip, 'Close (Esc)');
+
+    expect(gettingReadyLabel, 'Getting ready');
+    expect(downloadingStepLabel(0.42), 'Downloading 42%');
+    expect(checkingDownloadLabel, 'Checking the download');
+    expect(tryAgainLabel, 'Try again');
+    expect(
+      gettingReadyNote,
+      'Getting the update ready. This takes a few seconds.',
+    );
+    expect(
+      downloadingStepNote(39845888),
+      'Downloading 38 MB. Keep Field Notes open; your journal is safe.',
+    );
+    expect(
+      checkingDownloadNote,
+      'Checking the download, then Field Notes restarts.',
+    );
 
     expect(restartingTitle, 'Restarting Field Notes');
     expect(openingVersionLine('1.3.0'), 'opening version 1.3.0…');

@@ -11,6 +11,7 @@ import 'package:field_notes/data/media/filesystem_media_store.dart';
 import 'package:field_notes/data/media/media_gc.dart';
 import 'package:field_notes/data/sync/change_recorder.dart';
 import 'package:field_notes/domain/models/media_kind.dart';
+import 'package:field_notes/domain/services/media_store.dart';
 
 import 'media_test_support.dart';
 
@@ -132,7 +133,7 @@ void main() {
     expect(await store.blobById(deadAudio.id), isNull);
     expect(await store.blobById(unreferenced.id), isNull);
 
-    expect(removed, 2);
+    expect(removed, const MediaCollection(files: 4, bytes: 10));
   });
 
   test('keeps a deduped blob while any active row still references it',
@@ -145,7 +146,7 @@ void main() {
 
     final removed = await store.collectGarbage();
 
-    expect(removed, 0);
+    expect(removed, MediaCollection.none);
     expect(File(store.absolutePath(shared)).existsSync(), isTrue);
     expect(await store.blobById(shared.id), isNotNull);
   });
@@ -164,7 +165,7 @@ void main() {
 
     final removed = await store.collectGarbage();
 
-    expect(removed, 1);
+    expect(removed, const MediaCollection(files: 1, bytes: 3));
     expect(await store.blobById(drafted.id), isNotNull);
     expect(File(store.absolutePath(drafted)).existsSync(), isTrue);
     expect(await store.blobById(orphan.id), isNull);
@@ -180,7 +181,7 @@ void main() {
       '![p](photo/${drafted.id})',
     );
 
-    expect(await store.collectGarbage(), 0);
+    expect(await store.collectGarbage(), MediaCollection.none);
     expect(await store.blobById(drafted.id), isNotNull);
   });
 
@@ -194,7 +195,10 @@ void main() {
       '![p](photo/${blobPrefixOf(orphan.id)})',
     );
 
-    expect(await store.collectGarbage(), 1);
+    expect(
+      await store.collectGarbage(),
+      const MediaCollection(files: 1, bytes: 3),
+    );
     expect(await store.blobById(orphan.id), isNull);
   });
 
@@ -213,7 +217,10 @@ void main() {
       '![p](photo/${blobPrefixOf(orphan.id)})',
     );
 
-    expect(await bare.collectGarbage(), 1);
+    expect(
+      await bare.collectGarbage(),
+      const MediaCollection(files: 1, bytes: 3),
+    );
     expect(await bare.blobById(orphan.id), isNull);
   });
 
@@ -225,7 +232,7 @@ void main() {
     final removed =
         await MediaGarbageCollector(database: db, root: root).collectGarbage();
 
-    expect(removed, 1);
+    expect(removed, const MediaCollection(files: 1, bytes: 3));
     expect(File(store.absolutePath(dead)).existsSync(), isFalse);
     expect(await store.blobById(dead.id), isNull);
   });
@@ -254,7 +261,10 @@ void main() {
 
     expect(reachable, containsAll(<String>[photo.id, poster.id]));
     expect(reachable, isNot(contains(orphanPoster.id)));
-    expect(await store.collectGarbage(), 2);
+    expect(
+      await store.collectGarbage(),
+      const MediaCollection(files: 2, bytes: 6),
+    );
     expect(await store.blobById(poster.id), isNotNull);
     expect(File(store.absolutePath(poster)).existsSync(), isTrue);
     expect(await store.blobById(orphanPoster.id), isNull);

@@ -38,7 +38,6 @@ const Color _white = Color(0xFFFFFFFF);
 const Color _coral = Color(0xFFB8566A);
 
 final int _lightRow = _ink.withValues(alpha: 0.06).toARGB32();
-final int _lightPill = _coral.withValues(alpha: 0.08).toARGB32();
 final int _dark = _white.withValues(alpha: 0.12).toARGB32();
 final int _railChipHover = _coral.withValues(alpha: 0.16).toARGB32();
 
@@ -311,8 +310,8 @@ void main() {
       );
       await _expectRows(tester, mouse, <_Row>[
         _Row(
-          'Update to 2.4.0…',
-          _pressable('Update to 2.4.0…'),
+          'Update to 2.4.0',
+          _pressable('Update to 2.4.0'),
           _dark,
           _Shape.rounded,
           radius: 14,
@@ -394,9 +393,8 @@ void main() {
         _Row(
           'Back to Settings',
           _pressable('Back to Settings'),
-          _lightPill,
-          _Shape.rounded,
-          radius: 24,
+          _lightRow,
+          _Shape.circle,
         ),
       ]);
 

@@ -14,6 +14,7 @@ import 'package:field_notes/features/settings/settings_data_controller.dart';
 import 'package:field_notes/features/settings/settings_providers.dart';
 import 'package:field_notes/features/settings/settings_screen.dart';
 import 'package:field_notes/features/settings/spell_check_availability.dart';
+import 'package:field_notes/features/settings/widgets/settings_phone_pages.dart';
 import 'package:field_notes/features/settings/widgets/settings_tabs.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:field_notes/state/repository_providers.dart';
@@ -97,11 +98,11 @@ const Map<String, List<String>> _rowsByTab = <String, List<String>>{
     'Output device',
     'Output volume',
   ],
-  _data: <String>['Export', 'Reclaim space', 'Delete all', 'Privacy policy'],
+  _data: <String>['Free up space', 'Reset application', 'Privacy policy'],
   _about: <String>['Satanshu Mishra'],
 };
 
-const String _deleteNotice = 'Deleted 1 day and 2 entries.';
+const String _freedNotice = 'Freed 14 MB: 9 leftover files deleted';
 
 class _FakeRecorder extends Fake implements AudioRecorder {
   @override
@@ -120,10 +121,7 @@ class _FakeRecorder extends Fake implements AudioRecorder {
 
 Finder _tab(String name) => find.byKey(ValueKey<String>('settings-tab-$name'));
 
-final Finder _backPill = find.ancestor(
-  of: find.text(_backToSettings),
-  matching: find.byType(GlassSurface),
-);
+final Finder _backPill = find.byType(SettingsBackPill);
 
 Future<void> _onPlatform(
   TargetPlatform platform,
@@ -204,11 +202,14 @@ Future<void> _select(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _runDeleteAll(WidgetTester tester) async {
+final Finder _freeUpButton = find.widgetWithText(
+  SettingsActionButton,
+  'Free up space',
+);
+
+Future<void> _runFreeUp(WidgetTester tester) async {
   await _select(tester, _data);
-  await tester.tap(find.text('Delete all…'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Delete everything'));
+  await tester.tap(_freeUpButton);
   await tester.pump();
 }
 
@@ -338,7 +339,7 @@ void main() {
         expect(find.text('Text size').hitTestable(), findsOneWidget);
         expect(find.text(_firstSyncRow), findsNothing);
         expect(find.text('Daily reminder'), findsNothing);
-        expect(find.text('Delete all…'), findsNothing);
+        expect(find.text('Reset application'), findsNothing);
         expect(find.text('Satanshu Mishra'), findsNothing);
         semantics.dispose();
       });
@@ -466,12 +467,12 @@ void main() {
         _expectSectionList(tester);
         expect(_backPill, findsNothing);
         expect(find.text(_firstSyncRow), findsNothing);
-        expect(find.text('Delete all'), findsNothing);
+        expect(find.text('Reset application'), findsNothing);
 
         await tester.tap(_tab(_data));
         await tester.pumpAndSettle();
 
-        expect(find.text('Delete all'), findsOneWidget);
+        expect(find.text('Reset application'), findsOneWidget);
         expect(find.text(_firstSyncRow), findsNothing);
         expect(_tab(_journal), findsNothing);
         expect(_backPill, findsOneWidget);
@@ -480,7 +481,7 @@ void main() {
         await tester.pumpAndSettle();
 
         _expectSectionList(tester);
-        expect(find.text('Delete all'), findsNothing);
+        expect(find.text('Reset application'), findsNothing);
       });
     },
   );
@@ -515,42 +516,6 @@ void main() {
         }
       });
     }
-  });
-
-  testWidgets('a notice raised on one tab stays visible after switching tabs', (
-    WidgetTester tester,
-  ) async {
-    await _onPlatform(TargetPlatform.macOS, () async {
-      final FakeSettingsDataController controller = FakeSettingsDataController(
-        deleteResult: const DataActionSucceeded(_deleteNotice),
-      );
-      await _pumpSettings(
-        tester,
-        platform: TargetPlatform.macOS,
-        size: _desktop,
-        dataController: controller,
-      );
-
-      await _runDeleteAll(tester);
-      await tester.pumpAndSettle();
-
-      expect(controller.deleteCalls, 1);
-      expect(find.text(_deleteNotice).hitTestable(), findsOneWidget);
-
-      await _select(tester, _journal);
-
-      expect(find.text('Text size'), findsOneWidget);
-      expect(find.text('Delete all'), findsNothing);
-      expect(find.text(_deleteNotice).hitTestable(), findsOneWidget);
-      expect(
-        tester.getRect(find.text(_deleteNotice)).bottom,
-        lessThan(tester.getRect(find.text('Text size')).top),
-      );
-
-      await _select(tester, _remindersSound);
-
-      expect(find.text(_deleteNotice).hitTestable(), findsOneWidget);
-    });
   });
 
   testWidgets('tabs are reachable by keyboard and expose selected state', (
@@ -617,23 +582,23 @@ void main() {
           'Voice',
           'Data',
           'About',
-          'Export…',
-          'Reclaim space',
+          'Export',
+          'Free up space',
           'Open',
-          'Delete all…',
+          'Reset',
         ]);
       });
     },
   );
 
   testWidgets(
-    'a notice from work that finishes after switching tabs still shows',
+    'a result from work that finishes after switching tabs still shows',
     (WidgetTester tester) async {
       await _onPlatform(TargetPlatform.android, () async {
         final Completer<void> gate = Completer<void>();
         final FakeSettingsDataController controller =
             FakeSettingsDataController(
-              deleteResult: const DataActionSucceeded(_deleteNotice),
+              reclaimResult: const DataActionSucceeded(_freedNotice),
               gate: gate,
             );
         await _pumpSettings(
@@ -643,19 +608,15 @@ void main() {
           dataController: controller,
         );
 
-        await _runDeleteAll(tester);
+        await _runFreeUp(tester);
         await tester.pumpAndSettle();
-        expect(controller.deleteCalls, 1);
-        expect(find.text(_deleteNotice), findsNothing);
+        expect(controller.reclaimCalls, 1);
+        expect(find.text(_freedNotice), findsNothing);
 
         await _select(tester, _journal);
         await _select(tester, _data);
         expect(
-          tester
-              .widget<StickerButton>(
-                find.widgetWithText(StickerButton, 'Delete all…'),
-              )
-              .onPressed,
+          tester.widget<SettingsActionButton>(_freeUpButton).onPressed,
           isNull,
         );
         await _select(tester, _journal);
@@ -664,8 +625,8 @@ void main() {
         gate.complete();
         await tester.pumpAndSettle();
 
-        expect(controller.deleteCalls, 1);
-        expect(find.text(_deleteNotice).hitTestable(), findsOneWidget);
+        expect(controller.reclaimCalls, 1);
+        expect(find.text(_freedNotice), findsOneWidget);
         expect(find.text('Text size'), findsOneWidget);
       });
     },

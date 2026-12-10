@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../../domain/services/media_store.dart';
+
 final RegExp _captureFileName = RegExp(
   r'^(?:voice_.*\.m4a|video_thumb_.*\.jpg|output\.mp4|REC.*\.mp4|CAP.*\.jpg'
   r'|field-notes-export-.*\.zip)$',
@@ -23,14 +25,15 @@ const Set<String> _imageExtensions = <String>{
   '.bmp',
 };
 
-Future<int> sweepCaptureTemp(Directory temporary) async {
+Future<MediaCollection> sweepCaptureTemp(Directory temporary) async {
   if (!await temporary.exists()) {
-    return 0;
+    return MediaCollection.none;
   }
-  var removed = 0;
+  var removed = MediaCollection.none;
   try {
-    await for (final FileSystemEntity entity
-        in temporary.list(followLinks: false)) {
+    await for (final FileSystemEntity entity in temporary.list(
+      followLinks: false,
+    )) {
       final String name = p.basename(entity.path);
       if (entity is File && _captureFileName.hasMatch(name)) {
         removed += await _deleteFile(entity);
@@ -44,21 +47,21 @@ Future<int> sweepCaptureTemp(Directory temporary) async {
   return removed;
 }
 
-Future<int> _sweepPickerCopies(Directory folder) async {
+Future<MediaCollection> _sweepPickerCopies(Directory folder) async {
   final List<FileSystemEntity> entries;
   try {
     entries = await folder.list(followLinks: false).toList();
   } on FileSystemException {
-    return 0;
+    return MediaCollection.none;
   }
   final List<File> images = <File>[
     for (final File file in entries.whereType<File>())
       if (_imageExtensions.contains(p.extension(file.path).toLowerCase())) file,
   ];
   if (images.isEmpty || images.length != entries.length) {
-    return 0;
+    return MediaCollection.none;
   }
-  var removed = 0;
+  var removed = MediaCollection.none;
   for (final File image in images) {
     removed += await _deleteFile(image);
   }
@@ -70,11 +73,12 @@ Future<int> _sweepPickerCopies(Directory folder) async {
   return removed;
 }
 
-Future<int> _deleteFile(File file) async {
+Future<MediaCollection> _deleteFile(File file) async {
   try {
+    final int length = await file.length();
     await file.delete();
-    return 1;
+    return MediaCollection(files: 1, bytes: length);
   } on FileSystemException {
-    return 0;
+    return MediaCollection.none;
   }
 }

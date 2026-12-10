@@ -93,7 +93,7 @@ final class UpdateControllerProvider
   }
 }
 
-String _$updateControllerHash() => r'd217f9db8da974950f89d31753cfa31fd352c4e7';
+String _$updateControllerHash() => r'ca9e3ad8adeb8ae15b39fc2381862f51757b58ff';
 
 abstract class _$UpdateController extends $Notifier<UpdateStatus> {
   UpdateStatus build();

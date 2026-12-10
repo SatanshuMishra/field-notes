@@ -74,7 +74,6 @@ const double _bannerTileFillOpacity = 0.10;
 const double _bannerTileBorderOpacity = 0.45;
 const double _bannerTitleSize = 14;
 const EdgeInsets _bannerPadding = EdgeInsets.fromLTRB(14, 12, 12, 12);
-const double _pillChevronGap = 4;
 
 const EdgeInsets _headingPadding = EdgeInsets.symmetric(horizontal: 2);
 const double _listSidePadding = 16;
@@ -84,7 +83,6 @@ const EdgeInsets _listPadding = EdgeInsets.symmetric(
   vertical: _listEndPadding,
 );
 const EdgeInsets _listGutter = EdgeInsets.symmetric(horizontal: settingsGutter);
-const EdgeInsets _pillPadding = EdgeInsets.only(left: 12, right: 18);
 
 const BorderRadius _pillRadius = BorderRadius.all(
   Radius.circular(settingsBackPillHeight / 2),
@@ -437,28 +435,23 @@ class SettingsBackPill extends StatelessWidget {
     return Pressable(
       includeFocusSemantics: false,
       label: settingsBackLabel(label),
+      iconOnly: true,
       onPressed: onPressed,
-      shape: HoverShape.pill,
+      shape: HoverShape.circle,
       borderRadius: _pillRadius,
       paintsHover: false,
       builder: (BuildContext context, bool hovered) => HoverFill(
         hovered: hovered,
-        shape: HoverShape.pill,
+        shape: HoverShape.circle,
         borderRadius: _pillRadius,
         child: GlassSurface(
           tone: GlassTone.paper,
           borderRadius: _pillRadius,
           grouped: true,
-          padding: _pillPadding,
-          child: SizedBox(
-            height: settingsBackPillHeight,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                ChevronGlyph(pointsBack: true, color: colors.ink),
-                const SizedBox(width: _pillChevronGap),
-                Text(label, maxLines: 1, style: context.textStyles.labelSans),
-              ],
+          child: SizedBox.square(
+            dimension: settingsBackPillHeight,
+            child: Center(
+              child: ChevronGlyph(pointsBack: true, color: colors.ink),
             ),
           ),
         ),

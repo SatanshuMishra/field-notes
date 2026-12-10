@@ -1,6 +1,9 @@
+import 'package:field_notes/design/feedback/feedback.dart';
+import 'package:field_notes/design/settings_fields/settings_fields.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/reminders/reminder_providers.dart';
+import 'package:field_notes/features/settings/journal_data_controller.dart';
 import 'package:field_notes/features/settings/settings_data_controller.dart';
 import 'package:field_notes/features/settings/settings_providers.dart';
 import 'package:field_notes/features/settings/settings_screen.dart';
@@ -18,17 +21,15 @@ import 'support/fake_settings_repository.dart';
 import 'support/recording_reminder_scheduler.dart';
 import 'support/settings_harness.dart';
 
-const String _notice = 'Deleted 1 day and 2 entries.';
-
 void main() {
-  testWidgets('the delete-all notice is scrolled into view', (
+  testWidgets('a failed reset shows its toast inside the phone view', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(411, 869);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final FakeSettingsDataController controller = FakeSettingsDataController(
-      deleteResult: const DataActionSucceeded(_notice),
+      resetResult: const DataActionFailed(resetFailedMessage),
     );
     await tester.pumpWidget(
       settingsFeatureHarness(
@@ -62,23 +63,23 @@ void main() {
 
     await tester.tap(find.byKey(settingsTabKey(SettingsTab.data)));
     await tester.pumpAndSettle();
+    final Finder reset = find.widgetWithText(SettingsActionButton, 'Reset');
     await tester.scrollUntilVisible(
-      find.text('Delete all…'),
+      reset,
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete all…'));
+    await tester.tap(reset);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete everything'));
+    await tester.tap(find.byKey(confirmDialogConfirmKey));
     await tester.pumpAndSettle();
 
-    expect(controller.deleteCalls, 1);
-    final Finder notice = find.text(_notice);
-    expect(notice, findsOneWidget);
-    final Rect rect = tester.getRect(notice);
-    expect(rect.top, greaterThanOrEqualTo(0));
-    expect(rect.top, lessThan(869));
-    expect(notice.hitTestable(), findsOneWidget);
+    expect(controller.resetChoices, <ResetChoice>[ResetChoice.thisDevice]);
+    final Finder toast = find.text(resetFailedMessage);
+    expect(toast, findsOneWidget);
+    final Rect rect = tester.getRect(toast);
+    expect(rect.top, greaterThan(869 / 2));
+    expect(rect.bottom, lessThanOrEqualTo(869));
   });
 }
