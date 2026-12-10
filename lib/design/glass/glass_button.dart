@@ -41,6 +41,7 @@ class GlassCircleButton extends StatelessWidget {
     final BorderRadius round = BorderRadius.circular(face / 2);
     return Pressable(
       label: label,
+      iconOnly: true,
       toggled: toggled,
       onPressed: onPressed,
       surface: surface,

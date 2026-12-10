@@ -30,7 +30,6 @@ const double _kickerGap = 4;
 const double _messageSize = 22;
 const double _messageHeight = 1.25;
 const double _controlGap = 12;
-const double _cancelLabelGap = 4;
 const double _cancelGlyph = 16;
 const double _pillGlyph = 16;
 const double _pillGlyphGap = 8;
@@ -419,41 +418,16 @@ class _CancelControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        GlassCircleButton(
-          tone: GlassTone.media,
-          face: joinScanControlExtent,
-          label: syncCancelLabel,
-          glyph: const IconStickerGlyphIcon(
-            glyph: IconStickerGlyph.close,
-            color: Palette.mediaInk,
-            size: _cancelGlyph,
-          ),
-          onPressed: onCancel,
-        ),
-        const SizedBox(height: _cancelLabelGap),
-        ExcludeSemantics(
-          child: Pressable(
-            label: syncCancelLabel,
-            onPressed: onCancel,
-            surface: FocusRingSurface.dark,
-            borderRadius: Shapes.buttonBorderRadius,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: HoverStyle.fillInset,
-              ),
-              child: Text(
-                syncCancelLabel,
-                style: context.textStyles.captureLabelSans.copyWith(
-                  color: Palette.mediaInk,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+    return GlassCircleButton(
+      tone: GlassTone.media,
+      face: joinScanControlExtent,
+      label: syncCancelLabel,
+      glyph: const IconStickerGlyphIcon(
+        glyph: IconStickerGlyph.close,
+        color: Palette.mediaInk,
+        size: _cancelGlyph,
+      ),
+      onPressed: onCancel,
     );
   }
 }

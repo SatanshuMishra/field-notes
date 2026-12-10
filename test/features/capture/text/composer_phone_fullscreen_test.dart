@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:field_notes/app/theme/app_theme.dart';
+import 'package:field_notes/design/interaction/min_target.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
@@ -162,11 +163,13 @@ void main() {
 
       expect(tester.takeException(), isNull, reason: reason);
       expect(_panel(tester), Offset.zero & _desktop, reason: reason);
+      final Size leave = tester.getSize(find.byKey(composerCloseKey));
       expect(
-        tester.getSize(find.byKey(composerCloseKey)).height,
-        greaterThanOrEqualTo(36),
+        leave.height,
+        greaterThanOrEqualTo(minIconTargetOn(TargetPlatform.macOS)),
         reason: reason,
       );
+      expect(leave.width, leave.height, reason: reason);
     }
   });
 

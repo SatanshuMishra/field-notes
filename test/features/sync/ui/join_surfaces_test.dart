@@ -10,8 +10,6 @@ import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/data/sync/pairing/pairing_code.dart';
 import 'package:field_notes/data/sync/pairing/pairing_service.dart';
 import 'package:field_notes/design/glass/glass.dart';
-import 'package:field_notes/design/interaction/hover_style.dart';
-import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/settings_fields/settings_text_field.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/icon_sticker_button.dart';
@@ -24,7 +22,6 @@ import 'package:field_notes/features/sync/ui/pairing_word_fields.dart';
 import 'package:field_notes/features/sync/ui/qr_frame_decoder.dart';
 import 'package:field_notes/features/sync/ui/start_sync_flow.dart';
 import 'package:field_notes/features/sync/ui/sync_flow_page.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -428,21 +425,11 @@ void main() {
           .glyph,
       IconStickerGlyph.close,
     );
-    final Finder cancelLabel = find.descendant(
-      of: page,
-      matching: find.text(syncCancelLabel),
-    );
-    final Rect cancelLabelRect = tester.getRect(cancelLabel);
-    expect(cancelLabelRect.top, greaterThanOrEqualTo(cancelRect.bottom));
-    expect(cancelLabelRect.center.dx, closeTo(cancelRect.center.dx, 0.5));
     expect(
-      cancelLabelRect.bottom,
-      lessThanOrEqualTo(_phone.height - _gestureBar),
+      find.descendant(of: page, matching: find.text(syncCancelLabel)),
+      findsNothing,
     );
-    expect(
-      tester.widget<Text>(cancelLabel).style!.color!.toARGB32(),
-      Palette.mediaInk.toARGB32(),
-    );
+    expect(cancelRect.bottom, lessThanOrEqualTo(_phone.height - _gestureBar));
 
     final Finder pill = find.byKey(typeWordsInsteadKey);
     final Finder pillGlass = find.descendant(
@@ -517,10 +504,8 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('the phone camera Cancel words take a hover and a tap 6 px '
-      'beside them, fill 12 px past them and stay under the button', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('the phone camera Cancel is a named circle at the left inset '
+      'that closes the join', (WidgetTester tester) async {
     _usePhoneCamera();
     final _Opened opened = await _openJoin(
       tester,
@@ -528,27 +513,22 @@ void main() {
       join: _FakeJoin(),
     );
     final Finder page = find.byType(JoinScanPage);
-    final Finder words = find.descendant(
-      of: page,
-      matching: find.text(syncCancelLabel),
+    expect(
+      find.descendant(of: page, matching: find.text(syncCancelLabel)),
+      findsNothing,
     );
-    final Finder caption = find.ancestor(
-      of: words,
-      matching: find.byType(Pressable),
+    final Finder cancel = find.byWidgetPredicate(
+      (Widget widget) =>
+          widget is GlassCircleButton && widget.label == syncCancelLabel,
     );
-    expect(caption, findsOneWidget);
-    final Rect wordsRect = tester.getRect(words);
+    expect(
+      tester.getSemantics(cancel),
+      isSemantics(label: syncCancelLabel, isButton: true),
+    );
     final Rect button = tester.getRect(
-      find.descendant(
-        of: find.byWidgetPredicate(
-          (Widget widget) =>
-              widget is GlassCircleButton && widget.label == syncCancelLabel,
-        ),
-        matching: find.byType(GlassSurface),
-      ),
+      find.descendant(of: cancel, matching: find.byType(GlassSurface)),
     );
     expect(button.left, _cancelInset);
-    expect(wordsRect.center.dx, closeTo(button.center.dx, 0.5));
     final Rect pill = tester.getRect(
       find.descendant(
         of: find.byKey(typeWordsInsteadKey),
@@ -557,30 +537,7 @@ void main() {
     );
     expect(pill.left, button.right + _controlGap);
 
-    final Offset beside = Offset(wordsRect.left - 6, wordsRect.center.dy);
-    final TestGesture mouse = await tester.createGesture(
-      kind: PointerDeviceKind.mouse,
-    );
-    await mouse.addPointer(location: Offset.zero);
-    await mouse.moveTo(beside);
-    await tester.pump();
-    final Finder fill = find.descendant(
-      of: caption,
-      matching: find.byKey(pressableHoverFillKey),
-    );
-    final BoxDecoration painted =
-        tester.widget<DecoratedBox>(fill).decoration as BoxDecoration;
-    expect(
-      painted.color?.toARGB32(),
-      HoverStyle.onDark.withValues(alpha: HoverStyle.darkOpacity).toARGB32(),
-    );
-    final Rect fillRect = tester.getRect(fill);
-    expect(wordsRect.left - fillRect.left, greaterThanOrEqualTo(12));
-    expect(fillRect.right - wordsRect.right, greaterThanOrEqualTo(12));
-    expect(fillRect.right, lessThanOrEqualTo(pill.left));
-    await mouse.removePointer();
-
-    await tester.tapAt(beside);
+    await tester.tap(cancel);
     await tester.pumpAndSettle();
     expect(opened.closed, isTrue);
     expect(find.byType(JoinScanPage), findsNothing);
@@ -604,7 +561,15 @@ void main() {
     final Rect frame = tester.getRect(find.byKey(joinScanFrameKey));
     expect(frame.top, greaterThan(message.bottom));
     expect(frame.width, closeTo(_bracketSide, 0.01));
-    final Rect cancel = tester.getRect(find.text(syncCancelLabel));
+    final Rect cancel = tester.getRect(
+      find.descendant(
+        of: find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is GlassCircleButton && widget.label == syncCancelLabel,
+        ),
+        matching: find.byType(GlassSurface),
+      ),
+    );
     expect(frame.bottom, lessThan(cancel.top));
   });
 

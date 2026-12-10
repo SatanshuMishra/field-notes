@@ -136,18 +136,19 @@ void main() {
     });
   }
 
-  testWidgets('icon-only controls show no tooltip on the phone', (
+  testWidgets('icon-only controls name themselves on the phone too', (
     WidgetTester tester,
   ) async {
     await _pump(tester, _iconButton(), TargetPlatform.android);
-    expect(find.byType(Tooltip), findsNothing);
+    expect(_soleTooltip(tester).message, _label);
+    expect(_soleTooltip(tester).excludeFromSemantics, isTrue);
 
     await _pump(
       tester,
       _iconPressable(tooltip: 'Settings'),
       TargetPlatform.android,
     );
-    expect(find.byType(Tooltip), findsNothing);
+    expect(_soleTooltip(tester).message, 'Settings');
   });
 
   testWidgets('a labelled pressable gains no tooltip on desktop', (

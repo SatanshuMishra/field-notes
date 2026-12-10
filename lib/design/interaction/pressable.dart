@@ -1,6 +1,5 @@
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/interaction/hover_style.dart';
-import 'package:field_notes/domain/platform/desktop_platform.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
@@ -92,12 +91,10 @@ class _PressableState extends State<Pressable> {
   }
 
   String? _tooltipMessage() {
-    if (!widget.iconOnly) {
-      return widget.tooltip;
-    }
-    return isDesktopPlatform(Theme.of(context).platform)
+    final String? message = widget.iconOnly
         ? widget.tooltip ?? widget.label
-        : null;
+        : widget.tooltip;
+    return Overlay.maybeOf(context) == null ? null : message;
   }
 
   void _pressAtCentre() {
