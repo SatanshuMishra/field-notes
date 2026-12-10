@@ -1,7 +1,7 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T16:56:39.886Z
-Next ids: c1 D13 R1 S2
+Updated: 2026-12-10T16:56:40.233Z
+Next ids: c1 D14 R1 S2
 
 ## Goal
 
@@ -21,6 +21,7 @@ The drive entered validate and runs it next.
 
 - D1 hand-off: build the year-meadow-chooser spec through the drive unattended: Hand the handed-off spec to the pipeline drive now, unattended
 - D12 lead: validate feature-lead: review: the lead reason stays in the run home for a review-loop failure
+- D13 lead: validate feature-lead: validate: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
