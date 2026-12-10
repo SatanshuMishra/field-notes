@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/glass/glass_surface.dart';
+import 'package:field_notes/design/icons/glyph_cross_fade.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
@@ -65,7 +66,14 @@ class GlassCircleButton extends StatelessWidget {
                 borderRadius: round,
                 child: SizedBox.square(
                   dimension: face,
-                  child: Center(child: glyph),
+                  child: Center(
+                    child: GlyphCrossFade(
+                      child: KeyedSubtree(
+                        key: ValueKey<(Key?, bool?)>((glyph.key, toggled)),
+                        child: glyph,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

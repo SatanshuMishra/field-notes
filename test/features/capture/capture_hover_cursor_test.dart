@@ -346,7 +346,7 @@ void main() {
       ),
     );
     await _expectRows(tester, mouse, <_Row>[
-      _Row('Leave', _pressableOn(recorderLeaveKey), _dark, _Shape.rounded, 10),
+      _Row('Leave', _pressableOn(recorderLeaveKey), _dark, _Shape.circle),
       _Row(
         'Turn camera off',
         _pressableIn(_cameraToggleKey),
@@ -407,13 +407,7 @@ void main() {
       background: const Color(0xFFF6EDDD),
     );
     await _expectRows(tester, mouse, <_Row>[
-      _Row(
-        'Leave',
-        _pressableOn(composerCloseKey),
-        _lightRow,
-        _Shape.rounded,
-        Shapes.radius8,
-      ),
+      _Row('Leave', _pressableOn(composerCloseKey), _lightRow, _Shape.circle),
       _Row(
         'Keep this',
         _pressableOn(composerSaveKey),
