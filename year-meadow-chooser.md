@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T05:20:14.090Z
+Updated: 2026-12-10T05:20:42.191Z
 Next ids: c1 D3 R1 S1
 
 ## Goal
@@ -11,7 +11,7 @@ Ship the owner-approved designs on canvas 5eac230d-f854-4d52-8c40-78a09325db45 a
 
 ## Where things stand
 
-Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, VM lab only), 13 Steps in three MSPs, icon-circles as the base with meadow-year and settings-update stacked on it. The spec review's 8 issues are fixed. Pipeline set up on feat/year-meadow-chooser. The drive is parked at lead for the owner: mitosis refused the plan because 5 Steps list test/accessibility/baselines files, which ADR 0006 of mitosis keeps out of every write list, and both lead calls failed on API 400 because pipeline 0.29.0's h18-lead-reply schema has a top-level allOf. That is fixed in SatanshuMishra/pipeline#94 (0.29.1), which the owner merged on 2026-12-10; the installed 0.29.0 copy carries the same file as main, so a plugin update no longer loses the fix. The lead should drop the baseline files from the Steps and refresh them outside the build. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
+Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, VM lab only), 13 Steps in three MSPs, icon-circles as the base with meadow-year and settings-update stacked on it. The spec review's 8 issues are fixed. Pipeline set up on feat/year-meadow-chooser. The drive holds the run again after the lead's plan retry (D2); its result is not in yet. The installed pipeline plugin carries the merged lead reply fix, so a plugin update keeps it. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
 
 ## Next step
 
@@ -35,4 +35,3 @@ Wait for the drive to rest, then act on its result as the pipeline:run skill say
 - Prototype suite results: scratchpad year/spec/proto_suite.json and proto_fails.txt; test ownership and unaffected reasons: classify.py there
 - Glossary terms (Land, Land pick, Fallback land, Candidate land, Next-year button, Picking hint, Replay, Forward circle, Waiting line, Free up space, Reset application) in GLOSSARY.md; ADR docs/adr/0014-keep-each-year-s-land-pick-as-its-own-synced-journal-setting.md
 - Run facts: ~/.mitosis/fireplace/year-meadow-chooser/facts.json
-- Pipeline lead schema fix: SatanshuMishra/pipeline#94, worktree /Users/satanshumishra/.worktrees/lead-reply-schema/pipeline
