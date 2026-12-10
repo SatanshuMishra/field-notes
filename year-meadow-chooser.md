@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T13:16:27.222Z
+Updated: 2026-12-10T13:17:21.102Z
 Next ids: c1 D9 R1 S1
 
 ## Goal
@@ -15,7 +15,7 @@ The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in t
 
 ## Next step
 
-Wait for the drive to rest, then act on its result as the pipeline:run skill says
+The drive entered validate and runs it next.
 
 ## Decisions in force
 
