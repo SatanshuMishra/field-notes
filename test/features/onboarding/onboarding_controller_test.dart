@@ -323,6 +323,43 @@ void main() {
     },
   );
 
+  test('skipping to setup while picking keeps the shown land', () async {
+    final FakeSettingsRepository settings = FakeSettingsRepository(
+      storedValues: false,
+    );
+    final ProviderContainer container = _container(settings: settings);
+    final OnboardingController controller = _controller(container)..start();
+    _walkTo(controller, OnboardingChapter.year);
+    controller.showYearLand(4242);
+
+    controller.skipToSetup();
+    await pumpEventQueue();
+
+    expect(_chapter(container), OnboardingChapter.theme);
+    expect(_draft(container).yearPicking, isFalse);
+    expect(await settings.yearLands(), <int, int>{2026: 4242});
+  });
+
+  test(
+    'skipping to setup before a land shows keeps the land the year grows on now',
+    () async {
+      final FakeSettingsRepository settings = FakeSettingsRepository(
+        storedValues: false,
+      );
+      final ProviderContainer container = _container(settings: settings);
+      final OnboardingController controller = _controller(container)..start();
+      _walkTo(controller, OnboardingChapter.year);
+
+      controller.skipToSetup();
+      await pumpEventQueue();
+
+      expect(_chapter(container), OnboardingChapter.theme);
+      expect(await settings.yearLands(), <int, int>{
+        2026: meadowSeed(_meadowKey, 2026),
+      });
+    },
+  );
+
   test('a month keeps Next once the slider has reached 20 percent', () {
     final ProviderContainer container = _startedAt(OnboardingChapter.month);
     final OnboardingController controller = _controller(container);

@@ -461,6 +461,9 @@ class OnboardingController extends _$OnboardingController {
       if (chapter == OnboardingChapter.day) {
         _leaveDay(draft);
       }
+      if (chapter == OnboardingChapter.year && draft.yearPicking) {
+        unawaited(_keepYearLand(_run, draft.yearLand));
+      }
       _open(OnboardingChapter.theme);
     }
   }
