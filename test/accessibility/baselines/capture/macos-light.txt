@@ -43,7 +43,6 @@ small-target | c9-selection-menu | Select All | <root> # Flutter's own control
 text-contrast | c10-discard-dialog-sidebar | 6 words | New note, Today · 9:30 AM # measured: 6.38:1 by token arithmetic
 text-contrast | c10-discard-dialog-sidebar | Add a title | ⌘ Return / keep / Esc / leave / 6 words # measured: 6.38:1 by token arithmetic
 text-contrast | c10-discard-dialog-sidebar | Esc | New note, Today · 9:30 AM # measured: 7.64:1 by token arithmetic
-text-contrast | c10-discard-dialog-sidebar | Leave | ⌘ Return / keep / Esc / leave / 6 words # measured: 7.64:1 by token arithmetic
 text-contrast | c10-discard-dialog-sidebar | Let it go | ⌘ Return / keep / Esc / leave / 6 words # measured: 7.64:1 by token arithmetic
 text-contrast | c10-discard-dialog-sidebar | Friday, September 18 | ⌘ Return / keep / Esc / leave / 6 words # measured: 6.38:1 by token arithmetic
 text-contrast | c10-discard-dialog-sidebar | today | ⌘ Return / keep / Esc / leave / 6 words # measured: 5.12:1 by token arithmetic

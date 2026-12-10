@@ -42,7 +42,6 @@ text-contrast | c10-discard-dialog-sidebar | 6 words | New note, Today · 9:30 A
 text-contrast | c10-discard-dialog-sidebar | Add a title | Ctrl Enter / keep / Esc / leave / 6 words # measured: 6.38:1 by token arithmetic
 text-contrast | c10-discard-dialog-sidebar | Ctrl Enter | New note, Today · 9:30 AM # measured: 7.64:1 by token arithmetic
 text-contrast | c10-discard-dialog-sidebar | Esc | New note, Today · 9:30 AM # measured: 7.64:1 by token arithmetic
-text-contrast | c10-discard-dialog-sidebar | Leave | Ctrl Enter / keep / Esc / leave / 6 words # measured: 7.64:1 by token arithmetic
 text-contrast | c10-discard-dialog-sidebar | Let it go | Ctrl Enter / keep / Esc / leave / 6 words # measured: 7.64:1 by token arithmetic
 text-contrast | c10-discard-dialog-sidebar | Friday, September 18 | Ctrl Enter / keep / Esc / leave / 6 words # measured: 6.38:1 by token arithmetic
 text-contrast | c10-discard-dialog-sidebar | today | Ctrl Enter / keep / Esc / leave / 6 words # measured: 5.12:1 by token arithmetic
