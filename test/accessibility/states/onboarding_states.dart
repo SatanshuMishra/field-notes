@@ -2,11 +2,13 @@ import 'package:field_notes/app/app.dart';
 import 'package:field_notes/app/shell/app_shell.dart';
 import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/design/glass/glass.dart';
+import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/domain/mood/mood.dart';
 import 'package:field_notes/domain/services/note_writer.dart';
 import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage.dart';
+import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/onboarding/chapters/day_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/garden_scene.dart';
 import 'package:field_notes/features/onboarding/chapters/moment_chapter.dart';
@@ -19,6 +21,7 @@ import 'package:field_notes/features/onboarding/chapters/tour_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/week_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/year_chapter.dart';
 import 'package:field_notes/features/onboarding/onboarding.dart';
+import 'package:field_notes/features/onboarding/onboarding_controls.dart';
 import 'package:field_notes/features/reminders/notifications_off_notice.dart';
 import 'package:field_notes/features/reminders/reminder_providers.dart';
 import 'package:field_notes/features/reminders/reminder_scheduler.dart';
@@ -90,7 +93,7 @@ const Map<OnboardingChapter, String> _titles = <OnboardingChapter, String>{
   OnboardingChapter.day: 'Every feeling grows its own flower.',
   OnboardingChapter.moment: 'Write a little about today.',
   OnboardingChapter.month: 'Give it a few weeks.',
-  OnboardingChapter.year: 'This is roughly what a year of you looks like.',
+  OnboardingChapter.year: 'Your flowers grow here, all year.',
   OnboardingChapter.theme: 'Daylight or lamplight?',
   OnboardingChapter.reminder: 'When should we check in?',
   OnboardingChapter.week: 'Your week starts on…',
@@ -130,6 +133,8 @@ FakeSettingsRepository _onboarded(A11yVariant variant) =>
     );
 
 void _stay(OnboardingController controller) {}
+
+void _keepShownLand(OnboardingController controller) => controller.next();
 
 Future<void> _still(WidgetTester tester, OnboardingChapter chapter) async {}
 
@@ -209,6 +214,10 @@ List<Override> _overrides(_Screen screen, A11yVariant variant) => <Override>[
   onboardingCountryCodeProvider.overrideWithValue('US'),
   todayClockProvider.overrideWithValue(() => _onboardingMorning),
   noteWriterProvider.overrideWith((Ref ref) => _writer(screen.line)),
+  skyClockProvider.overrideWithValue(() => _onboardingMorning),
+  journalSettingChangesProvider.overrideWith(
+    (Ref ref) => Stream<Map<String, String>>.value(const <String, String>{}),
+  ),
 ];
 
 Future<void> _settle(WidgetTester tester) async {
@@ -248,6 +257,9 @@ Future<void> _walkTo(
   for (final OnboardingChapter chapter in OnboardingChapter.values) {
     if (chapter == target) {
       return;
+    }
+    if (chapter == OnboardingChapter.year) {
+      controller.next();
     }
     _doTask(controller, chapter);
     controller.next();
@@ -340,7 +352,14 @@ Finder _primaryLabelled(String label) => find.descendant(
 
 Finder _cueReading(String label) => find.descendant(
   of: find.byKey(onboardingCueKey),
-  matching: find.text(label),
+  matching: find.text(onboardingSentenceCase(label)),
+);
+
+final Finder _forwardReady = find.byWidgetPredicate(
+  (Widget widget) =>
+      widget is Pressable &&
+      widget.key == onboardingPrimaryKey &&
+      widget.enabled,
 );
 
 List<Finder> _planted(Mood mood) => <Finder>[
@@ -407,7 +426,7 @@ final List<_Screen> _screens = <_Screen>[
       find.byKey(gardenSceneKey),
       switch (layout) {
         ShellLayout.sidebar => _primaryLabelled(onboardingBeginLabel),
-        ShellLayout.bottomBar => _cueReading(onboardingSwipeOnLabel),
+        ShellLayout.bottomBar => _forwardReady,
       },
     ],
   ),
@@ -460,7 +479,7 @@ final List<_Screen> _screens = <_Screen>[
         find.byKey(otherWaysSpeakKey),
         find.byKey(otherWaysFilmKey),
         find.byKey(otherWaysSnapKey),
-        _cueReading(onboardingSwipeOnLabel),
+        _forwardReady,
       ],
     },
   ),
@@ -490,12 +509,13 @@ final List<_Screen> _screens = <_Screen>[
     shows: (ShellLayout layout) => <Finder>[
       find.byKey(monthSliderKey),
       find.textContaining('by the end of'),
-      if (layout == ShellLayout.bottomBar) _cueReading(onboardingSwipeOnLabel),
+      if (layout == ShellLayout.bottomBar) _forwardReady,
     ],
   ),
   _Screen(
     'year-playing',
     chapter: OnboardingChapter.year,
+    setUp: _keepShownLand,
     year: _Year.playing,
     shows: (ShellLayout layout) => <Finder>[
       find.byKey(yearSliderKey),
@@ -507,6 +527,7 @@ final List<_Screen> _screens = <_Screen>[
   _Screen(
     'year-finished',
     chapter: OnboardingChapter.year,
+    setUp: _keepShownLand,
     year: _Year.finished,
     shows: (ShellLayout layout) => <Finder>[
       find.byKey(yearSliderKey),
@@ -516,7 +537,7 @@ final List<_Screen> _screens = <_Screen>[
         ShellLayout.sidebar => yearCaptionSidebar,
         ShellLayout.bottomBar => yearCaptionBottomBar,
       }),
-      if (layout == ShellLayout.bottomBar) _cueReading(onboardingSwipeOnLabel),
+      if (layout == ShellLayout.bottomBar) _forwardReady,
     ],
   ),
   _Screen(
@@ -527,7 +548,7 @@ final List<_Screen> _screens = <_Screen>[
         find.byKey(themeChoiceKey(appearance)),
       if (layout == ShellLayout.bottomBar) ...<Finder>[
         find.byKey(themePreviewKey),
-        _cueReading(onboardingSwipeOnLabel),
+        _forwardReady,
       ],
     ],
   ),
@@ -537,7 +558,7 @@ final List<_Screen> _screens = <_Screen>[
     shows: (ShellLayout layout) => <Finder>[
       find.byKey(reminderPreviewKey),
       find.byKey(reminderChoiceKey(ReminderChoice.evenings)),
-      if (layout == ShellLayout.bottomBar) _cueReading(onboardingSwipeOnLabel),
+      if (layout == ShellLayout.bottomBar) _forwardReady,
     ],
   ),
   _Screen(
@@ -547,7 +568,7 @@ final List<_Screen> _screens = <_Screen>[
         controller.chooseReminder(ReminderChoice.off),
     shows: (ShellLayout layout) => <Finder>[
       find.text(_reminderOff),
-      if (layout == ShellLayout.bottomBar) _cueReading(onboardingSwipeOnLabel),
+      if (layout == ShellLayout.bottomBar) _forwardReady,
     ],
   ),
   _Screen(
@@ -555,7 +576,7 @@ final List<_Screen> _screens = <_Screen>[
     chapter: OnboardingChapter.week,
     shows: (ShellLayout layout) => <Finder>[
       find.byKey(weekStripKey),
-      if (layout == ShellLayout.bottomBar) _cueReading(onboardingSwipeOnLabel),
+      if (layout == ShellLayout.bottomBar) _forwardReady,
     ],
   ),
   _Screen(
@@ -564,7 +585,7 @@ final List<_Screen> _screens = <_Screen>[
     shows: (ShellLayout layout) => <Finder>[
       switch (layout) {
         ShellLayout.sidebar => _primaryLabelled(onboardingStartLabelSidebar),
-        ShellLayout.bottomBar => _cueReading(onboardingSwipeLastLabel),
+        ShellLayout.bottomBar => _primaryLabelled(onboardingStartLabelSidebar),
       },
     ],
   ),
@@ -592,7 +613,7 @@ final List<_Screen> _screens = <_Screen>[
       find.text(_goOnWithout),
       switch (layout) {
         ShellLayout.sidebar => _primaryLabelled(onboardingNextLabel),
-        ShellLayout.bottomBar => _cueReading(onboardingSwipeOnLabel),
+        ShellLayout.bottomBar => _forwardReady,
       },
     ],
   ),

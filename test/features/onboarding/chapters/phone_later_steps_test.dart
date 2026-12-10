@@ -10,6 +10,7 @@ import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/calendar/model/calendar_month.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage.dart';
+import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/onboarding/chapters/month_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/reminder_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/sample_year.dart';
@@ -43,10 +44,10 @@ const int _meadowFrames = 6000;
 const String _monthKicker = 'a month';
 const String _monthTitle = 'Give it a few weeks.';
 const String _monthCue = 'drag to see the weeks ahead';
-const String _yearKicker = 'a year';
-const String _yearTitle = 'This is roughly what a year of you looks like.';
+const String _yearKicker = 'your meadow';
+const String _yearTitle = 'Your flowers grow here, all year.';
 const String _yearCaption =
-    'every flower is a day · drag the meadow to look around';
+    'every flower is a day · the land is yours all year';
 const String _laterKicker = 'and you';
 const String _themeTitle = 'Daylight or lamplight?';
 const String _reminderTitle = 'When should we check in?';
@@ -82,6 +83,10 @@ List<Override> _overrides() {
     reminderSchedulerProvider.overrideWithValue(RecordingReminderScheduler()),
     onboardingCountryCodeProvider.overrideWithValue('US'),
     noteWriterProvider.overrideWith((Ref ref) => FakeNoteWriter()),
+    skyClockProvider.overrideWithValue(() => DateTime(2026, 6, 10, 12)),
+    journalSettingChangesProvider.overrideWith(
+      (Ref ref) => Stream<Map<String, String>>.value(const <String, String>{}),
+    ),
   ];
 }
 
@@ -164,6 +169,10 @@ Future<void> _openYear(WidgetTester tester, ProviderContainer container) async {
     ..next();
   await _rest(tester);
   expect(_running(container).chapter, OnboardingChapter.year);
+  expect(_running(container).draft.yearPicking, isTrue);
+  unawaited(_controller(container).next());
+  await _rest(tester);
+  expect(_running(container).draft.yearPicking, isFalse);
   final MeadowStageState stage = tester.state<MeadowStageState>(
     find.byType(MeadowStage),
   );
@@ -438,7 +447,10 @@ void main() {
             (Widget widget) =>
                 widget is DecoratedBox &&
                 widget.decoration is BoxDecoration &&
-                (widget.decoration as BoxDecoration).gradient is LinearGradient,
+                switch ((widget.decoration as BoxDecoration).gradient) {
+                  final LinearGradient fade => fade.colors.first.a > 0,
+                  _ => false,
+                },
           ),
         );
         expect(shade, findsOneWidget);
