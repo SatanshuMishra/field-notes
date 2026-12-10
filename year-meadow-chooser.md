@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T10:41:06.248Z
+Updated: 2026-12-10T10:44:08.754Z
 Next ids: c1 D8 R1 S1
 
 ## Goal
@@ -15,7 +15,7 @@ Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, 
 
 ## Next step
 
-The drive entered lead and runs it next.
+The drive parked at lead for the owner: All 11 findings are outside-run and the validator accepted every proof (Y1-Y11), but none can settle because of how pipeline 0.29.1 files lead resolutions. The three MSPs share finding ids V1-V4. drive_steps resolved_finding maps a bare id to the first MSP in lead (meadow-year), and an '<id>@<round>' name only resolves when one MSP holds that id twice. So icon-circles and settings-update findings can never be named in a reply while meadow-year is also in lead. The earlier lead's names ('V1@4 (meadow-year)' and so on) matched no finding at all, so the accepted proofs settled nothing. This reply files V1-V4 correctly against meadow-year round 4. The others fall back to meadow-year under literal names and will not settle. A validate route cannot run now: nothing on the branches, the spec or the run home has changed since the last validate route (run digest be68ab76 is unchanged), and no honest change exists. The baselines on all three branches already match base and the spec's Risks line already names the FEATURE-branch refresh, so the drive's unchanged guard would park the run anyway. Owner: resume the drive, which clears the retry guard. Validate then settles meadow-year. Run each further lead call the same way, one MSP at a time: icon-circles' V1-V4 next, then settings-update's V1-V3, using bare ids each time. Alternatively, fix resolved_finding so it accepts an MSP-qualified name.; it resumes on pipeline drive event --name resume.
 
 ## Decisions in force
 
