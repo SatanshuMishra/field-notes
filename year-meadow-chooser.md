@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T15:29:23.175Z
+Updated: 2026-12-10T15:29:29.607Z
 Next ids: c1 D12 R1 S2
 
 ## Goal
@@ -11,11 +11,11 @@ Ship the owner-approved designs on canvas 5eac230d-f854-4d52-8c40-78a09325db45 a
 
 ## Where things stand
 
-The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in three MSPs: icon-circles as the base, with meadow-year and settings-update stacked on it. The build is committed on all three MSPs of feat/year-meadow-chooser. The drive is in awaiting-merge with three stacked pull requests: #406 icon-circles (draft) into feat/year-meadow-chooser, then #407 meadow-year and #408 settings-update (draft), both onto mitosis/icon-circles. Both drafts are drafts because review ended blocked on a file-ownership crossing: #406 writes test/features/settings/settings_hover_cursor_test.dart, which settings-update owns, and #408 writes lib/design/interaction/pressable.dart, which icon-circles owns. Windows CI fails on all three because the runner has no unzip for flutter-action's setup after a Flutter cache miss, which is a runner problem rather than the code. The installed pipeline 0.29.1 carries the same lead fix as main (SatanshuMishra/pipeline#95, merged), so a plugin update keeps it. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
+The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in three MSPs: icon-circles as the base, with meadow-year and settings-update stacked on it. The build is committed on all three MSPs of feat/year-meadow-chooser. The three MSP pull requests (#406-#408) are merged into feat/year-meadow-chooser, and the drive holds the run after the merged event for integration, the accessibility baseline refresh, lighthouse and the FEATURE pull request. #406 and #408 merged as drafts over a file-ownership crossing (settings_hover_cursor_test.dart and pressable.dart changed on both branches), not a code defect. Main's Windows release job installs unzip before the Flutter setup (#409), so the FEATURE pull request's Windows check runs with it. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
 
 ## Next step
 
-The drive entered post-merge and runs it next.
+Wait for the drive to rest, then act on its result as the pipeline:run skill says
 
 ## Decisions in force
 
