@@ -9,6 +9,8 @@ import 'package:field_notes/data/sync/merge/record_reader.dart';
 import 'package:field_notes/data/sync/synced_tables.dart';
 import 'package:field_notes/domain/models/models.dart' as domain;
 import 'package:field_notes/domain/settings/settings.dart';
+import 'package:field_notes/features/garden/model/meadow_land.dart';
+import 'package:field_notes/features/garden/model/meadow_random.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
@@ -137,6 +139,38 @@ void main() {
     expect(await mac.settings.meadowKey(), journalMeadow);
     expect(await phone.syncState(joinPendingKey), isNull);
   });
+
+  test(
+    "a joining device's own meadow picks stay behind with its meadow",
+    () async {
+      final SyncTestDevice mac = await journalOwner();
+      final int journalMeadow = await mac.settings.meadowKey();
+      final Map<int, int> journalPicks = await mac.settings.yearLands();
+      final SyncTestDevice phone = device('Phone');
+      await phone.clock.advance(const Duration(minutes: 1));
+      final int phoneMeadow = await phone.settings.meadowKey();
+      await phone.settings.setYearLand(2026, meadowSeed(phoneMeadow, 2026));
+      await phone.settings.setMeadowReplayed(2025);
+      await pairDevice(relay, mac, phone);
+
+      await _sync(phone);
+      await _sync(mac);
+
+      for (final SyncTestDevice each in <SyncTestDevice>[mac, phone]) {
+        expect(await each.settings.meadowKey(), journalMeadow);
+        expect(await each.settings.yearLands(), journalPicks);
+        expect(await each.settings.meadowReplayedYears(), isEmpty);
+        expect(
+          meadowLandSeed(
+            key: await each.settings.meadowKey(),
+            year: 2026,
+            picks: await each.settings.yearLands(),
+          ),
+          meadowSeed(journalMeadow, 2026),
+        );
+      }
+    },
+  );
 
   test('a join interrupted mid-pull finishes on the next start', () async {
     final SyncTestDevice mac = await journalOwner();

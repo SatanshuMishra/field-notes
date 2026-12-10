@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:field_notes/data/database/app_database.dart';
+import 'package:field_notes/data/settings/settings_keys.dart';
 import 'package:field_notes/data/sync/change_recorder.dart';
 import 'package:field_notes/data/sync/enrolment/enrolment_service.dart';
 import 'package:field_notes/data/sync/hlc.dart';
@@ -57,6 +58,10 @@ final class JoinMerge {
     await _readMeadowKey();
     await _db.transaction(() async {
       await writeSyncState(_db, joinPendingKey, _joinValue);
+      final List<String> ownMeadowPicks = await _ownMeadowPicks();
+      await (_db.delete(
+        _db.journalSettings,
+      )..where((t) => t.key.isIn(ownMeadowPicks))).go();
       await _db
           .update(_db.journalSettings)
           .write(JournalSettingsCompanion(fieldClocks: Value(_lowestClocks())));
@@ -109,6 +114,14 @@ final class JoinMerge {
     )..where((t) => t.key.equals(joinPendingKey))).go();
     await writeSyncState(_db, joinDoneKey, _joinValue);
   });
+
+  Future<List<String>> _ownMeadowPicks() async => <String>[
+    for (final JournalSetting row
+        in await _db.select(_db.journalSettings).get())
+      if (row.key.startsWith(SettingsKeys.meadowLandPrefix) ||
+          row.key.startsWith(SettingsKeys.meadowReplayedPrefix))
+        row.key,
+  ];
 
   Future<void> _enqueueAll(String table, Iterable<String> rowIds) async {
     final int now = _wallClock();
