@@ -35,7 +35,7 @@ Future<Uint8List?> _renderThrough(
         sky: skySceneAt(DateTime.utc(2026, 6, 10, 18), 53.55, -113.4667),
         morning: false,
       )
-      .then(
+      .then<void>(
         (Uint8List bytes) => png = bytes,
         onError: (Object error) => failure = error,
       );
