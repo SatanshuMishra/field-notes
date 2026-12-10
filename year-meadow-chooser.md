@@ -1,7 +1,7 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T10:15:26.913Z
-Next ids: c1 D5 R1 S1
+Updated: 2026-12-10T10:15:27.198Z
+Next ids: c1 D6 R1 S1
 
 ## Goal
 
@@ -23,6 +23,7 @@ The drive entered review and runs it next.
 - D2 lead: plan fail: retry: The plan was refused because five Steps wrote accessibility baseline files that mitosis treats as referee files. The baselines are now out of every write-set and the shared rule is amended. The Steps validate, and a scratch plan-only run exits 0.
 - D3 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D4 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
+- D5 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
