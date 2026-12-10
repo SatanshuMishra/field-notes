@@ -26,6 +26,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         LegacyTelemetry.clean(applicationContext)
         ClipboardImageBridge(applicationContext).register(flutterEngine.dartExecutor.binaryMessenger)
+        PictureSaver(applicationContext).register(flutterEngine.dartExecutor.binaryMessenger)
         UploadChannel(applicationContext).register(flutterEngine.dartExecutor.binaryMessenger)
         DeviceStorageChannel(applicationContext).register(flutterEngine.dartExecutor.binaryMessenger)
         AudioPeaksChannel().register(flutterEngine.dartExecutor.binaryMessenger)

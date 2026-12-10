@@ -8,6 +8,7 @@ private let jpegMime = "image/jpeg"
 private let convertedLongEdge = 2048
 private let jpegPasteboardType = NSPasteboard.PasteboardType("public.jpeg")
 private let heicPasteboardType = NSPasteboard.PasteboardType("public.heic")
+private let pngSignature: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
 
 final class ImagePasteboardBridge {
   private let channel: FlutterMethodChannel
@@ -49,6 +50,21 @@ final class ImagePasteboardBridge {
       convertOffMain(result: result) {
         CGImageSourceCreateWithURL(url as CFURL, nil)
       }
+    case "writePng":
+      guard let arguments = call.arguments as? [String: Any],
+        let bytes = arguments["bytes"] as? FlutterStandardTypedData,
+        isPng(bytes.data)
+      else {
+        result(
+          FlutterError(
+            code: "bad-arguments",
+            message: "writePng expects PNG bytes under \"bytes\"",
+            details: nil
+          )
+        )
+        return
+      }
+      result(self.writePng(bytes.data, to: NSPasteboard.general))
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -74,6 +90,11 @@ final class ImagePasteboardBridge {
     ]
   }
 
+  private func writePng(_ png: Data, to pasteboard: NSPasteboard) -> Bool {
+    pasteboard.clearContents()
+    return pasteboard.setData(png, forType: .png)
+  }
+
   private func readImage(from pasteboard: NSPasteboard, result: @escaping FlutterResult) {
     if let png = pasteboard.data(forType: .png) {
       result(imageAnswer(png, mime: pngMime))
@@ -94,6 +115,10 @@ final class ImagePasteboardBridge {
       CGImageSourceCreateWithData(data as CFData, nil)
     }
   }
+}
+
+private func isPng(_ data: Data) -> Bool {
+  return data.count > pngSignature.count && data.prefix(pngSignature.count).elementsEqual(pngSignature)
 }
 
 private func imageAnswer(_ bytes: Data, mime: String) -> [String: Any] {

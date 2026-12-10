@@ -90,10 +90,44 @@ bool _isAncestor(RenderObject ancestor, RenderObject node) {
   return false;
 }
 
+const List<Key> _circles = <Key>[
+  meadowFullScreenPlayKey,
+  meadowFullScreenSaveKey,
+  meadowFullScreenCloseKey,
+];
+
+void _expectCentredRow(
+  WidgetTester tester, {
+  required Size screen,
+  required double bottom,
+}) {
+  final List<Rect> circles = <Rect>[
+    for (final Key key in _circles) tester.getRect(find.byKey(key)),
+  ];
+  for (final Rect circle in circles) {
+    expect(circle.size, const Size(48, 48));
+    expect(circle.bottom, bottom);
+  }
+  expect(circles[1].left, closeTo(circles[0].right + 8, 0.01));
+  expect(circles[2].left, closeTo(circles[1].right + 8, 0.01));
+  expect(
+    (circles.first.left + circles.last.right) / 2,
+    closeTo(screen.width / 2, 0.01),
+  );
+  for (final Key key in _circles) {
+    final GlassSurface glass = tester.widget<GlassSurface>(
+      find.descendant(of: find.byKey(key), matching: find.byType(GlassSurface)),
+    );
+    expect(glass.tone, GlassTone.scene);
+    expect(glass.borderRadius, const BorderRadius.all(Radius.circular(24)));
+  }
+  expect(tester.widgetList(find.byType(MeadowGlassButton)), hasLength(3));
+}
+
 void main() {
   testWidgets(
-    'full screen puts its controls in a bottom row on the phone and the dock '
-    'on macOS',
+    'full screen puts three glass circles in a centred bottom row on the '
+    'phone and on macOS, with no title or dock',
     (WidgetTester tester) async {
       final ProviderContainer phone = await _pump(
         tester,
@@ -106,53 +140,18 @@ void main() {
         MeadowSceneMode.full,
       );
 
-      final Rect play = tester.getRect(find.byKey(meadowFullScreenPlayKey));
-      final Rect leave = tester.getRect(find.byKey(meadowFullScreenCloseKey));
-      final double rowBottom = _phone.height - _gestureBar - 12;
-      expect(play.height, 48);
-      expect(leave.size, const Size(48, 48));
-      expect(play.bottom, rowBottom);
-      expect(leave.bottom, rowBottom);
-      expect(play.left, 12);
-      expect(leave.right, _phone.width - 12);
-      expect(leave.left, closeTo(play.right + 8, 0.01));
-      for (final Key key in <Key>[
-        meadowFullScreenPlayKey,
-        meadowFullScreenCloseKey,
-      ]) {
-        final GlassSurface glass = tester.widget<GlassSurface>(
-          find.descendant(
-            of: find.byKey(key),
-            matching: find.byType(GlassSurface),
-          ),
-        );
-        expect(glass.tone, GlassTone.scene);
-        expect(glass.borderRadius, const BorderRadius.all(Radius.circular(14)));
-      }
-      expect(
-        find.descendant(
-          of: find.byKey(meadowFullScreenPlayKey),
-          matching: find.text('Play the day'),
-        ),
-        findsOneWidget,
+      _expectCentredRow(
+        tester,
+        screen: _phone,
+        bottom: _phone.height - _gestureBar - 12,
       );
       expect(find.byTooltip('Play the day'), findsOneWidget);
+      expect(find.byTooltip('Save a picture'), findsOneWidget);
       expect(find.byTooltip('Leave full screen'), findsOneWidget);
       expect(find.bySemanticsLabel('Leave full screen'), findsOneWidget);
-
-      final Rect label = tester.getRect(find.byKey(meadowFullScreenTitleKey));
-      expect(find.text('2026'), findsOneWidget);
-      expect(label.left, 14);
-      expect(label.top, 40);
-      final Iterable<Rect> controls = tester
-          .widgetList<MeadowGlassButton>(find.byType(MeadowGlassButton))
-          .map(
-            (MeadowGlassButton button) => tester.getRect(find.byWidget(button)),
-          );
-      expect(controls, hasLength(2));
-      for (final Rect control in controls) {
-        expect(control.top, greaterThan(_phone.height / 2));
-      }
+      expect(find.text('Play the day'), findsNothing);
+      expect(find.text('2026'), findsNothing);
+      expect(find.byKey(meadowTitleBlockKey), findsNothing);
       expect(find.byKey(meadowDockKey), findsNothing);
 
       await tester.tap(find.byKey(meadowFullScreenCloseKey));
@@ -168,33 +167,20 @@ void main() {
       expect(find.byTooltip('Full screen (F)'), findsOneWidget);
       await _enter(tester);
       expect(mac.read(meadowViewStateProvider).fullScreen, isNotNull);
-      expect(
-        tester.widget<MeadowStage>(find.byType(MeadowStage)).mode,
-        MeadowSceneMode.full,
+      final MeadowStage stage = tester.widget<MeadowStage>(
+        find.byType(MeadowStage),
       );
-      expect(find.byKey(meadowDockKey), findsOneWidget);
-      expect(find.byTooltip('Exit full screen (F)'), findsOneWidget);
-      expect(find.byTooltip('Full screen (F)'), findsNothing);
-      expect(find.bySemanticsLabel(meadowExitFullScreenLabel), findsOneWidget);
-      expect(
-        tester
-            .widget<MeadowGlyph>(
-              find.descendant(
-                of: find.byKey(meadowFullScreenButtonKey),
-                matching: find.byType(MeadowGlyph),
-              ),
-            )
-            .path,
-        same(meadowCollapseCorners),
-      );
-      expect(find.byKey(meadowFullScreenCloseKey), findsNothing);
-      expect(find.byKey(meadowFullScreenPlayKey), findsNothing);
-      expect(find.text('Every day, a bloom'), findsOneWidget);
-      final Rect dock = tester.getRect(find.byKey(meadowDockKey));
-      expect(dock.center.dx, closeTo(_window.width / 2, 0.5));
-      expect(dock.bottom, _window.height - 20);
+      expect(stage.mode, MeadowSceneMode.full);
+      expect(stage.compact, isFalse);
+      _expectCentredRow(tester, screen: _window, bottom: _window.height - 20);
+      expect(find.byTooltip('Leave full screen (F)'), findsOneWidget);
+      expect(find.bySemanticsLabel('Leave full screen'), findsOneWidget);
+      expect(find.byKey(meadowDockKey), findsNothing);
+      expect(find.byKey(meadowTitleBlockKey), findsNothing);
+      expect(find.byKey(meadowFullScreenButtonKey), findsNothing);
+      expect(find.text('Every day, a bloom'), findsNothing);
 
-      await tester.tap(find.byKey(meadowFullScreenButtonKey));
+      await tester.tap(find.byKey(meadowFullScreenCloseKey));
       await tester.pump();
       await tester.pump(meadowFullScreenFade + _frame);
       expect(mac.read(meadowViewStateProvider).fullScreen, isNull);
@@ -207,12 +193,9 @@ void main() {
     (WidgetTester tester) async {
       await _pump(tester, platform: TargetPlatform.android);
       await _enter(tester);
-      expect(find.byType(MeadowGlassButton), findsNWidgets(2));
+      expect(find.byType(MeadowGlassButton), findsNWidgets(3));
       expect(find.byType(MeadowDockShadows), findsNothing);
-      for (final Key key in <Key>[
-        meadowFullScreenPlayKey,
-        meadowFullScreenCloseKey,
-      ]) {
+      for (final Key key in _circles) {
         expect(
           tester.widget<MeadowGlassButton>(find.byKey(key)).grouped,
           isFalse,
@@ -244,7 +227,7 @@ void main() {
         expect(painter.shadows, GlassColors.scene.shadows, reason: '$key');
         expect(
           painter.borderRadius,
-          const BorderRadius.all(Radius.circular(meadowPhoneDockRadius)),
+          const BorderRadius.all(Radius.circular(meadowPhoneControlHeight / 2)),
           reason: '$key',
         );
       }

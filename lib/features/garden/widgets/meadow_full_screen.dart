@@ -1,11 +1,18 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:field_notes/app/shell/system_bars.dart';
 import 'package:field_notes/design/feedback/feedback.dart';
+import 'package:field_notes/design/focus/focus_ring.dart';
+import 'package:field_notes/design/icons/glyph_cross_fade.dart';
+import 'package:field_notes/design/icons/meadow_glyphs.dart' show meadowCamera;
+import 'package:field_notes/design/interaction/hover_fill.dart';
+import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/typography.dart';
-import 'package:field_notes/features/garden/garden_screen.dart';
+import 'package:field_notes/design/widgets/icon_sticker_button.dart';
+import 'package:field_notes/features/garden/platform/meadow_picture_out.dart';
+import 'package:field_notes/features/garden/render/meadow_picture.dart';
 import 'package:field_notes/features/garden/model/meadow_time_of_day.dart';
 import 'package:field_notes/features/garden/model/meadow_view_state.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
@@ -24,38 +31,46 @@ import 'package:field_notes/features/settings/settings_providers.dart';
 
 const Duration meadowFullScreenFade = Duration(milliseconds: 350);
 const String meadowFullScreenCloseLabel = 'Leave full screen';
+const String meadowFullScreenCloseTooltip = 'Leave full screen (F)';
 const String meadowFullScreenPlayLabel = meadowPlayTheDayLabel;
 const String meadowFullScreenPauseLabel = meadowPauseLabel;
+const String meadowSavePictureLabel = 'Save a picture';
+const String meadowSavePictureHeading = 'save a picture';
+const String meadowCopyImageLabel = 'Copy image';
+const String meadowSavePngLabel = 'Save as PNG';
+const String meadowSavePngDialogLabel = 'Save as PNG…';
+const String meadowSavePngNote = 'to Pictures';
+const String meadowPictureCopiedMessage = 'Picture copied.';
+const String meadowPictureSavedMessage = 'Picture saved.';
+const String meadowPictureFailedMessage = "Couldn't save the picture.";
 const ValueKey<String> meadowFullScreenCloseKey = ValueKey<String>(
   'meadow-full-screen-close',
 );
 const ValueKey<String> meadowFullScreenPlayKey = ValueKey<String>(
   'meadow-full-screen-play',
 );
+const ValueKey<String> meadowFullScreenSaveKey = ValueKey<String>(
+  'meadow-full-screen-save',
+);
 const ValueKey<String> meadowFullScreenRowKey = ValueKey<String>(
   'meadow-full-screen-row',
 );
-const Key meadowFullScreenTitleKey = ValueKey<String>(
-  'meadow-full-screen-title',
+const ValueKey<String> meadowSaveMenuKey = ValueKey<String>('meadow-save-menu');
+const ValueKey<String> meadowCopyImageKey = ValueKey<String>(
+  'meadow-copy-image',
 );
+const ValueKey<String> meadowSavePngKey = ValueKey<String>('meadow-save-png');
 const Color meadowFullScreenBackdrop = Color(0xFF1C1713);
 
-const Color _labelShadow = Color.fromRGBO(0, 0, 0, 0.35);
-const double _labelLeft = 14;
-const double _labelTop = 40;
-const double _rowInset = 12;
-const double _rowLift = 12;
+const double _phoneRowLift = 12;
+const double _deskRowBottom = 20;
 const double _rowGap = 8;
 const double _overlayGap = 12;
-const TextStyle _labelStyle = TextStyle(
-  fontFamily: TypographyTokens.accent,
-  fontSize: 22,
-  fontWeight: FontWeight.w700,
-  color: meadowCream,
-  shadows: <Shadow>[
-    Shadow(color: _labelShadow, offset: Offset(0, 1), blurRadius: 8),
-  ],
-);
+const double _menuGap = 10;
+const double _deskMenuWidth = 236;
+const double _deskRowHeight = 36;
+
+String meadowPictureFileName(int year) => 'Field Notes meadow $year.png';
 
 int _minutesOf(DateTime instant) {
   final DateTime local = instant.toLocal();
@@ -79,9 +94,12 @@ Future<void> openMeadowFullScreen(
             Animation<double> animation,
             Animation<double> secondaryAnimation,
           ) => _FullScreenRoute(
-            child: compact
-                ? _PhoneFullScreen(request: request, year: year, seed: seed)
-                : GardenScreen(fullScreen: request),
+            child: _MeadowFullScreen(
+              request: request,
+              year: year,
+              seed: seed,
+              compact: compact,
+            ),
           ),
       transitionsBuilder: (
         BuildContext routeContext,
@@ -141,25 +159,31 @@ class _FullScreenRouteState extends ConsumerState<_FullScreenRoute> {
   }
 }
 
-class _PhoneFullScreen extends ConsumerStatefulWidget {
-  const _PhoneFullScreen({
+enum _PictureWay { copy, save }
+
+class _MeadowFullScreen extends ConsumerStatefulWidget {
+  const _MeadowFullScreen({
     required this.request,
     required this.year,
     required this.seed,
+    required this.compact,
   });
 
   final MeadowFullScreenRequest request;
   final MeadowYear year;
   final int seed;
+  final bool compact;
 
   @override
-  ConsumerState<_PhoneFullScreen> createState() => _PhoneFullScreenState();
+  ConsumerState<_MeadowFullScreen> createState() => _MeadowFullScreenState();
 }
 
-class _PhoneFullScreenState extends ConsumerState<_PhoneFullScreen>
+class _MeadowFullScreenState extends ConsumerState<_MeadowFullScreen>
     with SingleTickerProviderStateMixin {
   late final MeadowDayPlayer _player;
   late int? _hour = widget.request.hourMinutes;
+  bool _menuOpen = false;
+  bool _rendering = false;
 
   @override
   void initState() {
@@ -185,17 +209,91 @@ class _PhoneFullScreenState extends ConsumerState<_PhoneFullScreen>
     }
   }
 
+  void _openMenu() => setState(() => _menuOpen = true);
+
+  void _closeMenu() => setState(() => _menuOpen = false);
+
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
-    if (event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.escape) {
+    if (event is! KeyDownEvent) {
+      return KeyEventResult.ignored;
+    }
+    final LogicalKeyboardKey key = event.logicalKey;
+    if (key == LogicalKeyboardKey.escape) {
+      if (_menuOpen) {
+        _closeMenu();
+      } else {
+        _close();
+      }
+      return KeyEventResult.handled;
+    }
+    final HardwareKeyboard keyboard = HardwareKeyboard.instance;
+    if (!widget.compact &&
+        key == LogicalKeyboardKey.keyF &&
+        !keyboard.isMetaPressed &&
+        !keyboard.isControlPressed &&
+        !keyboard.isAltPressed) {
       _close();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
 
+  Future<void> _sendPicture(
+    _PictureWay way, {
+    required SkyScene sky,
+    required bool morning,
+  }) async {
+    setState(() {
+      _menuOpen = false;
+      _rendering = true;
+    });
+    final MeadowPictureOut out = ref.read(meadowPictureOutProvider);
+    final MeadowYear year = widget.year;
+    String? message;
+    try {
+      final Uint8List png = await meadowPicture(
+        year: year,
+        seed: widget.seed,
+        sky: sky,
+        morning: morning,
+        growthPoint: widget.request.growthPoint,
+      );
+      message = switch (way) {
+        _PictureWay.copy =>
+          await out.copyPng(png)
+              ? meadowPictureCopiedMessage
+              : meadowPictureFailedMessage,
+        _PictureWay.save => switch (await out.savePng(
+          png,
+          meadowPictureFileName(year.year),
+        )) {
+          PictureSaveOutcome.saved => meadowPictureSavedMessage,
+          PictureSaveOutcome.dismissed => null,
+          PictureSaveOutcome.failed => meadowPictureFailedMessage,
+        },
+      };
+    } on Exception {
+      message = meadowPictureFailedMessage;
+    } finally {
+      if (mounted) {
+        setState(() => _rendering = false);
+      }
+    }
+    if (!mounted || message == null) {
+      return;
+    }
+    showTransientToast(
+      context,
+      message,
+      glyph: message == meadowPictureFailedMessage
+          ? IconStickerGlyph.close
+          : IconStickerGlyph.check,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final bool compact = widget.compact;
     final SkyMoment moment = ref.watch(skyTimeProvider);
     final SkyLocation location =
         ref.watch(skyLocationProvider).value ??
@@ -216,8 +314,28 @@ class _PhoneFullScreenState extends ConsumerState<_PhoneFullScreen>
     final String playLabel = playing
         ? meadowFullScreenPauseLabel
         : meadowFullScreenPlayLabel;
-    final double gesture = MediaQuery.viewPaddingOf(context).bottom;
-    final double rowBottom = gesture + _rowLift;
+    final double rowBottom = compact
+        ? MediaQuery.viewPaddingOf(context).bottom + _phoneRowLift
+        : _deskRowBottom;
+    final double menuBottom = rowBottom + meadowPhoneControlHeight + _menuGap;
+    final List<Widget> rows = <Widget>[
+      _PictureRow(
+        key: meadowCopyImageKey,
+        label: meadowCopyImageLabel,
+        compact: compact,
+        autofocus: !compact,
+        onPressed: () =>
+            _sendPicture(_PictureWay.copy, sky: sky, morning: morning),
+      ),
+      _PictureRow(
+        key: meadowSavePngKey,
+        label: compact ? meadowSavePngLabel : meadowSavePngDialogLabel,
+        note: compact ? meadowSavePngNote : null,
+        compact: compact,
+        onPressed: () =>
+            _sendPicture(_PictureWay.save, sky: sky, morning: morning),
+      ),
+    ];
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: systemBarsOverColor(sky.skyTop),
       child: Focus(
@@ -234,82 +352,245 @@ class _PhoneFullScreenState extends ConsumerState<_PhoneFullScreen>
               sky: sky,
               morning: morning,
               mode: MeadowSceneMode.full,
-              compact: true,
+              compact: compact,
               growthPoint: widget.request.growthPoint,
-              overlayBottom: rowBottom + meadowPhoneControlHeight + _overlayGap,
+              glassTips: !compact,
+              overlayBottom: compact
+                  ? rowBottom + meadowPhoneControlHeight + _overlayGap
+                  : null,
               pausesWhenInactive: pausesWhenInactive,
             ),
             Positioned(
-              left: _labelLeft,
-              top: _labelTop,
-              right: _labelLeft,
-              child: IgnorePointer(
-                child: Text(
-                  key: meadowFullScreenTitleKey,
-                  '${widget.year.year}',
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style: _labelStyle,
-                ),
-              ),
-            ),
-            Positioned(
-              left: _rowInset,
-              right: _rowInset,
+              left: 0,
+              right: 0,
               bottom: rowBottom,
-              child: MeadowChromeBlock(
-                child: Row(
-                  key: meadowFullScreenRowKey,
-                  children: <Widget>[
-                    Expanded(
-                      child: MeadowGlassButton(
+              child: Center(
+                child: MeadowChromeBlock(
+                  child: Row(
+                    key: meadowFullScreenRowKey,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      MeadowGlassButton(
                         key: meadowFullScreenPlayKey,
                         label: playLabel,
-                        tooltip: meadowFullScreenPlayLabel,
+                        tooltip: playLabel,
+                        width: meadowPhoneControlHeight,
                         onPressed: () =>
                             _togglePlay(hour ?? _minutesOf(moment.instant)),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: <Widget>[
-                            CustomPaint(
-                              size: const Size.square(12),
-                              painter: MeadowPlayGlyphPainter(
-                                glyph: playing
-                                    ? MeadowPlayGlyph.pause
-                                    : MeadowPlayGlyph.play,
-                                color: meadowCream,
-                              ),
+                        child: GlyphCrossFade(
+                          child: CustomPaint(
+                            key: ValueKey<bool>(playing),
+                            size: const Size.square(13),
+                            painter: MeadowPlayGlyphPainter(
+                              glyph: playing
+                                  ? MeadowPlayGlyph.pause
+                                  : MeadowPlayGlyph.play,
+                              color: meadowCream,
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              playLabel,
-                              maxLines: 1,
-                              softWrap: false,
-                              style: meadowSans(13),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: _rowGap),
-                    MeadowGlassButton(
-                      key: meadowFullScreenCloseKey,
-                      label: meadowFullScreenCloseLabel,
-                      tooltip: meadowFullScreenCloseLabel,
-                      width: meadowPhoneControlHeight,
-                      onPressed: _close,
-                      child: MeadowGlyph(
-                        path: meadowCross,
-                        size: 16,
-                        stroke: 2.4,
+                      const SizedBox(width: _rowGap),
+                      MeadowGlassButton(
+                        key: meadowFullScreenSaveKey,
+                        label: meadowSavePictureLabel,
+                        tooltip: meadowSavePictureLabel,
+                        width: meadowPhoneControlHeight,
+                        selected: _menuOpen,
+                        onPressed: _rendering ? null : _openMenu,
+                        child: MeadowGlyph(
+                          path: meadowCamera,
+                          size: 18,
+                          stroke: 1.8,
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: _rowGap),
+                      MeadowGlassButton(
+                        key: meadowFullScreenCloseKey,
+                        label: meadowFullScreenCloseLabel,
+                        tooltip: compact
+                            ? meadowFullScreenCloseLabel
+                            : meadowFullScreenCloseTooltip,
+                        width: meadowPhoneControlHeight,
+                        onPressed: _close,
+                        child: MeadowGlyph(
+                          path: meadowCross,
+                          size: 16,
+                          stroke: 2.4,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
+            if (_menuOpen && compact)
+              Positioned.fill(
+                child: MeadowGlassPopover(
+                  key: meadowSaveMenuKey,
+                  bottom: menuBottom,
+                  onDismiss: _closeMenu,
+                  heading: meadowSavePictureHeading,
+                  gap: 2,
+                  children: rows,
+                ),
+              ),
+            if (_menuOpen && !compact)
+              Positioned.fill(
+                child: _DeskPictureMenu(
+                  key: meadowSaveMenuKey,
+                  bottom: menuBottom,
+                  onDismiss: _closeMenu,
+                  children: rows,
+                ),
+              ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DeskPictureMenu extends StatelessWidget {
+  const _DeskPictureMenu({
+    super.key,
+    required this.bottom,
+    required this.onDismiss,
+    required this.children,
+  });
+
+  final double bottom;
+  final VoidCallback onDismiss;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        ModalBarrier(
+          color: meadowPopoverScrim,
+          onDismiss: onDismiss,
+          semanticsLabel: meadowPopoverDismissLabel,
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: bottom,
+          child: Center(
+            child: SizedBox(
+              width: _deskMenuWidth,
+              child: MeadowRise(
+                child: MeadowChromeBlock(
+                  child: MeadowGlass(
+                    key: meadowPopoverKey,
+                    borderRadius: const BorderRadius.all(Radius.circular(16)),
+                    padding: const EdgeInsets.all(7),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 4, 8, 2),
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              meadowSavePictureHeading,
+                              style: meadowHandStyle(15),
+                            ),
+                          ),
+                        ),
+                        ...children,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PictureRow extends StatelessWidget {
+  const _PictureRow({
+    super.key,
+    required this.label,
+    required this.compact,
+    required this.onPressed,
+    this.note,
+    this.autofocus = false,
+  });
+
+  final String label;
+  final String? note;
+  final bool compact;
+  final bool autofocus;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final BorderRadius radius = BorderRadius.all(
+      Radius.circular(compact ? 14 : 12),
+    );
+    final TextStyle name = compact
+        ? const TextStyle(
+            fontFamily: TypographyTokens.serif,
+            fontSize: 17,
+            fontWeight: FontWeight.w500,
+            color: meadowCream,
+          )
+        : meadowSans(13);
+    final String? shownNote = note;
+    return Pressable(
+      label: shownNote == null ? label : '$label, $shownNote',
+      onPressed: onPressed,
+      autofocus: autofocus,
+      surface: FocusRingSurface.dark,
+      placement: FocusRingPlacement.edge,
+      borderRadius: radius,
+      paintsHover: false,
+      builder: (BuildContext context, bool hovered) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: meadowGlassWhite(hovered ? 0.1 : 0),
+          borderRadius: radius,
+        ),
+        child: HoverFill(
+          surface: FocusRingSurface.dark,
+          hovered: hovered,
+          borderRadius: radius,
+          child: SizedBox(
+            height: compact ? meadowPhoneControlHeight : _deskRowHeight,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 12),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: name,
+                    ),
+                  ),
+                  if (shownNote != null)
+                    Text(
+                      shownNote,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: meadowSans(
+                        compact ? 12 : 11,
+                        opacity: 0.72,
+                        weight: FontWeight.w500,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -1,11 +1,25 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:field_notes/features/garden/platform/meadow_picture_out.dart';
 import 'package:field_notes/features/note_engine/platform/image_pasteboard.dart';
 
 const MethodChannel _channel = MethodChannel(imagePasteboardChannelName);
+
+final Uint8List _png = Uint8List.fromList(<int>[
+  0x89,
+  0x50,
+  0x4E,
+  0x47,
+  0x0D,
+  0x0A,
+  0x1A,
+  0x0A,
+  0x00,
+]);
 
 List<MethodCall> _mockChannel(Object? Function(MethodCall) answer) {
   final List<MethodCall> calls = <MethodCall>[];
@@ -182,16 +196,90 @@ void main() {
     });
   });
 
+  group('the meadow picture on macOS', () {
+    test(
+      'copying hands the pasteboard bridge the PNG and reports its answer',
+      () async {
+        final List<MethodCall> calls = _mockChannel((MethodCall call) => true);
+        const PlatformMeadowPictureOut out = PlatformMeadowPictureOut(
+          platform: TargetPlatform.macOS,
+        );
+
+        expect(await out.copyPng(_png), isTrue);
+
+        expect(calls, hasLength(1));
+        expect(calls.single.method, writePngMethod);
+        expect(calls.single.arguments, <String, Object?>{
+          pictureBytesArgument: _png,
+        });
+      },
+    );
+
+    test('a refused copy reaches the caller as a platform error', () async {
+      _mockChannel(
+        (MethodCall call) =>
+            throw PlatformException(code: 'bad-arguments', message: 'no PNG'),
+      );
+      const PlatformMeadowPictureOut out = PlatformMeadowPictureOut(
+        platform: TargetPlatform.macOS,
+      );
+
+      await expectLater(
+        out.copyPng(_png),
+        throwsA(
+          isA<PlatformException>().having(
+            (PlatformException error) => error.code,
+            'code',
+            'bad-arguments',
+          ),
+        ),
+      );
+    });
+
+    test(
+      'saving opens the save dialog with the name and reports the outcome',
+      () async {
+        final List<(String, Uint8List)> asked = <(String, Uint8List)>[];
+        Uri? chosen = Uri.file(
+          '/Users/me/Pictures/Field Notes meadow 2026.png',
+        );
+        final PlatformMeadowPictureOut out = PlatformMeadowPictureOut(
+          platform: TargetPlatform.macOS,
+          saveFile:
+              ({
+                required String fileName,
+                required Uint8List bytes,
+                required WindowsOptions windowsOptions,
+              }) async {
+                asked.add((fileName, bytes));
+                return chosen;
+              },
+        );
+
+        expect(
+          await out.savePng(_png, 'Field Notes meadow 2026.png'),
+          PictureSaveOutcome.saved,
+        );
+        chosen = null;
+        expect(
+          await out.savePng(_png, 'Field Notes meadow 2026.png'),
+          PictureSaveOutcome.dismissed,
+        );
+        expect(asked, <(String, Uint8List)>[
+          ('Field Notes meadow 2026.png', _png),
+          ('Field Notes meadow 2026.png', _png),
+        ]);
+      },
+    );
+  });
+
   group('macOS pasteboard bridge sources', () {
-    final String bridge = File(
-      'macos/Runner/ImagePasteboardBridge.swift',
-    ).readAsStringSync();
-    final String window = File(
-      'macos/Runner/MainFlutterWindow.swift',
-    ).readAsStringSync();
-    final String project = File(
-      'macos/Runner.xcodeproj/project.pbxproj',
-    ).readAsStringSync();
+    final String bridge = File('macos/Runner/ImagePasteboardBridge.swift')
+        .readAsStringSync();
+    final String window = File('macos/Runner/MainFlutterWindow.swift')
+        .readAsStringSync();
+    final String project = File('macos/Runner.xcodeproj/project.pbxproj')
+        .readAsStringSync();
 
     test('the bridge reads the pasteboard and converts with ImageIO', () {
       for (final String fragment in <String>[
@@ -210,6 +298,22 @@ void main() {
         expect(bridge, contains(fragment));
       }
     });
+
+    test(
+      'the bridge writes the PNG it is handed to the general pasteboard',
+      () {
+        for (final String fragment in <String>[
+          'case "$writePngMethod":',
+          'arguments["$pictureBytesArgument"] as? FlutterStandardTypedData',
+          'isPng(bytes.data)',
+          'self.writePng(bytes.data, to: NSPasteboard.general)',
+          'pasteboard.clearContents()',
+          'pasteboard.setData(png, forType: .png)',
+        ]) {
+          expect(bridge, contains(fragment));
+        }
+      },
+    );
 
     test('the window registers the bridge after spell check', () {
       expect(window, contains('ImagePasteboardBridge(messenger:'));
