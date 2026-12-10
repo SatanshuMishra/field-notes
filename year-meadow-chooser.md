@@ -1,7 +1,7 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T10:44:08.754Z
-Next ids: c1 D8 R1 S1
+Updated: 2026-12-10T10:44:08.999Z
+Next ids: c1 D9 R1 S1
 
 ## Goal
 
@@ -26,6 +26,7 @@ The drive parked at lead for the owner: All 11 findings are outside-run and the 
 - D5 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D6 lead: validate lead: validate: the lead reason stays in the run home for a review-loop failure
 - D7 lead: validate fail: retry: the lead reason stays in the run home for a review-loop failure
+- D8 lead: validate lead: park: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
