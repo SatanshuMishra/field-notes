@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: active
-Updated: 2026-12-10T00:51:18.762Z
+Updated: 2026-12-10T00:51:22.939Z
 Next ids: c1 D2 R1 S1
 
 ## Goal
@@ -15,7 +15,7 @@ Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, 
 
 ## Next step
 
-The drive entered lead and runs it next.
+The drive parked at lead for the owner: lead: the lead call failed twice for the same input: lead agent exited with code 1; it resumes on pipeline drive event --name resume.
 
 ## Decisions in force
 
