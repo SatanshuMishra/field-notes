@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: active
-Updated: 2026-12-09T23:43:45.391Z
+Updated: 2026-12-10T00:10:35.160Z
 Next ids: c1 D1 R1 S1
 
 ## Goal
@@ -11,11 +11,11 @@ Ship the owner-approved designs on canvas 5eac230d-f854-4d52-8c40-78a09325db45 a
 
 ## Where things stand
 
-Not started.
+Interphase running unattended (feature pathway, full lane, no interview by the owner's "Work autonomously"). Record holds 16 seams, criteria 5.1-5.26 (5.15 and 5.22 unproven, VM lab only) and 13 Steps in four MSPs: meadow-year, icon-circles, update-popup, data-reset. Surface probes pass. Spec draft at docs/specs/year-meadow-chooser.md. Lock feasibility still fails on existing tests that touch changed files; a run of the existing suite against the prototype with the approved flags is deciding which tests each Step must update.
 
 ## Next step
 
-Run the interphase feature interview (full lane) with the request built from the approved canvas pages, asking only the open approval questions.
+Finish the existing-test classification from the prototype suite run (scratchpad year/spec/proto_suite.json, flags-off baseline for its failures), write Step test files and the unaffected list, rerun lock_feasibility and check_record --complete, render, review, then pipeline stage 2.
 
 ## Decisions in force
 
