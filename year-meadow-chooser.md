@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: active
-Updated: 2026-12-10T00:11:14.161Z
+Updated: 2026-12-10T00:31:14.162Z
 Next ids: c1 D1 R1 S1
 
 ## Goal
@@ -11,11 +11,11 @@ Ship the owner-approved designs on canvas 5eac230d-f854-4d52-8c40-78a09325db45 a
 
 ## Where things stand
 
-Interphase running unattended (feature pathway, full lane, no interview by the owner's "Work autonomously"). Record holds 16 seams, criteria 5.1-5.26 (5.15 and 5.22 unproven, VM lab only) and 13 Steps in four MSPs: meadow-year, icon-circles, update-popup, data-reset. Surface probes pass. Spec draft at docs/specs/year-meadow-chooser.md. Lock feasibility still fails on existing tests that touch changed files; a run of the existing suite against the prototype with the approved flags is deciding which tests each Step must update.
+Interphase running unattended (feature pathway, full lane, no interview by the owner's "Work autonomously"). Record holds 16 seams, criteria 5.1-5.26 (5.15 and 5.22 unproven, VM lab only) and 13 Steps in four MSPs: meadow-year, icon-circles, update-popup, data-reset. Surface probes pass. Spec draft at docs/specs/year-meadow-chooser.md. Record passes check_record --complete, surface probes and lock feasibility; spec and items render and pass their checks; the one spec review is running. MSPs are now icon-circles (base), meadow-year and settings-update stacked on it. Existing tests each Step updates came from running the suite against the prototype with the approved flags (74 files fail there; the note and sticker goldens fail on main too, an environment difference).
 
 ## Next step
 
-Finish the existing-test classification from the prototype suite run (scratchpad year/spec/proto_suite.json, flags-off baseline for its failures), write Step test files and the unaffected list, rerun lock_feasibility and check_record --complete, render, review, then pipeline stage 2.
+Fix the issues the spec reviewer reports (once), rerender and rerun check_spec and check_items, then Phase 10: glossary terms, ADR for per-year land in synced journal settings, guard verify --unattended, delete the guard, status handed-off; then pipeline stage 2.
 
 ## Decisions in force
 
@@ -29,4 +29,4 @@ Finish the existing-test classification from the prototype suite run (scratchpad
 - Prototype worktree: /Users/satanshumishra/.mitosis/fireplace/year-meadow-renders (uncommitted, YearProbe flags)
 - Render harness: test/zz_probe/render_app_screens_test.dart in that worktree; scratch tools /private/tmp/claude-501/s/833439560856/scratchpad/year/tools
 - Interphase package: docs/specs/year-meadow-chooser.{md,record.json,decisions.md,mock/} in the owner's checkout; record builders build_record.py and build_steps.py in scratchpad year/spec
-- Prototype worktree's year_probe.dart and sweep_probe.dart hold the approved flags for the suite run; originals saved as scratchpad year/spec/*.orig.dart and must be restored after
+- Prototype suite results: scratchpad year/spec/proto_suite.json and proto_fails.txt; test ownership and unaffected reasons: classify.py there
