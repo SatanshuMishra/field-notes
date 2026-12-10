@@ -120,7 +120,7 @@ final class YearMeadowMomentProvider
   }
 }
 
-String _$yearMeadowMomentHash() => r'4441ee1f4fed98557df1e2adfd54633a0698dd25';
+String _$yearMeadowMomentHash() => r'4ade61823114e92249efd3e05f177d42902de726';
 
 @ProviderFor(meadowNeedsPick)
 final meadowNeedsPickProvider = MeadowNeedsPickProvider._();

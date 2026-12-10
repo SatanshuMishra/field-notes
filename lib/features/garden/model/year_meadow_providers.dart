@@ -4,6 +4,7 @@ import 'package:field_notes/data/settings/settings_keys.dart';
 import 'package:field_notes/features/garden/model/year_meadow_calendar.dart';
 import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/state/repository_providers.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart'
     show ProviderListenableSelect;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -26,12 +27,21 @@ Future<Set<int>> meadowReplayedYears(Ref ref) {
 
 @Riverpod(keepAlive: true)
 Future<YearMeadowMoment> yearMeadowMoment(Ref ref) async {
-  final DateTime local = ref.watch(skyClockProvider)().toLocal();
-  final Timer boundary = Timer(
-    _nextYearMeadowBoundary(local).difference(local),
-    () => ref.invalidateSelf(),
+  final DateTime Function() clock = ref.watch(skyClockProvider);
+  final DateTime local = clock().toLocal();
+  final DateTime next = _nextYearMeadowBoundary(local);
+  final Timer boundary = Timer(next.difference(local), ref.invalidateSelf);
+  final AppLifecycleListener lifecycle = AppLifecycleListener(
+    onResume: () {
+      if (!clock().toLocal().isBefore(next)) {
+        ref.invalidateSelf();
+      }
+    },
   );
-  ref.onDispose(boundary.cancel);
+  ref.onDispose(() {
+    boundary.cancel();
+    lifecycle.dispose();
+  });
   final (Map<int, int> picks, Set<int> replayed) = await (
     ref.watch(meadowYearLandsProvider.future),
     ref.watch(meadowReplayedYearsProvider.future),
