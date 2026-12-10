@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: active
-Updated: 2026-12-10T00:31:14.162Z
+Updated: 2026-12-10T00:32:40.232Z
 Next ids: c1 D1 R1 S1
 
 ## Goal
@@ -30,3 +30,5 @@ Fix the issues the spec reviewer reports (once), rerender and rerun check_spec a
 - Render harness: test/zz_probe/render_app_screens_test.dart in that worktree; scratch tools /private/tmp/claude-501/s/833439560856/scratchpad/year/tools
 - Interphase package: docs/specs/year-meadow-chooser.{md,record.json,decisions.md,mock/} in the owner's checkout; record builders build_record.py and build_steps.py in scratchpad year/spec
 - Prototype suite results: scratchpad year/spec/proto_suite.json and proto_fails.txt; test ownership and unaffected reasons: classify.py there
+- Glossary terms (Land, Land pick, Fallback land, Candidate land, Next-year button, Picking hint, Replay, Forward circle, Waiting line, Free up space, Reset application) in GLOSSARY.md; ADR docs/adr/0014-keep-each-year-s-land-pick-as-its-own-synced-journal-setting.md
+- Run facts: ~/.mitosis/fireplace/year-meadow-chooser/facts.json
