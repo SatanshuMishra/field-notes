@@ -308,7 +308,7 @@ Future<void> _moveOn(WidgetTester tester, ShellLayout layout) async {
     case ShellLayout.sidebar:
       await tester.tap(find.byKey(onboardingPrimaryKey));
     case ShellLayout.bottomBar:
-      expect(find.byKey(onboardingPrimaryKey), findsNothing);
+      expect(find.byKey(onboardingPrimaryKey), findsOneWidget);
       await tester.flingFrom(
         tester.getCenter(find.byType(OnboardingFrame)),
         const Offset(-120, 0),
@@ -323,14 +323,8 @@ Future<void> _finish(WidgetTester tester, ShellLayout layout) async {
   expect(find.byType(TourChapter), findsOneWidget);
   expect(
     find.descendant(
-      of: find.byKey(switch (layout) {
-        ShellLayout.sidebar => onboardingPrimaryKey,
-        ShellLayout.bottomBar => onboardingCueKey,
-      }),
-      matching: find.text(switch (layout) {
-        ShellLayout.sidebar => 'Start journaling',
-        ShellLayout.bottomBar => 'swipe to start journaling',
-      }),
+      of: find.byKey(onboardingPrimaryKey),
+      matching: find.text('Start journaling'),
     ),
     findsOneWidget,
   );

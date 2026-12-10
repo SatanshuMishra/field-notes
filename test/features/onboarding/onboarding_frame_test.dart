@@ -142,6 +142,18 @@ Finder get _cue => find.byKey(onboardingCueKey);
 Finder _cueReading(String text) =>
     find.descendant(of: _cue, matching: find.text(text));
 
+Finder get _cueText => find.descendant(of: _cue, matching: find.byType(Text));
+
+void _expectForward(
+  WidgetTester tester, {
+  required bool ready,
+  required String reason,
+}) => expect(
+  tester.getSemantics(_primary),
+  isSemantics(hasEnabledState: true, isEnabled: ready),
+  reason: reason,
+);
+
 Future<void> _swipe(WidgetTester tester, double dx) async {
   final Rect frame = tester.getRect(find.byType(OnboardingFrame));
   await tester.flingFrom(
@@ -253,7 +265,7 @@ void main() {
   );
 
   testWidgets(
-    'the phone has no primary button and swipes through every chapter to the tour',
+    'the phone swipes through every chapter to the tour beside the forward circle',
     (WidgetTester tester) async {
       await _onLayout(ShellLayout.bottomBar, () async {
         await _pumpApp(tester, ShellLayout.bottomBar);
@@ -264,7 +276,7 @@ void main() {
         await _settle(tester);
         for (final OnboardingChapter chapter in OnboardingChapter.values) {
           expect(_chapter(tester), chapter);
-          expect(_primary, findsNothing, reason: '$chapter');
+          expect(_primary, findsOneWidget, reason: '$chapter');
           expect(find.text('Next'), findsNothing, reason: '$chapter');
           expect(find.text('Begin'), findsNothing, reason: '$chapter');
           if (chapter == OnboardingChapter.tour) {
@@ -278,7 +290,7 @@ void main() {
           }
         }
         expect(find.byType(TourChapter), findsOneWidget);
-        expect(_cueReading('swipe to start journaling'), findsOneWidget);
+        expect(_primaryReading('Start journaling'), findsOneWidget);
       });
     },
   );
@@ -317,11 +329,11 @@ void main() {
           chapter.isStory ? findsOneWidget : findsNothing,
           reason: '$chapter',
         );
-        expect(_primary, findsNothing, reason: '$chapter');
+        expect(_primary, findsOneWidget, reason: '$chapter');
         if (chapter.isStory) {
           await _finishTask(tester);
           expect(_skip, findsOneWidget, reason: '$chapter done');
-          expect(_primary, findsNothing, reason: '$chapter done');
+          expect(_primary, findsOneWidget, reason: '$chapter done');
         }
       }
       expect(find.text('Skip to setup'), findsNothing);
@@ -335,40 +347,35 @@ void main() {
     });
   });
 
-  testWidgets('the phone cue names what is left and then says to swipe on', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('the phone middle names what is left and goes quiet once the '
+      'forward circle is ready', (WidgetTester tester) async {
     await _onLayout(ShellLayout.bottomBar, () async {
       await _pumpApp(tester, ShellLayout.bottomBar);
       final OnboardingController controller = _controller(tester);
-      expect(_cueReading(''), findsOneWidget);
-      expect(find.byKey(onboardingCueTrackKey), findsNothing);
+      expect(_cueText, findsNothing);
+      _expectForward(tester, ready: false, reason: 'unplanted');
 
       controller.plant();
       await _settle(tester);
-      expect(_cueReading('growing…'), findsOneWidget);
-      expect(find.byKey(onboardingCueTrackKey), findsNothing);
+      expect(_cueReading('Growing'), findsOneWidget);
+      _expectForward(tester, ready: false, reason: 'growing');
       controller.markGrown();
       await _settle(tester);
-      expect(_cueReading('swipe to continue'), findsOneWidget);
-      expect(find.byKey(onboardingCueTrackKey), findsOneWidget);
+      expect(_cueText, findsNothing);
+      _expectForward(tester, ready: true, reason: 'grown');
 
       for (final (OnboardingChapter chapter, String waiting)
           in <(OnboardingChapter, String)>[
-            (OnboardingChapter.moment, 'write a line or two'),
-            (OnboardingChapter.month, 'drag the slider below'),
-            (OnboardingChapter.year, 'let the year grow'),
+            (OnboardingChapter.moment, 'Write a line or two'),
+            (OnboardingChapter.month, 'Drag the slider below'),
+            (OnboardingChapter.year, 'Let the year grow'),
           ]) {
         await _walkTo(tester, chapter);
         expect(_cueReading(waiting), findsOneWidget, reason: '$chapter');
-        expect(find.byKey(onboardingCueTrackKey), findsNothing);
+        _expectForward(tester, ready: false, reason: '$chapter');
         await _finishTask(tester);
-        expect(
-          _cueReading('swipe to continue'),
-          findsOneWidget,
-          reason: '$chapter done',
-        );
-        expect(find.byKey(onboardingCueTrackKey), findsOneWidget);
+        expect(_cueText, findsNothing, reason: '$chapter done');
+        _expectForward(tester, ready: true, reason: '$chapter done');
       }
 
       for (final OnboardingChapter chapter in <OnboardingChapter>[
@@ -383,14 +390,12 @@ void main() {
         } else {
           await _walkTo(tester, chapter);
         }
-        expect(
-          _cueReading('swipe to continue'),
-          findsOneWidget,
-          reason: '$chapter',
-        );
+        expect(_cueText, findsNothing, reason: '$chapter');
+        _expectForward(tester, ready: true, reason: '$chapter');
       }
       await _walkTo(tester, OnboardingChapter.tour);
-      expect(_cueReading('swipe to start journaling'), findsOneWidget);
+      expect(_primaryReading('Start journaling'), findsOneWidget);
+      expect(find.textContaining('swipe to'), findsNothing);
     });
   });
 
@@ -540,8 +545,7 @@ void main() {
                 tester.getRect(find.byKey(onboardingControlBarKey)).top,
               ),
             );
-            expect(_primary, findsNothing);
-            expect(_cueReading('swipe to start journaling'), findsOneWidget);
+            expect(_primaryReading('Start journaling'), findsOneWidget);
           }
         });
       }

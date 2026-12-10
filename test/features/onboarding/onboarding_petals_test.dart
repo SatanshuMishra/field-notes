@@ -193,7 +193,7 @@ Future<void> _advance(WidgetTester tester, ShellLayout layout) async {
     await tester.tap(find.byKey(onboardingPrimaryKey));
     return;
   }
-  expect(find.byKey(onboardingPrimaryKey), findsNothing);
+  expect(find.byKey(onboardingPrimaryKey), findsOneWidget);
   final Rect frame = tester.getRect(find.byType(OnboardingFrame));
   await tester.flingFrom(
     Offset(frame.center.dx, frame.top + frame.height * 0.45),
