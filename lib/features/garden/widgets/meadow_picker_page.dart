@@ -83,15 +83,25 @@ class _MeadowPickerPageState extends ConsumerState<MeadowPickerPage> {
     }
   }
 
-  void _back() => Navigator.of(context).maybePop();
+  void _back() {
+    if (!_keeping) {
+      Navigator.of(context).maybePop();
+    }
+  }
 
   Future<void> _keep(int seed) async {
     if (_keeping) {
       return;
     }
     setState(() => _keeping = true);
+    final ProviderContainer container = ProviderScope.containerOf(
+      context,
+      listen: false,
+    );
     try {
-      await ref.read(settingsRepositoryProvider).setYearLand(widget.year, seed);
+      await container
+          .read(settingsRepositoryProvider)
+          .setYearLand(widget.year, seed);
     } catch (error) {
       debugPrint('Could not keep the land of ${widget.year}: $error');
       if (mounted) {
@@ -100,7 +110,7 @@ class _MeadowPickerPageState extends ConsumerState<MeadowPickerPage> {
       }
       return;
     }
-    ref.invalidate(meadowYearLandsProvider);
+    container.invalidate(meadowYearLandsProvider);
     if (mounted) {
       Navigator.of(context).pop(seed);
     }
@@ -119,36 +129,39 @@ class _MeadowPickerPageState extends ConsumerState<MeadowPickerPage> {
         (nextYear ? moment.pickerLine : null) ?? meadowPickerOpenLine(year);
     final int? kept = lands.value?[year];
     final int? shown = _shown;
-    return CallbackShortcuts(
-      bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.escape): _back,
-      },
-      child: Focus(
-        autofocus: true,
-        child: Material(
-          type: MaterialType.transparency,
-          child: ColoredBox(
-            color: meadowFullScreenBackdrop,
-            child: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                MeadowPickingStage(
-                  year: year,
-                  layout: layout,
-                  kicker: meadowPickerKicker(year),
-                  title: line,
-                  hintLead: meadowPickerLead(year),
-                  locked: locked,
-                  onLandShown: _landShown,
-                ),
-                _bottomRow(
-                  layout: layout,
-                  year: year,
-                  locked: locked,
-                  kept: kept,
-                  shown: lands.hasValue ? shown : null,
-                ),
-              ],
+    return PopScope<int?>(
+      canPop: !_keeping,
+      child: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.escape): _back,
+        },
+        child: Focus(
+          autofocus: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: ColoredBox(
+              color: meadowFullScreenBackdrop,
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  MeadowPickingStage(
+                    year: year,
+                    layout: layout,
+                    kicker: meadowPickerKicker(year),
+                    title: line,
+                    hintLead: meadowPickerLead(year),
+                    locked: locked,
+                    onLandShown: _landShown,
+                  ),
+                  _bottomRow(
+                    layout: layout,
+                    year: year,
+                    locked: locked,
+                    kept: kept,
+                    shown: lands.hasValue ? shown : null,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

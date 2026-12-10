@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/features/garden/model/meadow_land.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
@@ -68,6 +70,16 @@ Future<_Opened> _openPicker(
   await _settle(tester);
   expect(find.byType(MeadowPickerPage), findsOneWidget);
   return opened;
+}
+
+class _SlowKeep extends FakeSettingsRepository {
+  final Completer<void> written = Completer<void>();
+
+  @override
+  Future<void> setYearLand(int year, int seed) async {
+    await written.future;
+    await super.setYearLand(year, seed);
+  }
 }
 
 Future<void> _settle(WidgetTester tester) async {
@@ -152,6 +164,42 @@ void main() {
       expect(opened.closed, isTrue);
       expect(opened.popped, next);
       expect(find.byType(MeadowPickerPage), findsNothing);
+      await _close(tester);
+    });
+  });
+
+  testWidgets('Back while the land is being kept waits for it and returns it', (
+    WidgetTester tester,
+  ) async {
+    await _onPhone(() async {
+      final _SlowKeep settings = _SlowKeep();
+      final int next = candidateLand(
+        start: meadowSeed(_meadowKey, 2027),
+        index: 1,
+      );
+      final _Opened opened = await _openPicker(
+        tester,
+        now: DateTime(2026, 12, 26, 10),
+        settings: settings,
+      );
+      await tester.tap(find.byTooltip('Next meadow'));
+      await _settle(tester);
+      await tester.tap(find.byKey(meadowPickerKeepKey));
+      await tester.pump();
+
+      await tester.tap(find.byKey(meadowPickerBackKey));
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(opened.closed, isFalse);
+      expect(find.byType(MeadowPickerPage), findsOneWidget);
+
+      settings.written.complete();
+      await _settle(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(await settings.yearLands(), <int, int>{2027: next});
+      expect(opened.closed, isTrue);
+      expect(opened.popped, next);
       await _close(tester);
     });
   });

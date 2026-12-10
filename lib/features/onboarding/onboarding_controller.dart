@@ -544,7 +544,9 @@ class OnboardingController extends _$OnboardingController {
       debugPrint('Could not keep the land of $year: $error');
       return;
     }
-    ref.invalidate(meadowYearLandsProvider);
+    if (ref.mounted) {
+      ref.invalidate(meadowYearLandsProvider);
+    }
   }
 
   Future<int> _landOfYear(int year) async {
