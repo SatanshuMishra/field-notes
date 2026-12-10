@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T15:29:29.607Z
+Updated: 2026-12-10T15:29:39.804Z
 Next ids: c1 D12 R1 S2
 
 ## Goal
@@ -11,7 +11,7 @@ Ship the owner-approved designs on canvas 5eac230d-f854-4d52-8c40-78a09325db45 a
 
 ## Where things stand
 
-The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in three MSPs: icon-circles as the base, with meadow-year and settings-update stacked on it. The build is committed on all three MSPs of feat/year-meadow-chooser. The three MSP pull requests (#406-#408) are merged into feat/year-meadow-chooser, and the drive holds the run after the merged event for integration, the accessibility baseline refresh, lighthouse and the FEATURE pull request. #406 and #408 merged as drafts over a file-ownership crossing (settings_hover_cursor_test.dart and pressable.dart changed on both branches), not a code defect. Main's Windows release job installs unzip before the Flutter setup (#409), so the FEATURE pull request's Windows check runs with it. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
+The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in three MSPs: icon-circles as the base, with meadow-year and settings-update stacked on it. The build is committed on all three MSPs of feat/year-meadow-chooser. The three MSP pull requests (#406-#408) are merged into feat/year-meadow-chooser, and the drive holds the run after the merged event for integration, the accessibility baseline refresh, lighthouse and the FEATURE pull request. Main's Windows release job installs unzip before the Flutter setup (#409), so the FEATURE pull request's Windows check runs with it. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
 
 ## Next step
 
@@ -20,8 +20,6 @@ Wait for the drive to rest, then act on its result as the pipeline:run skill say
 ## Decisions in force
 
 - D1 hand-off: build the year-meadow-chooser spec through the drive unattended: Hand the handed-off spec to the pipeline drive now, unattended
-- D10 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
-- D11 lead: validate lead: validate: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
