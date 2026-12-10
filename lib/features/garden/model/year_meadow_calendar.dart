@@ -1,6 +1,7 @@
+import 'package:field_notes/domain/settings/meadow_years.dart';
 import 'package:flutter/foundation.dart';
 
-const int firstPickedMeadowYear = 2027;
+export 'package:field_notes/domain/settings/meadow_years.dart';
 
 const int _lockHour = 23;
 const int _lastWeekFirstDay = 25;

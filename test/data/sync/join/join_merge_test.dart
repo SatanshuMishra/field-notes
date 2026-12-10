@@ -172,6 +172,50 @@ void main() {
     },
   );
 
+  test(
+    "a joining device's pick from 2027 on reaches a journal that has none",
+    () async {
+      final SyncTestDevice mac = await journalOwner();
+      final SyncTestDevice phone = device('Phone');
+      await phone.clock.advance(const Duration(minutes: 1));
+      await phone.settings.setYearLand(2027, 123456);
+      await pairDevice(relay, mac, phone);
+
+      await _sync(phone);
+      await _sync(mac);
+
+      for (final SyncTestDevice each in <SyncTestDevice>[mac, phone]) {
+        expect(await each.settings.yearLands(), <int, int>{2027: 123456});
+      }
+    },
+  );
+
+  test("the journal's first device keeps its own meadow picks", () async {
+    final SyncTestDevice mac = await enrolDevice(relay, device('Mac'));
+    final int journalMeadow = await mac.settings.meadowKey();
+    final int ownLand = candidateLand(
+      start: meadowSeed(journalMeadow, 2026),
+      index: 1,
+    );
+    await mac.settings.setYearLand(2026, ownLand);
+    await mac.settings.setYearLand(2027, 4242);
+    await mac.settings.setMeadowReplayed(2025);
+
+    await _sync(mac);
+    final SyncTestDevice phone = device('Phone');
+    await pairDevice(relay, mac, phone);
+    await _sync(phone);
+
+    for (final SyncTestDevice each in <SyncTestDevice>[mac, phone]) {
+      expect(await each.settings.meadowKey(), journalMeadow);
+      expect(await each.settings.yearLands(), <int, int>{
+        2026: ownLand,
+        2027: 4242,
+      });
+      expect(await each.settings.meadowReplayedYears(), <int>{2025});
+    }
+  });
+
   test('a join interrupted mid-pull finishes on the next start', () async {
     final SyncTestDevice mac = await journalOwner();
     for (int index = 0; index < 4; index++) {
