@@ -552,7 +552,7 @@ void main() {
         .widget<ReaderWidget>(find.byType(ReaderWidget))
         .onScan!;
 
-    await tester.tap(find.text(syncCancelLabel));
+    await tester.tap(find.bySemanticsLabel(syncCancelLabel));
     await tester.pump();
     onScan(Code(text: _pairing, isValid: true));
     await tester.pumpAndSettle();

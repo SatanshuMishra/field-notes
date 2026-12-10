@@ -13,7 +13,9 @@ import 'package:field_notes/design/flowers/flower_bloom.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/design/icons/chevron_glyph.dart';
+import 'package:field_notes/design/icons/glyph_cross_fade.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
+import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/min_target.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/motion/motion.dart';
@@ -81,20 +83,17 @@ const double _quietFlowerSize = 16;
 const double _quietFlowerGap = 8;
 
 const double _dockSideInset = 16;
-const double _dockLabelGap = 6;
+const double viewerDockSlotWidth = 66;
 const double _dockAboveGap = 8;
 
 const double _topBarTop = 16;
 const double _topBarSide = 18;
 const double _topBarCentreShare = 0.5;
 const double _topBarGap = 12;
-const double _exitPillHeight = 34;
-const double _exitPillLabelPadding = 4;
+const double viewerExitFace = 38;
 const double _exitGlyphSize = 14;
-const double _exitGap = 7;
-const EdgeInsets _exitPillPadding = EdgeInsets.fromLTRB(12, 0, 15, 0);
-const BorderRadius _exitPillRadius = BorderRadius.all(
-  Radius.circular(_exitPillHeight / 2),
+const BorderRadius _exitRadius = BorderRadius.all(
+  Radius.circular(viewerExitFace / 2),
 );
 const double _deleteFace = 40;
 const double _deleteGlyphSize = 15;
@@ -570,6 +569,7 @@ class ViewerPrimaryButton extends StatelessWidget {
     final BorderRadius round = BorderRadius.circular(diameter / 2);
     return Pressable(
       label: playing ? _pauseLabel : _playLabel,
+      iconOnly: true,
       onPressed: onPressed,
       surface: FocusRingSurface.dark,
       borderRadius: round,
@@ -622,10 +622,13 @@ class ViewerPrimaryButton extends StatelessWidget {
             shape: BoxShape.circle,
             border: context.shadows.outline,
           ),
-          child: PlayPauseGlyph(
-            playing: playing,
-            color: Palette.onAccent,
-            size: diameter * _primaryGlyphShare,
+          child: GlyphCrossFade(
+            child: PlayPauseGlyph(
+              key: ValueKey<bool>(playing),
+              playing: playing,
+              color: Palette.onAccent,
+              size: diameter * _primaryGlyphShare,
+            ),
           ),
         ),
       ),
@@ -692,13 +695,18 @@ class _ViewerDockState extends State<ViewerDock> {
     final double gestureBar = phoneGestureBarInset(MediaQuery.of(context));
     final Widget? above = widget.above;
     final Widget row = Row(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: <Widget>[
         for (final ViewerDockSlot? slot in widget.slots)
-          Expanded(
-            child: slot == null
-                ? const SizedBox.shrink()
-                : _DockColumn(key: slot.key, slot: slot),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: viewerDockSlotWidth),
+            child: Center(
+              heightFactor: 1,
+              child: slot == null
+                  ? const SizedBox.shrink()
+                  : KeyedSubtree(key: slot.key, child: slot.control),
+            ),
           ),
       ],
     );
@@ -725,34 +733,6 @@ class _ViewerDockState extends State<ViewerDock> {
                 ),
         ),
       ),
-    );
-  }
-}
-
-class _DockColumn extends StatelessWidget {
-  const _DockColumn({super.key, required this.slot});
-
-  final ViewerDockSlot slot;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        slot.control,
-        const SizedBox(height: _dockLabelGap),
-        ExcludeSemantics(
-          child: ViewerLabelScrim(
-            child: Text(
-              slot.label,
-              textAlign: TextAlign.center,
-              style: context.textStyles.caption11Sans.copyWith(
-                color: Palette.mediaInk,
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -823,7 +803,7 @@ class ViewerTopBar extends StatelessWidget {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       heightFactor: 1,
-                      child: _ExitPill(
+                      child: _ExitCircle(
                         key: exitKey,
                         label: exitLabel,
                         onPressed: onExit,
@@ -887,8 +867,8 @@ class ViewerDangerDelete extends StatelessWidget {
   }
 }
 
-class _ExitPill extends StatelessWidget {
-  const _ExitPill({super.key, required this.label, required this.onPressed});
+class _ExitCircle extends StatelessWidget {
+  const _ExitCircle({super.key, required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback onPressed;
@@ -908,49 +888,27 @@ class _ExitPill extends StatelessWidget {
           );
     return Pressable(
       label: label,
+      iconOnly: true,
       onPressed: onPressed,
       surface: FocusRingSurface.dark,
-      borderRadius: _exitPillRadius,
+      shape: HoverShape.circle,
+      borderRadius: _exitRadius,
       paintsHover: false,
-      builder: (BuildContext context, bool hovered) => ConstrainedBox(
-        constraints: const BoxConstraints(
-          minWidth: _tapTarget,
-          minHeight: _tapTarget,
-        ),
+      builder: (BuildContext context, bool hovered) => SizedBox.square(
+        dimension: _tapTarget,
         child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
           child: HoverFill(
             hovered: hovered,
             surface: FocusRingSurface.dark,
-            borderRadius: _exitPillRadius,
+            shape: HoverShape.circle,
+            borderRadius: _exitRadius,
             child: GlassSurface(
               tone: GlassTone.media,
               tint: Palette.mediaScrim,
-              borderRadius: _exitPillRadius,
-              padding: _exitPillPadding,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: _exitPillHeight),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    glyph,
-                    const SizedBox(width: _exitGap),
-                    Flexible(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: _exitPillLabelPadding,
-                        ),
-                        child: Text(
-                          label,
-                          style: context.textStyles.labelSans.copyWith(
-                            color: Palette.mediaInk,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              borderRadius: _exitRadius,
+              child: SizedBox.square(
+                dimension: viewerExitFace,
+                child: Center(child: glyph),
               ),
             ),
           ),

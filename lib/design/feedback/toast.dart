@@ -493,7 +493,7 @@ class _TransientToastLayerState extends State<_TransientToastLayer>
   double _restingInset(BuildContext context) {
     final _DarkMetrics metrics = _metricsFor(widget.scale);
     if (widget.scale == ToastScale.desktop) {
-      return metrics.bottomInset;
+      return metrics.bottomInset + activeToastLift;
     }
     final MediaQueryData media = MediaQuery.of(context);
     final double gestureBar = math.max(

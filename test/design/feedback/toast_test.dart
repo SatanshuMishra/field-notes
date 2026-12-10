@@ -676,7 +676,7 @@ void main() {
       await tester.pump(kToastLifetime);
     });
 
-    testWidgets('a macOS toast ignores the phone lift', (
+    testWidgets('a macOS toast rises by the active lift', (
       WidgetTester tester,
     ) async {
       final ToastLift lift = registerToastLift(80);
@@ -689,7 +689,7 @@ void main() {
         surface: const Size(1280, 800),
       );
 
-      expect(tester.getRect(find.byType(Toast)).bottom, 800 - 22);
+      expect(tester.getRect(find.byType(Toast)).bottom, 800 - 22 - 80);
 
       await tester.pump(kToastLifetime);
     });

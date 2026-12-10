@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:field_notes/app/shell/shell_layout.dart';
+import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/min_target.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
@@ -73,8 +74,6 @@ const double _compactActionsReach = 112;
 const double _wideActionsReach = 176;
 const double _actionGap = 8;
 const double _actionGlyphSize = 17;
-const double _actionLabelGap = 8;
-const double _editHorizontalPadding = 14;
 const double _actionBorderWidth = 1.5;
 const double _ruleWidth = 120;
 const double _compactRuleWidth = 80;
@@ -244,7 +243,6 @@ class _NoteReadingRoomState extends State<NoteReadingRoom> {
               pressableKey: logViewerBackKey,
               label: scene.exitLabel,
               back: scene.exit == LogViewerExit.back,
-              iconOnly: compact,
               onPressed: scene.onBack,
             ),
             centre: ComposerDayLine(line: _dayLine(context, compact: compact)),
@@ -285,7 +283,7 @@ class _NoteReadingRoomState extends State<NoteReadingRoom> {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (onEdit != null) ...<Widget>[
-          _EditButton(iconOnly: compact, onPressed: onEdit),
+          _EditButton(onPressed: onEdit),
           if (!compact) const SizedBox(width: _actionGap),
         ],
         KeyedSubtree(
@@ -392,57 +390,32 @@ class _NoteReadingRoomState extends State<NoteReadingRoom> {
 }
 
 class _EditButton extends StatelessWidget {
-  const _EditButton({required this.iconOnly, required this.onPressed});
+  const _EditButton({required this.onPressed});
 
-  final bool iconOnly;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final ComposerStageInks inks = ComposerStageInks.of(context);
     final TargetPlatform platform = Theme.of(context).platform;
-    final Widget glyph = IconStickerGlyphIcon(
-      glyph: IconStickerGlyph.edit,
-      color: inks.ink,
-      size: _actionGlyphSize,
-    );
     return Pressable(
       key: logActionsEditKey,
       label: logActionsEditLabel,
       tooltip: _editTooltip,
-      iconOnly: iconOnly,
+      iconOnly: true,
       onPressed: onPressed,
+      shape: HoverShape.circle,
       borderRadius: _actionRadius,
-      child: iconOnly
-          ? SizedBox.square(
-              dimension: minIconTargetOn(platform),
-              child: Center(child: glyph),
-            )
-          : Container(
-              constraints: BoxConstraints(
-                minHeight: minButtonTargetOn(platform),
-              ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: _editHorizontalPadding,
-              ),
-              decoration: BoxDecoration(
-                border: Border.all(color: inks.line, width: _actionBorderWidth),
-                borderRadius: _actionRadius,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  glyph,
-                  const SizedBox(width: _actionLabelGap),
-                  Text(
-                    noteReadingEditLabel,
-                    style: context.textStyles.buttonSans.copyWith(
-                      color: inks.ink,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+      child: SizedBox.square(
+        dimension: minIconTargetOn(platform),
+        child: Center(
+          child: IconStickerGlyphIcon(
+            glyph: IconStickerGlyph.edit,
+            color: inks.ink,
+            size: _actionGlyphSize,
+          ),
+        ),
+      ),
     );
   }
 }
