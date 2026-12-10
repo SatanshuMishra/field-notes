@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:field_notes/features/garden/model/meadow_year.dart';
 import 'package:field_notes/features/garden/render/meadow_creature_art.dart';
@@ -51,7 +52,32 @@ typedef _Land = ({
   List<MeadowGrassBand> grass,
 });
 
-Future<void> _rendering = Future<void>.value();
+final class MeadowPictureRenderer {
+  Future<void> _rendering = Future<void>.value();
+
+  Future<Uint8List> render({
+    required MeadowYear year,
+    required int seed,
+    required SkyScene sky,
+    required bool morning,
+    int? growthPoint,
+  }) {
+    final Future<Uint8List> picture = _rendering.then(
+      (void _) => meadowPicture(
+        year: year,
+        seed: seed,
+        sky: sky,
+        morning: morning,
+        growthPoint: growthPoint,
+      ),
+    );
+    _rendering = picture.then<void>((Uint8List _) {}, onError: (Object _) {});
+    return picture;
+  }
+}
+
+final Provider<MeadowPictureRenderer> meadowPictureRendererProvider =
+    Provider<MeadowPictureRenderer>((Ref ref) => MeadowPictureRenderer());
 
 Future<Uint8List> meadowPicture({
   required MeadowYear year,
@@ -59,19 +85,13 @@ Future<Uint8List> meadowPicture({
   required SkyScene sky,
   required bool morning,
   int? growthPoint,
-}) {
-  final Future<Uint8List> picture = _rendering.then(
-    (void _) => _render(
-      year: year,
-      seed: seed,
-      sky: sky,
-      morning: morning,
-      growthPoint: growthPoint ?? year.limit,
-    ),
-  );
-  _rendering = picture.then<void>((Uint8List _) {}, onError: (Object _) {});
-  return picture;
-}
+}) => _render(
+  year: year,
+  seed: seed,
+  sky: sky,
+  morning: morning,
+  growthPoint: growthPoint ?? year.limit,
+);
 
 _Land _landOf(int seed, MeadowYear year) {
   final MeadowTerrain terrain = buildMeadowTerrain(seed: seed, year: year);
@@ -102,7 +122,9 @@ Future<Uint8List> _render({
   required int growthPoint,
 }) async {
   final _Land land = await Isolate.run<_Land>(() => _landOf(seed, year));
-  final ui.FragmentProgram nightOverlay = await loadMeadowNightOverlay();
+  final ui.FragmentProgram nightOverlay =
+      meadowNightOverlayProgram ??
+      await ui.FragmentProgram.fromAsset(meadowNightOverlayAsset);
   final MeadowPalette palette = MeadowPalette.from(
     sky: sky,
     morning: morning,

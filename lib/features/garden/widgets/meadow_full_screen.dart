@@ -248,10 +248,13 @@ class _MeadowFullScreenState extends ConsumerState<_MeadowFullScreen>
       _rendering = true;
     });
     final MeadowPictureOut out = ref.read(meadowPictureOutProvider);
+    final MeadowPictureRenderer renderer = ref.read(
+      meadowPictureRendererProvider,
+    );
     final MeadowYear year = widget.year;
     String? message;
     try {
-      final Uint8List png = await meadowPicture(
+      final Uint8List png = await renderer.render(
         year: year,
         seed: widget.seed,
         sky: sky,
