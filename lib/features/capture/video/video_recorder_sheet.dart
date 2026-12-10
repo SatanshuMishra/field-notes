@@ -674,6 +674,7 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
                   toggled: widget.cameraOn,
                   onPressed: _toggleCamera,
                   glyph: CameraGlyph(
+                    key: ValueKey<bool>(widget.cameraOn),
                     widget.cameraOn
                         ? CameraGlyphKind.camera
                         : CameraGlyphKind.cameraOff,
