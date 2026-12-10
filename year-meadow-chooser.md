@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: active
-Updated: 2026-12-10T00:51:02.376Z
+Updated: 2026-12-10T00:51:08.461Z
 Next ids: c1 D2 R1 S1
 
 ## Goal
@@ -11,11 +11,13 @@ Ship the owner-approved designs on canvas 5eac230d-f854-4d52-8c40-78a09325db45 a
 
 ## Where things stand
 
-Interphase running unattended (feature pathway, full lane, no interview by the owner's "Work autonomously"). Record holds 16 seams, criteria 5.1-5.26 (5.15 and 5.22 unproven, VM lab only) and 13 Steps in four MSPs: meadow-year, icon-circles, update-popup, data-reset. Surface probes pass. Spec draft at docs/specs/year-meadow-chooser.md. Record passes check_record --complete, surface probes and lock feasibility; spec and items render and pass their checks; the one spec review is running. MSPs are now icon-circles (base), meadow-year and settings-update stacked on it. Existing tests each Step updates came from running the suite against the prototype with the approved flags (74 files fail there; the note and sticker goldens fail on main too, an environment difference).
+Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, VM lab only), 13 Steps in three MSPs, icon-circles as the base with meadow-year and settings-update stacked on it. The spec review's 8 issues are fixed. Pipeline set up on feat/year-meadow-chooser; the drive is next. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
 
 ## Next step
 
-Fix the issues the spec reviewer reports (once), rerender and rerun check_spec and check_items, then Phase 10: glossary terms, ADR for per-year land in synced journal settings, guard verify --unattended, delete the guard, status handed-off; then pipeline stage 2.
+Start the pipeline drive for year-meadow-chooser and wait for it to rest
+
+Needs: D1.
 
 ## Decisions in force
 
