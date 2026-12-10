@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T05:20:42.191Z
+Updated: 2026-12-10T05:35:42.291Z
 Next ids: c1 D3 R1 S1
 
 ## Goal
@@ -15,7 +15,7 @@ Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, 
 
 ## Next step
 
-Wait for the drive to rest, then act on its result as the pipeline:run skill says
+The drive entered review and runs it next.
 
 ## Decisions in force
 
