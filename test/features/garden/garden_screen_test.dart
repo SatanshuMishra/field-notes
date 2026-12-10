@@ -286,8 +286,8 @@ void main() {
     expect(full.seed, meadowSeed(_meadowKey, 2025));
     expect(full.sky, _skyAt(morning));
 
-    expect(find.byTooltip('Exit full screen (F)'), findsOneWidget);
-    await tester.tap(find.byKey(meadowFullScreenButtonKey));
+    expect(find.byTooltip(meadowFullScreenCloseTooltip), findsOneWidget);
+    await tester.tap(find.byKey(meadowFullScreenCloseKey));
     await tester.pump();
     await tester.pump(meadowFullScreenFade + _frame);
 

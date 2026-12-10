@@ -403,13 +403,10 @@ void main() {
       container.read(meadowViewStateProvider).fullScreen,
       isA<MeadowFullScreenRequest>(),
     );
-    expect(find.byTooltip('Exit full screen (F)'), findsOneWidget);
+    expect(find.byTooltip(meadowFullScreenCloseTooltip), findsOneWidget);
     expect(_stage(tester).mode, MeadowSceneMode.full);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
-    await _settle(tester);
-    expect(find.byKey(meadowDetailsPanelKey), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await _settle(tester);
     expect(find.byKey(meadowDetailsPanelKey), findsNothing);
     expect(
@@ -426,7 +423,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
     await tester.pump();
     await tester.pump(meadowFullScreenFade + _frame);
-    expect(find.byTooltip('Exit full screen (F)'), findsOneWidget);
+    expect(find.byTooltip(meadowFullScreenCloseTooltip), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     await tester.pump(meadowFullScreenFade + _frame);

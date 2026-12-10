@@ -200,7 +200,7 @@ void main() {
       expect(_stage(tester).mode, MeadowSceneMode.full);
       expect(_stage(tester).compact, isFalse);
 
-      await tester.tap(find.byKey(meadowFullScreenButtonKey));
+      await tester.tap(find.byKey(meadowFullScreenCloseKey));
       await tester.pump();
       await tester.pump(meadowFullScreenFade + _frame);
       expect(container.read(meadowViewStateProvider).fullScreen, isNull);

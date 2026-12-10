@@ -231,7 +231,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(meadowFullScreenPlayKey),
-        matching: find.text(meadowPlayTheDayLabel),
+        matching: find.byTooltip(meadowPlayTheDayLabel),
       ),
       findsOneWidget,
     );
@@ -240,7 +240,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(meadowFullScreenPlayKey),
-        matching: find.text(meadowPauseLabel),
+        matching: find.byTooltip(meadowPauseLabel),
       ),
       findsOneWidget,
     );

@@ -676,9 +676,10 @@ void main() {
             ..next()
             ..setNote(_finalLine)
             ..setMonthFill(1)
+            ..next()
+            ..next()
+            ..next()
             ..setYearDay(365, scrubbed: false)
-            ..next()
-            ..next()
             ..next()
             ..next();
           await _settle(tester);

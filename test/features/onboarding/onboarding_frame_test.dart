@@ -233,7 +233,6 @@ void main() {
         for (final OnboardingChapter chapter in <OnboardingChapter>[
           OnboardingChapter.moment,
           OnboardingChapter.month,
-          OnboardingChapter.year,
         ]) {
           await _tap(tester, _primary);
           expect(_chapter(tester), chapter);
@@ -241,6 +240,15 @@ void main() {
           await _finishTask(tester);
           expect(_primaryReading('Next'), findsOneWidget);
         }
+
+        await _tap(tester, _primary);
+        expect(_chapter(tester), OnboardingChapter.year);
+        expect(_primaryReading('Next'), findsOneWidget, reason: 'picking');
+        await _tap(tester, _primary);
+        expect(_chapter(tester), OnboardingChapter.year);
+        expect(_primary, findsNothing, reason: 'growing the kept land');
+        await _finishTask(tester);
+        expect(_primaryReading('Next'), findsOneWidget);
 
         for (final OnboardingChapter chapter in <OnboardingChapter>[
           OnboardingChapter.theme,
@@ -281,6 +289,15 @@ void main() {
           expect(find.text('Begin'), findsNothing, reason: '$chapter');
           if (chapter == OnboardingChapter.tour) {
             break;
+          }
+          if (chapter == OnboardingChapter.year) {
+            await _swipe(tester, -120);
+            expect(_chapter(tester), OnboardingChapter.year);
+            _expectForward(
+              tester,
+              ready: false,
+              reason: 'growing the kept land',
+            );
           }
           await _finishTask(tester);
           await _swipe(tester, -120);
@@ -368,7 +385,6 @@ void main() {
           in <(OnboardingChapter, String)>[
             (OnboardingChapter.moment, 'Write a line or two'),
             (OnboardingChapter.month, 'Drag the slider below'),
-            (OnboardingChapter.year, 'Let the year grow'),
           ]) {
         await _walkTo(tester, chapter);
         expect(_cueReading(waiting), findsOneWidget, reason: '$chapter');
@@ -377,6 +393,16 @@ void main() {
         expect(_cueText, findsNothing, reason: '$chapter done');
         _expectForward(tester, ready: true, reason: '$chapter done');
       }
+
+      await _walkTo(tester, OnboardingChapter.year);
+      expect(_cueText, findsNothing, reason: 'picking');
+      _expectForward(tester, ready: true, reason: 'picking');
+      await _tap(tester, _primary);
+      expect(_cueReading('Let the year grow'), findsOneWidget);
+      _expectForward(tester, ready: false, reason: 'growing the kept land');
+      await _finishTask(tester);
+      expect(_cueText, findsNothing, reason: 'year done');
+      _expectForward(tester, ready: true, reason: 'year done');
 
       for (final OnboardingChapter chapter in <OnboardingChapter>[
         OnboardingChapter.day,

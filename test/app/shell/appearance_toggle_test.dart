@@ -244,7 +244,9 @@ void _doTask(OnboardingController controller, OnboardingChapter chapter) {
     case OnboardingChapter.month:
       controller.setMonthFill(1);
     case OnboardingChapter.year:
-      controller.setYearDay(365, scrubbed: true);
+      controller
+        ..next()
+        ..setYearDay(365, scrubbed: true);
     case OnboardingChapter.day ||
         OnboardingChapter.theme ||
         OnboardingChapter.reminder ||
