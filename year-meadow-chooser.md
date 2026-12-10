@@ -1,7 +1,7 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T10:30:05.510Z
-Next ids: c1 D7 R1 S1
+Updated: 2026-12-10T10:30:05.745Z
+Next ids: c1 D8 R1 S1
 
 ## Goal
 
@@ -25,6 +25,7 @@ The drive entered validate and runs it next.
 - D4 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D5 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D6 lead: validate lead: validate: the lead reason stays in the run home for a review-loop failure
+- D7 lead: validate fail: retry: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
