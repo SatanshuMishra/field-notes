@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T13:15:53.453Z
+Updated: 2026-12-10T13:15:59.657Z
 Next ids: c1 D9 R1 S1
 
 ## Goal
@@ -11,11 +11,11 @@ Ship the owner-approved designs on canvas 5eac230d-f854-4d52-8c40-78a09325db45 a
 
 ## Where things stand
 
-Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, VM lab only), 13 Steps in three MSPs, icon-circles as the base with meadow-year and settings-update stacked on it. The spec review's 8 issues are fixed. Pipeline set up on feat/year-meadow-chooser. The build is committed on all three MSPs and review found 11 findings, all outside-run, and the validator accepted every proof. The drive is parked at lead for the owner: none of the 11 can settle, because pipeline 0.29.1's resolved_finding (pipeline_tool/drive_steps.py) maps a finding name to the first MSP in lead that holds it, and the three MSPs share ids V1-V4, so icon-circles' and settings-update's findings cannot be named while meadow-year is in lead. Pipeline 0.29.1 is installed. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
+Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, VM lab only), 13 Steps in three MSPs, icon-circles as the base with meadow-year and settings-update stacked on it. The spec review's 8 issues are fixed. Pipeline set up on feat/year-meadow-chooser. The build is committed on all three MSPs and review found 11 findings, all outside-run, and the validator accepted every proof. None of the 11 settled under 0.29.1, which filed every lead resolution under the first MSP holding its id and silently filed names matching no finding. SatanshuMishra/pipeline#95 (0.29.2) lets a resolution name its MSP as msp:id and re-asks the lead for an unknown or shared name; it is patched into the installed 0.29.1 copy, and the drive holds the run again after the owner's resume. Merge #95 before any pipeline plugin update, or the update drops the patch. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
 
 ## Next step
 
-The drive entered lead and runs it next.
+Wait for the drive to rest, then act on its result as the pipeline:run skill says
 
 ## Decisions in force
 
