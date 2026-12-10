@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T13:29:55.117Z
+Updated: 2026-12-10T13:42:23.267Z
 Next ids: c1 D10 R1 S1
 
 ## Goal
@@ -11,11 +11,11 @@ Ship the owner-approved designs on canvas 5eac230d-f854-4d52-8c40-78a09325db45 a
 
 ## Where things stand
 
-The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in three MSPs: icon-circles as the base, with meadow-year and settings-update stacked on it. The build is committed on all three MSPs of feat/year-meadow-chooser. Review left 11 outside-run findings whose proofs the validator accepted, and the drive holds the run so the lead can settle them. The installed pipeline 0.29.1 carries the SatanshuMishra/pipeline#95 patch (a resolution names its MSP as msp:id; an unknown or shared name is asked again), so #95 must merge before any pipeline plugin update. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
+The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in three MSPs: icon-circles as the base, with meadow-year and settings-update stacked on it. The build is committed on all three MSPs of feat/year-meadow-chooser. The 11 outside-run findings settled and validate went green on all three MSPs; ship-check found the branch heads newer than their last review, so the drive is reviewing them again. The installed pipeline 0.29.1 carries the same lead fix as main (SatanshuMishra/pipeline#95, merged), so a plugin update keeps it. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
 
 ## Next step
 
-The drive entered review and runs it next.
+Wait for the drive to rest, then act on its result as the pipeline:run skill says
 
 ## Decisions in force
 
