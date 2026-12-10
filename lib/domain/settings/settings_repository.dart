@@ -59,5 +59,13 @@ abstract interface class SettingsRepository {
 
   Future<int> meadowKey();
 
+  Future<Map<int, int>> yearLands();
+
+  Future<void> setYearLand(int year, int seed);
+
+  Future<Set<int>> meadowReplayedYears();
+
+  Future<void> setMeadowReplayed(int year);
+
   StorageMode get storageMode;
 }
