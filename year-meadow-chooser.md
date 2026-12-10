@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T15:18:38.290Z
+Updated: 2026-12-10T15:19:03.850Z
 Next ids: c1 D12 R1 S2
 
 ## Goal
@@ -15,7 +15,7 @@ The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in t
 
 ## Next step
 
-The drive entered ci-fix and runs it next.
+The drive entered awaiting-merge: pull requests are ready to merge: Runner fault: the windows job's Flutter install step (subosito/flutter-action setup.sh line 54) failed with "unzip: command not found" on the new windows-2025-vs2026 image 20261207.335.1, before any project code ran; no change to the app or tests can fix it, and the only fix (installing unzip or pinning the runner image) is in the CI workflow file, outside this step's allowed files.; it resumes on pipeline drive event --name merged.
 
 ## Decisions in force
 
