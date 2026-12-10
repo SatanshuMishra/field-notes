@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T23:57:09.187Z
+Updated: 2026-12-10T23:57:34.192Z
 Next ids: c1 D16 R1 S2
 
 ## Goal
@@ -11,11 +11,11 @@ Ship the owner-approved designs on canvas 5eac230d-f854-4d52-8c40-78a09325db45 a
 
 ## Where things stand
 
-The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in three MSPs: icon-circles as the base, with meadow-year and settings-update stacked on it. The build is committed on all three MSPs of feat/year-meadow-chooser. The three MSP pull requests (#406-#408) are merged into feat/year-meadow-chooser, and the drive holds the run after the merged event for integration, the accessibility baseline refresh, lighthouse and the FEATURE pull request. Main's Windows release job installs unzip before the Flutter setup (#409), so the FEATURE pull request's Windows check runs with it. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
+The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in three MSPs: icon-circles as the base, with meadow-year and settings-update stacked on it. The build is committed on all three MSPs of feat/year-meadow-chooser. The three MSP pull requests (#406-#408) are merged into feat/year-meadow-chooser, and the FEATURE pull request #410 (feat/year-meadow-chooser into main) is open and ready after review, two lighthouse runs and the run lead's fixes; the drive rests in awaiting-feature-merge. The run lead changed the spec to ask for the arrow cursor on the Mac (Flutter has no Mac progress cursor), and the garbled Data page text the first lighthouse run saw did not reproduce on a fresh lab Mac. Main's Windows release job installs unzip before the Flutter setup (#409), so the FEATURE pull request's Windows check runs with it. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
 
 ## Next step
 
-The drive entered awaiting-feature-merge: the feature pull request is ready to merge; it resumes on pipeline drive event --name feature-merged.
+The owner merges FEATURE pull request #410 (SatanshuMishra/field-notes, feat/year-meadow-chooser into main); then Sync, resume_thread, and run pipeline drive event --name feature-merged for clean-up.
 
 ## Decisions in force
 
