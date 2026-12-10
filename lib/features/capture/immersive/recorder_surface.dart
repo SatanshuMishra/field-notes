@@ -63,12 +63,12 @@ const double _sidebarLeadSize = 17;
 const double _bottomBarLeadSize = 15;
 const double _sidebarChromeSize = 12;
 const double _bottomBarChromeSize = 10;
-const double _sidebarLeaveGlyph = 13;
+const double _sidebarLeaveGlyph = 15;
 const double _bottomBarLeaveGlyph = 18;
 const double _glassLeaveGlyph = 15;
-const double _leaveGap = 7;
-const EdgeInsets _leavePadding = EdgeInsets.fromLTRB(9, 7, 12, 7);
-const BorderRadius _leaveRadius = BorderRadius.all(Radius.circular(10));
+const BorderRadius _leaveRadius = BorderRadius.all(
+  Radius.circular(_minTapTarget / 2),
+);
 const double _disabledOpacity = 0.5;
 
 const double _voiceQuestionGapSidebar = 18;
@@ -387,60 +387,22 @@ class _Stage extends StatelessWidget {
     return Pressable(
       key: surface.leaveKey,
       label: recorderLeaveLabel,
+      iconOnly: true,
       onPressed: onLeave,
       surface: inks.focus,
+      shape: HoverShape.circle,
       borderRadius: _leaveRadius,
       child: Opacity(
         opacity: enabled ? 1.0 : _disabledOpacity,
-        child: sidebar ? _leaveText(inks) : _leaveGlyph(inks),
-      ),
-    );
-  }
-
-  Widget _leaveText(RecorderInks inks) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(
-        minWidth: _minTapTarget,
-        minHeight: _minTapTarget,
-      ),
-      child: Center(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: Padding(
-          padding: _leavePadding,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              IconStickerGlyphIcon(
-                glyph: IconStickerGlyph.close,
-                color: inks.leaveGlyph,
-                size: _sidebarLeaveGlyph,
-              ),
-              const SizedBox(width: _leaveGap),
-              Text(
-                recorderLeaveLabel,
-                style: TextStyle(
-                  fontFamily: TypographyTokens.sans,
-                  fontSize: _sidebarChromeSize,
-                  fontWeight: FontWeight.w500,
-                  color: inks.chrome,
-                ),
-              ),
-            ],
+        child: SizedBox.square(
+          dimension: _minTapTarget,
+          child: Center(
+            child: IconStickerGlyphIcon(
+              glyph: IconStickerGlyph.close,
+              color: sidebar ? inks.leaveGlyph : inks.leaveGlyphBottomBar,
+              size: sidebar ? _sidebarLeaveGlyph : _bottomBarLeaveGlyph,
+            ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _leaveGlyph(RecorderInks inks) {
-    return SizedBox.square(
-      dimension: _minTapTarget,
-      child: Center(
-        child: IconStickerGlyphIcon(
-          glyph: IconStickerGlyph.close,
-          color: inks.leaveGlyphBottomBar,
-          size: _bottomBarLeaveGlyph,
         ),
       ),
     );

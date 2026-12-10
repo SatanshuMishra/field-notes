@@ -12,6 +12,14 @@ _Avoid_: Splash, intro, launch animation, launch screen
 One of the three tapered ink lines of the opening's wind, which runs in from the left, past the flower and off the screen, carrying the pieces that shed into it.
 _Avoid_: Curl, ribbon, wind stroke
 
+**Forward circle**:
+The round forward button at the right of the phone onboarding controls: coral when the page is ready and faint while it waits. Swiping does the same.
+_Avoid_: next button, continue pill
+
+**Waiting line**:
+The italic sentence-case line between onboarding's circles that names what a waiting page needs, such as Write a line or two.
+_Avoid_: swipe cue, hint text
+
 ## Capture
 
 **Log**:
@@ -136,6 +144,34 @@ _Avoid_: Snow level, snow height
 The haze that drifts back and forth at a waterfall's foot over 18 seconds; it is not the Mist over the heaviest stretch.
 _Avoid_: Spray, waterfall fog
 
+**Land**:
+The terrain a year's meadow grows on, built from one seed: its mountains, water, forest and sky.
+_Avoid_: map, world, terrain seed
+
+**Land pick**:
+The land a person keeps for one year, stored as that year's journal setting and synced; the later pick wins.
+_Avoid_: meadow choice, chosen seed
+
+**Fallback land**:
+The land a year grows on when it has no land pick, drawn from the install's meadow key and the year; 2026 and earlier always grow on it.
+_Avoid_: default meadow, random land
+
+**Candidate land**:
+One land in the picker's stable list, which starts at the land the picker opens on; Previous meadow, Next meadow and A random meadow move through it.
+_Avoid_: option, suggestion
+
+**Next-year button**:
+The taped label at the top right of the Meadow from December 25 until 11 pm on December 31: a coral circle with the bloom on a hill and a strip of paper tape lettered with the coming year, quiet glass once a land pick is kept. It opens the next-year picker.
+_Avoid_: 2027 badge, year banner
+
+**Picking hint**:
+The centred line above the picking circles: Pick the meadow you like. Not quite right? Shuffle, with the crossed arrows inline, for a new one.
+_Avoid_: tip, coach mark
+
+**Replay**:
+Last year's meadow played once as meadow study from the glass circle at the top right in the first week of January, offered only while the new year has a land pick and gone once used.
+_Avoid_: recap, year review
+
 ## Accessibility
 
 **Sweep**:
@@ -157,3 +193,13 @@ _Avoid_: exception, waiver
 **Destructive look**:
 The one appearance of an action that deletes or discards: danger ink without a fill, never the default action.
 _Avoid_: red button, danger fill
+
+## Settings
+
+**Free up space**:
+The Data page action that deletes media files no kept entry or draft uses and leftover capture copies, then says how much it freed.
+_Avoid_: Reclaim space, clean up, garbage collection
+
+**Reset application**:
+The Data page action that erases every entry, photo, mood and setting on the device, cancels reminders and opens the first onboarding page as on a new install; with sync on it first resets this device or deletes everywhere.
+_Avoid_: Delete all, factory reset, wipe

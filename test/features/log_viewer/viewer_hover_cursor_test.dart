@@ -50,7 +50,6 @@ final int _dark = _white.withValues(alpha: 0.12).toARGB32();
 
 const Size _desktop = Size(1440, 900);
 const double _roomRadius = Shapes.radius12;
-const double _leaveRadius = Shapes.radius8;
 const Size _phone = Size(384, 832);
 const String _date = '2026-07-19';
 const String _dayTitle = 'Sunday, July 19';
@@ -399,13 +398,7 @@ void main() {
 
       await _pumpOnMedia(tester, TargetPlatform.macOS, _viewerPieces());
       await _expectRows(tester, mouse, <_Row>[
-        _Row(
-          'Back to note',
-          find.byKey(_exitKey),
-          _dark,
-          _Shape.rounded,
-          radius: 17,
-        ),
+        _Row('Back to note', find.byKey(_exitKey), _dark, _Shape.circle),
         _Row('Delete', find.byKey(_deleteKey), _dark, _Shape.circle),
         _Row('Play', find.byKey(_playKey), _dark, _Shape.rounded, radius: 32),
         _Row('Next', find.byKey(_glassKey), _dark, _Shape.circle),
@@ -422,19 +415,12 @@ void main() {
       await mouse.moveTo(Offset.zero);
       await _openFrom(tester, TargetPlatform.macOS, _openRoom);
       await _expectRows(tester, mouse, <_Row>[
-        _Row(
-          'Close',
-          find.byKey(logViewerBackKey),
-          _lightRow,
-          _Shape.rounded,
-          radius: _leaveRadius,
-        ),
+        _Row('Close', find.byKey(logViewerBackKey), _lightRow, _Shape.circle),
         _Row(
           'Edit note',
           find.byKey(logActionsEditKey),
           _lightRow,
-          _Shape.rounded,
-          radius: _roomRadius,
+          _Shape.circle,
         ),
         _Row(
           'More',
@@ -463,19 +449,12 @@ void main() {
       _view(tester, _phone);
       await _openFrom(tester, TargetPlatform.android, _openRoom);
       await _expectRows(tester, mouse, <_Row>[
-        _Row(
-          'Close',
-          find.byKey(logViewerBackKey),
-          _lightRow,
-          _Shape.rounded,
-          radius: _leaveRadius,
-        ),
+        _Row('Close', find.byKey(logViewerBackKey), _lightRow, _Shape.circle),
         _Row(
           'Edit note',
           find.byKey(logActionsEditKey),
           _lightRow,
-          _Shape.rounded,
-          radius: _roomRadius,
+          _Shape.circle,
         ),
         _Row(
           'More',

@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/design/icons/format_icons.dart';
+import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
+import 'package:field_notes/design/widgets/icon_sticker_button.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/services/capture_service.dart';
@@ -29,6 +31,7 @@ const Color _line = Color(0xFF968888);
 const Color _ink = Color(0xFFEDE1E1);
 const Color _stage = Color(0xFF1C1713);
 const Color _recorderLabel = Color(0xFFB7A58C);
+const Color _recorderLeaveGlyph = Color(0xCCFFFFFF);
 
 const Size _desktop = Size(1280, 900);
 
@@ -290,11 +293,26 @@ void _expectRecorderStage(
   if (!textLeave) {
     return;
   }
-  expect(
-    _textColour(
-      tester,
-      find.descendant(of: sheet, matching: find.text(recorderLeaveLabel)),
+  final Finder leave = find.descendant(
+    of: sheet,
+    matching: find.byWidgetPredicate(
+      (Widget widget) =>
+          widget is Pressable && widget.label == recorderLeaveLabel,
     ),
-    _recorderLabel,
+  );
+  expect(
+    find.descendant(of: leave, matching: find.text(recorderLeaveLabel)),
+    findsNothing,
+  );
+  expect(
+    tester
+        .widget<IconStickerGlyphIcon>(
+          find.descendant(
+            of: leave,
+            matching: find.byType(IconStickerGlyphIcon),
+          ),
+        )
+        .color,
+    _recorderLeaveGlyph,
   );
 }

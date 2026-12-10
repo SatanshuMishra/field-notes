@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/design/glass/glass.dart';
+import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/domain/notes/note_photos.dart';
 import 'package:field_notes/features/entry_cards/media/media_image.dart';
@@ -215,21 +216,15 @@ void main() {
         final Finder glass = _glassOf(circle);
         expect(tester.widget<GlassSurface>(glass).tone, GlassTone.media);
         expect(tester.getSize(glass), const Size.square(48));
-        final Finder text = find.text(label);
-        expect(text, findsOneWidget, reason: label);
-        expect(
-          tester.widget<Text>(text).style?.color?.toARGB32(),
-          Palette.mediaInk.toARGB32(),
-        );
-        expect(tester.getRect(text).top, greaterThan(hit.bottom - 1));
+        expect(find.text(label), findsNothing, reason: label);
       }
       final List<double> columns = <double>[
         for (final String label in _dockLabels)
           tester.getCenter(_circle(label)).dx,
       ];
-      expect(columns[0], lessThan(columns[1]));
+      expect(columns[1] - columns[0], moreOrLessEquals(viewerDockSlotWidth));
       expect(columns[1], moreOrLessEquals(192));
-      expect(columns[2], greaterThan(columns[1]));
+      expect(columns[2] - columns[1], moreOrLessEquals(viewerDockSlotWidth));
       final Rect quiet = tester.getRect(
         find.text('Gulls on the pier · 2 of 3 · Saturday, July 5'),
       );
@@ -335,17 +330,17 @@ void main() {
       final Rect pillHit = tester.getRect(pill);
       expect(pillHit.topLeft, const Offset(18, _titleBar + 16));
       expect(pillHit.height, 48);
-      expect(pillHit.width, greaterThanOrEqualTo(48));
-      final Finder pillText = find.text('Back to note');
-      expect(
-        tester.widget<Text>(pillText).style?.color?.toARGB32(),
-        Palette.mediaInk.toARGB32(),
-      );
-      final Finder pillGlass = find.ancestor(
-        of: pillText,
+      expect(pillHit.width, 48);
+      expect(find.text('Back to note'), findsNothing);
+      final Finder pillGlass = find.descendant(
+        of: find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is Pressable && widget.label == 'Back to note',
+        ),
         matching: find.byType(GlassSurface),
       );
       expect(tester.widget<GlassSurface>(pillGlass).tone, GlassTone.media);
+      expect(tester.getSize(pillGlass), const Size.square(viewerExitFace));
       expect(pillHit.contains(tester.getCenter(pillGlass)), isTrue);
 
       final Finder quiet = find.text(

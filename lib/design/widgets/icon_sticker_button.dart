@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:field_notes/design/focus/focus_ring.dart';
+import 'package:field_notes/design/icons/glyph_cross_fade.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/min_target.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
@@ -132,10 +133,13 @@ class IconStickerButton extends StatelessWidget {
                 borderRadius: _buttonRadius,
                 position: DecorationPosition.background,
                 child: Center(
-                  child: IconStickerGlyphIcon(
-                    glyph: glyph,
-                    color: glyphColor,
-                    size: glyphExtent,
+                  child: GlyphCrossFade(
+                    child: IconStickerGlyphIcon(
+                      key: ValueKey<IconStickerGlyph>(glyph),
+                      glyph: glyph,
+                      color: glyphColor,
+                      size: glyphExtent,
+                    ),
                   ),
                 ),
               ),

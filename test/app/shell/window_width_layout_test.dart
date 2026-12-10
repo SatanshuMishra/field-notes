@@ -37,7 +37,7 @@ const List<({double width, bool column, double sidebar})> _widths =
     ];
 
 Finder get _rightColumn => find.byType(TodayRightRail);
-Finder get _newLog => find.text('New log');
+Finder get _newLog => find.byKey(todayNewLogButtonKey);
 Finder get _sidebar => find.byKey(sidebarRailKey);
 Finder get _toggle => find.byKey(sidebarToggleKey);
 
