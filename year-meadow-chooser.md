@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T00:53:29.340Z
+Updated: 2026-12-10T02:59:06.405Z
 Next ids: c1 D2 R1 S1
 
 ## Goal
@@ -11,11 +11,11 @@ Ship the owner-approved designs on canvas 5eac230d-f854-4d52-8c40-78a09325db45 a
 
 ## Where things stand
 
-Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, VM lab only), 13 Steps in three MSPs, icon-circles as the base with meadow-year and settings-update stacked on it. The spec review's 8 issues are fixed. Pipeline set up on feat/year-meadow-chooser. The drive is parked at lead for the owner: mitosis refused the plan because 5 Steps list test/accessibility/baselines files, which ADR 0006 of mitosis keeps out of every write list, and both lead calls failed on API 400 because pipeline 0.29.0's h18-lead-reply schema has a top-level allOf. Once the lead works it should drop the baseline files from the Steps and refresh them outside the build. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
+Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, VM lab only), 13 Steps in three MSPs, icon-circles as the base with meadow-year and settings-update stacked on it. The spec review's 8 issues are fixed. Pipeline set up on feat/year-meadow-chooser. The drive is parked at lead for the owner: mitosis refused the plan because 5 Steps list test/accessibility/baselines files, which ADR 0006 of mitosis keeps out of every write list, and both lead calls failed on API 400 because pipeline 0.29.0's h18-lead-reply schema has a top-level allOf. That is fixed on SatanshuMishra/pipeline branch fix/lead-reply-schema-root (0.29.1) and patched into the installed 0.29.0 copy, and a real call with the lead schema now succeeds. The lead should drop the baseline files from the Steps and refresh them outside the build. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
 
 ## Next step
 
-The drive parked at lead for the owner: lead: the lead call failed twice for the same input: lead agent exited with code 1; it resumes on pipeline drive event --name resume.
+Resume the drive with pipeline drive event --name resume and wait for it to rest
 
 ## Decisions in force
 
