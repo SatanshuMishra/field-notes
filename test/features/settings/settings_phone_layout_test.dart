@@ -430,8 +430,15 @@ void main() {
     );
     expect(content.bottom, lessThanOrEqualTo(pill.top + _tolerance));
     expect(
-      find.descendant(of: _pill, matching: find.text(settingsListTitle)),
+      find.descendant(
+        of: _pill,
+        matching: find.byTooltip(settingsBackLabel(settingsListTitle)),
+      ),
       findsOneWidget,
+    );
+    expect(
+      find.descendant(of: _pill, matching: find.byType(Text)),
+      findsNothing,
     );
   });
 
@@ -461,8 +468,15 @@ void main() {
     expect(pill.right, lessThanOrEqualTo(_phone.width));
     expect(pill.height, moreOrLessEquals(_pillHeight, epsilon: _tolerance));
     expect(
-      find.descendant(of: _pill, matching: find.text(settingsListTitle)),
+      find.descendant(
+        of: _pill,
+        matching: find.byTooltip(settingsBackLabel(settingsListTitle)),
+      ),
       findsOneWidget,
+    );
+    expect(
+      find.descendant(of: _pill, matching: find.byType(Text)),
+      findsNothing,
     );
   });
 }

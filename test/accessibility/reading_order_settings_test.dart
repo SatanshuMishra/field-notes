@@ -11,7 +11,7 @@ const Map<String, String> _tabStates = <String, String>{
   'b1-settings': 'Start syncing',
   'b6-settings-reminders': 'Daily reminder',
   'b7-settings-journal': 'Text size',
-  'b8-settings-data': 'Delete all',
+  'b8-settings-data': 'Reset application',
 };
 
 const List<TargetPlatform> _platforms = <TargetPlatform>[

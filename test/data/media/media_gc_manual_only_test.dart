@@ -6,7 +6,7 @@ import 'package:path/path.dart' as p;
 void main() {
   test('only the Reclaim space controller calls collectGarbage in lib', () {
     final Directory lib = Directory('lib');
-    final RegExp callSite = RegExp(r'(?<!Future<int>\s)\bcollectGarbage\b');
+    final RegExp callSite = RegExp(r'(?<!Future<MediaCollection>\s)\bcollectGarbage\b');
 
     final Map<String, int> callers = <String, int>{};
     for (final FileSystemEntity entity

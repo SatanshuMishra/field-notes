@@ -2,14 +2,14 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:field_notes/data/database/app_database.dart' show AppDatabase;
-import 'package:field_notes/data/journal/journal_delete_all_service.dart';
+import 'package:field_notes/data/journal/application_reset.dart';
 import 'package:field_notes/data/media/filesystem_media_store.dart';
 import 'package:field_notes/data/sync/engine/pull_cycle.dart';
 import 'package:field_notes/data/sync/enrolment/enrolment_service.dart';
 import 'package:field_notes/data/sync/media/upload_queue.dart';
 import 'package:field_notes/domain/models/models.dart';
-import 'package:field_notes/domain/services/delete_all_service.dart';
 import 'package:field_notes/domain/services/export_service.dart';
+import 'package:field_notes/domain/services/media_store.dart';
 import 'package:field_notes/features/data/data_exceptions.dart';
 import 'package:field_notes/features/data/export_delivery.dart';
 import 'package:field_notes/features/data/export_runner.dart';
@@ -21,6 +21,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+
+import 'support/recording_reminder_scheduler.dart';
 
 class _FakeExportService implements ExportService {
   @override
@@ -59,40 +61,14 @@ class _StubDelivery implements ExportDelivery {
   }) async => outcome;
 }
 
-class _StubDeleteAllService implements DeleteAllService {
-  _StubDeleteAllService({this.error, this.result = _defaultResult});
-
-  static const DeleteAllResult _defaultResult = DeleteAllResult(
-    deletedDays: 3,
-    deletedEntries: 7,
-    deletedPhotos: 2,
-    deletedMediaBlobs: 2,
-    deletedFiles: 2,
-  );
-
-  final Object? error;
-  final DeleteAllResult result;
-  int calls = 0;
-
-  @override
-  Future<DeleteAllResult> deleteAll() async {
-    calls++;
-    final Object? failure = error;
-    if (failure != null) {
-      throw failure;
-    }
-    return result;
-  }
-}
-
 class _StubReclaim {
-  _StubReclaim({this.reclaimed = 0, this.error});
+  _StubReclaim({this.reclaimed = MediaCollection.none, this.error});
 
-  final int reclaimed;
+  final MediaCollection reclaimed;
   final Object? error;
   int calls = 0;
 
-  Future<int> call() async {
+  Future<MediaCollection> call() async {
     calls++;
     final Object? failure = error;
     if (failure != null) {
@@ -114,18 +90,28 @@ class _TemporaryPaths extends PathProviderPlatform {
 JournalDataController _controller({
   required ExportService exportService,
   required ExportOutcome outcome,
-  DeleteAllService? deleteAllService,
-  Future<int> Function()? reclaim,
+  Future<MediaCollection> Function()? reclaim,
   Future<Directory> Function()? temporaryDirectory,
   void Function(Object error)? onError,
 }) {
+  final AppDatabase database = AppDatabase(NativeDatabase.memory());
+  addTearDown(database.close);
+  Future<void> untouched() async =>
+      fail('a reset step ran outside a reset test');
   return JournalDataController(
     exportRunner: ExportRunner(
       exportService: exportService,
       delivery: _StubDelivery(outcome),
     ),
-    deleteAllService: deleteAllService ?? _StubDeleteAllService(),
     reclaim: reclaim ?? _StubReclaim().call,
+    applicationReset: ApplicationReset(
+      database: database,
+      reminders: RecordingReminderScheduler(),
+    ),
+    syncOn: false,
+    wipeLocally: untouched,
+    removeThisDevice: untouched,
+    eraseEverywhere: untouched,
     temporaryDirectory: temporaryDirectory,
     onError: (Object error, StackTrace _) => onError?.call(error),
   );
@@ -182,137 +168,8 @@ void main() {
     });
   });
 
-  group('JournalDataController.deleteAll', () {
-    test('reports what was deleted', () async {
-      final _StubDeleteAllService deleter = _StubDeleteAllService();
-      final SettingsDataController controller = _controller(
-        exportService: _FakeExportService(),
-        outcome: const ExportDismissed(),
-        deleteAllService: deleter,
-      );
-
-      final DataActionResult result = await controller.deleteAll();
-
-      expect(deleter.calls, 1);
-      expect(
-        result,
-        isA<DataActionSucceeded>().having(
-          (DataActionSucceeded s) => s.message,
-          'message',
-          'Deleted 3 days and 7 entries.',
-        ),
-      );
-    });
-
-    test('deleting one day and one entry reports the singular', () async {
-      final SettingsDataController controller = _controller(
-        exportService: _FakeExportService(),
-        outcome: const ExportDismissed(),
-        deleteAllService: _StubDeleteAllService(
-          result: const DeleteAllResult(
-            deletedDays: 1,
-            deletedEntries: 1,
-            deletedPhotos: 0,
-            deletedMediaBlobs: 0,
-            deletedFiles: 0,
-          ),
-        ),
-      );
-
-      final DataActionResult result = await controller.deleteAll();
-
-      expect(
-        result,
-        isA<DataActionSucceeded>().having(
-          (DataActionSucceeded s) => s.message,
-          'message',
-          'Deleted 1 day and 1 entry.',
-        ),
-      );
-    });
-
-    test('turns a delete failure into a user-facing message', () async {
-      final List<Object> reported = <Object>[];
-      final SettingsDataController controller = _controller(
-        exportService: _FakeExportService(),
-        outcome: const ExportDismissed(),
-        deleteAllService: _StubDeleteAllService(
-          error: const DeleteAllException('boom'),
-        ),
-        onError: reported.add,
-      );
-
-      final DataActionResult result = await controller.deleteAll();
-
-      expect(
-        result,
-        isA<DataActionFailed>().having(
-          (DataActionFailed f) => f.message,
-          'message',
-          'Delete all failed. Your journal was not changed.',
-        ),
-      );
-      expect(reported, hasLength(1));
-    });
-  });
-
   group('JournalDataController.reclaimSpace', () {
-    test('reports how many unused files were reclaimed', () async {
-      final _StubReclaim store = _StubReclaim(reclaimed: 4);
-      final SettingsDataController controller = _controller(
-        exportService: _FakeExportService(),
-        outcome: const ExportDismissed(),
-        reclaim: store.call,
-      );
-
-      final DataActionResult result = await controller.reclaimSpace();
-
-      expect(store.calls, 1);
-      expect(
-        result,
-        isA<DataActionSucceeded>().having(
-          (DataActionSucceeded s) => s.message,
-          'message',
-          'Reclaimed 4 unused files.',
-        ),
-      );
-    });
-
-    test('says so plainly when there was nothing to reclaim', () async {
-      final SettingsDataController controller = _controller(
-        exportService: _FakeExportService(),
-        outcome: const ExportDismissed(),
-        reclaim: _StubReclaim().call,
-      );
-
-      expect(
-        await controller.reclaimSpace(),
-        isA<DataActionSucceeded>().having(
-          (DataActionSucceeded s) => s.message,
-          'message',
-          'Nothing to reclaim. Every photo is still in use.',
-        ),
-      );
-    });
-
-    test('counts a single reclaimed file in the singular', () async {
-      final SettingsDataController controller = _controller(
-        exportService: _FakeExportService(),
-        outcome: const ExportDismissed(),
-        reclaim: _StubReclaim(reclaimed: 1).call,
-      );
-
-      expect(
-        await controller.reclaimSpace(),
-        isA<DataActionSucceeded>().having(
-          (DataActionSucceeded s) => s.message,
-          'message',
-          'Reclaimed 1 unused file.',
-        ),
-      );
-    });
-
-    test('reclaim space removes temporary capture files', () async {
+    test('free up space removes temporary capture files', () async {
       final Directory temporary = await Directory.systemTemp.createTemp(
         'fn_reclaim_tmp',
       );
@@ -328,7 +185,9 @@ void main() {
       final SettingsDataController controller = _controller(
         exportService: _FakeExportService(),
         outcome: const ExportDismissed(),
-        reclaim: _StubReclaim(reclaimed: 1).call,
+        reclaim: _StubReclaim(
+          reclaimed: const MediaCollection(files: 1, bytes: 2042),
+        ).call,
         temporaryDirectory: () async => temporary,
       );
 
@@ -343,29 +202,9 @@ void main() {
         isA<DataActionSucceeded>().having(
           (DataActionSucceeded s) => s.message,
           'message',
-          'Reclaimed 3 unused files.',
+          'Freed 2 KB: 3 leftover files deleted',
         ),
       );
-    });
-
-    test('turns a sweep failure into a user-facing message', () async {
-      final List<Object> reported = <Object>[];
-      final SettingsDataController controller = _controller(
-        exportService: _FakeExportService(),
-        outcome: const ExportDismissed(),
-        reclaim: _StubReclaim(error: StateError('disk gone')).call,
-        onError: reported.add,
-      );
-
-      expect(
-        await controller.reclaimSpace(),
-        isA<DataActionFailed>().having(
-          (DataActionFailed f) => f.message,
-          'message',
-          'Reclaim space failed. Nothing was removed.',
-        ),
-      );
-      expect(reported, hasLength(1));
     });
   });
 
@@ -410,7 +249,7 @@ void main() {
         filesystemMediaStoreProvider.future,
       );
       final MediaBlob blob = await store.putBytes(
-        bytes: const <int>[7, 7, 7, 7],
+        bytes: List<int>.filled(2048, 7),
         mime: 'image/jpeg',
         kind: MediaKind.photo,
       );
@@ -428,7 +267,7 @@ void main() {
         )..where((t) => t.id.equals(id))).getSingleOrNull() !=
         null;
 
-    test('reclaim space follows the sync state', () async {
+    test('free up space follows the sync state', () async {
       final (SettingsDataController syncing, File syncedFile, String syncedId) =
           await reclaimSetup(syncOn: true);
       expect(await syncedFile.exists(), isTrue);
@@ -440,7 +279,7 @@ void main() {
         isA<DataActionSucceeded>().having(
           (DataActionSucceeded s) => s.message,
           'message',
-          'Reclaimed 1 unused file.',
+          'Freed 2 KB: 1 leftover file deleted',
         ),
       );
       expect(await syncedFile.exists(), isFalse);

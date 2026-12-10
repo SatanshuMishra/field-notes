@@ -187,7 +187,7 @@ class FilesystemMediaStore implements MediaStore {
   }
 
   @override
-  Future<int> collectGarbage() {
+  Future<MediaCollection> collectGarbage() {
     return MediaGarbageCollector(
       database: _db,
       root: _root,

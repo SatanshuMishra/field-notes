@@ -3,6 +3,28 @@ import 'dart:io';
 import '../models/media_blob.dart';
 import '../models/media_kind.dart';
 
+final class MediaCollection {
+  const MediaCollection({required this.files, required this.bytes});
+
+  static const MediaCollection none = MediaCollection(files: 0, bytes: 0);
+
+  final int files;
+  final int bytes;
+
+  MediaCollection operator +(MediaCollection other) =>
+      MediaCollection(files: files + other.files, bytes: bytes + other.bytes);
+
+  @override
+  bool operator ==(Object other) =>
+      other is MediaCollection && other.files == files && other.bytes == bytes;
+
+  @override
+  int get hashCode => Object.hash(files, bytes);
+
+  @override
+  String toString() => 'MediaCollection(files: $files, bytes: $bytes)';
+}
+
 abstract interface class MediaStore {
   Future<MediaBlob> putBytes({
     required List<int> bytes,
@@ -30,5 +52,5 @@ abstract interface class MediaStore {
 
   String absolutePath(MediaBlob blob);
 
-  Future<int> collectGarbage();
+  Future<MediaCollection> collectGarbage();
 }

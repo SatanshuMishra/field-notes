@@ -11,7 +11,9 @@ import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/capture/audio/audio_inputs.dart';
 import 'package:field_notes/features/capture/audio/input_panel.dart';
 import 'package:field_notes/features/reminders/reminder_providers.dart';
+// RECEIPTS_ACK='approved spec 5.25: Delete all became Reset and results moved from the banner to the toast'
 import 'package:field_notes/features/settings/sections/about_section.dart';
+import 'package:field_notes/features/settings/sections/data_section.dart';
 import 'package:field_notes/features/settings/sections/journal_section.dart';
 import 'package:field_notes/features/settings/sections/reminders_sound_section.dart';
 import 'package:field_notes/features/settings/sections/sync_storage_section.dart';
@@ -20,7 +22,6 @@ import 'package:field_notes/features/settings/settings_providers.dart';
 import 'package:field_notes/features/settings/settings_screen.dart';
 import 'package:field_notes/features/settings/spell_check_availability.dart';
 import 'package:field_notes/features/settings/widgets/delete_all_dialog.dart';
-import 'package:field_notes/features/settings/widgets/settings_notice.dart';
 import 'package:field_notes/features/settings/widgets/settings_phone_pages.dart';
 import 'package:field_notes/features/settings/widgets/settings_tabs.dart';
 import 'package:field_notes/features/sync/ui/start_sync_flow.dart';
@@ -46,8 +47,8 @@ import '../support/a11y_state.dart';
 const Size _tallNoteSurface = Size(1080, 6840);
 const double _noteDevicePixelRatio = 2.625;
 const Size _tallDesktopSurface = Size(1280, 2600);
-const String _deleteAll = 'Delete all…';
-const String _deleteNotice = 'Deleted 3 days and 5 entries.';
+const String _reset = 'Reset';
+const String _freedNotice = 'Freed 14 MB: 9 leftover files deleted';
 const String _aboutVersion = '1.4.2';
 const String _exportFailed = 'Export failed. Nothing was written.';
 final SyncStatus _synced = SyncedStatus(DateTime.utc(2026, 9, 18, 15));
@@ -208,7 +209,7 @@ List<Override> _settingsOverrides({
   settingsDataControllerProvider.overrideWith(
     (Ref ref) async => FakeSettingsDataController(
       exportResult: exportResult,
-      deleteResult: const DataActionSucceeded(_deleteNotice),
+      reclaimResult: const DataActionSucceeded(_freedNotice),
     ),
   ),
   audioInputListerProvider.overrideWithValue(() async => _microphones),
@@ -269,7 +270,7 @@ Future<void> _openDeleteAll(
   SyncStatus? sync,
 }) async {
   await _pumpSettings(tester, variant, tab: SettingsTab.data, sync: sync);
-  await tester.tap(find.text(_deleteAll));
+  await tester.tap(find.widgetWithText(SettingsActionButton, _reset));
   await tester.pumpAndSettle();
 }
 
@@ -308,11 +309,13 @@ List<A11yState> get settingsStates => <A11yState>[
   A11yState(
     id: 'b3-settings-notice',
     pump: (WidgetTester tester, A11yVariant variant) async {
-      await _openDeleteAll(tester, variant);
-      await tester.tap(find.text('Delete everything'));
+      await _pumpSettings(tester, variant, tab: SettingsTab.data);
+      await tester.tap(
+        find.widgetWithText(SettingsActionButton, freeUpSpaceLabel),
+      );
       await tester.pumpAndSettle();
     },
-    proof: <A11yProof>[A11yProof(find.byType(SettingsNotice))],
+    proof: <A11yProof>[A11yProof(find.text(_freedNotice))],
     stateful: _tabStateful,
   ),
   A11yState(
@@ -338,7 +341,7 @@ List<A11yState> get settingsStates => <A11yState>[
       A11yProof(
         find.descendant(
           of: _deleteAllConfirm,
-          matching: find.text('Delete everything'),
+          matching: find.text(resetApplicationLabel),
         ),
       ),
     ],
@@ -363,7 +366,7 @@ List<A11yState> get settingsStates => <A11yState>[
     pump: (WidgetTester tester, A11yVariant variant) =>
         _pumpSettings(tester, variant, tab: SettingsTab.data),
     proof: <A11yProof>[
-      A11yProof(find.widgetWithText(SettingsActionButton, _deleteAll)),
+      A11yProof(find.widgetWithText(SettingsActionButton, _reset)),
     ],
     stateful: _tabStateful,
   ),
@@ -458,13 +461,10 @@ List<A11yState> get settingsStates => <A11yState>[
         tab: SettingsTab.data,
         exportResult: const DataActionFailed(_exportFailed),
       );
-      await tester.tap(find.text('Export…'));
+      await tester.tap(find.widgetWithText(SettingsActionButton, 'Export'));
       await tester.pumpAndSettle();
     },
-    proof: <A11yProof>[
-      A11yProof(find.byType(SettingsNotice)),
-      A11yProof(find.text(_exportFailed)),
-    ],
+    proof: <A11yProof>[A11yProof(find.text(_exportFailed))],
     stateful: _tabStateful,
   ),
   A11yState(

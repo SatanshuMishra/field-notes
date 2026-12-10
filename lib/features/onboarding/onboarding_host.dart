@@ -47,11 +47,18 @@ class _OnboardingHostState extends ConsumerState<OnboardingHost> {
       ref.read(onboardingControllerProvider.notifier);
 
   void _onGate(AsyncValue<OnboardingVisibility> gate) {
-    if (_started || gate.value != OnboardingVisibility.shown) {
-      return;
+    switch (gate.value) {
+      case null:
+        return;
+      case OnboardingVisibility.hidden:
+        _started = false;
+      case OnboardingVisibility.shown:
+        if (_started) {
+          return;
+        }
+        _started = true;
+        scheduleMicrotask(_start);
     }
-    _started = true;
-    scheduleMicrotask(_start);
   }
 
   void _start() {

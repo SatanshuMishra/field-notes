@@ -161,7 +161,7 @@ class FailingMediaStore implements MediaStore {
   String absolutePath(MediaBlob blob) => _inner.absolutePath(blob);
 
   @override
-  Future<int> collectGarbage() => _inner.collectGarbage();
+  Future<MediaCollection> collectGarbage() => _inner.collectGarbage();
 }
 
 class FakeCaptureService implements CaptureService {

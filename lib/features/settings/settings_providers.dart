@@ -1,8 +1,10 @@
-import 'package:field_notes/data/journal/journal_delete_all_service.dart';
+import 'package:field_notes/data/journal/application_reset.dart';
+import 'package:field_notes/domain/services/media_store.dart';
 import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/data/export_delivery.dart';
 import 'package:field_notes/features/data/export_runner.dart';
 import 'package:field_notes/features/data/journal_export_service.dart';
+import 'package:field_notes/features/reminders/reminder_providers.dart';
 import 'package:field_notes/state/database_provider.dart';
 import 'package:field_notes/state/media_provider.dart';
 import 'package:field_notes/state/repository_providers.dart';
@@ -42,13 +44,20 @@ final Provider<bool> meadowPausesWhenInactiveProvider = Provider<bool>((
   return settings.meadowPausesWhenInactive;
 });
 
+final Provider<ApplicationReset> applicationResetProvider =
+    Provider<ApplicationReset>(
+      (Ref ref) => ApplicationReset(
+        database: ref.watch(databaseProvider),
+        reminders: ref.watch(reminderSchedulerProvider),
+      ),
+    );
+
 @Riverpod(keepAlive: true)
 Future<SettingsDataController> settingsDataController(Ref ref) async {
   final database = ref.watch(databaseProvider);
-  final root = await ref.watch(mediaRootProvider.future);
   final mediaStore = await ref.watch(mediaStoreProvider.future);
   final bool syncOn = await ref.watch(syncEnabledProvider.future);
-  final Future<int> Function() reclaim = syncOn
+  final Future<MediaCollection> Function() reclaim = syncOn
       ? (await ref.watch(syncMediaProvider.future)).cache.reclaim
       : collectorReclaim(mediaStore);
   return JournalDataController(
@@ -61,12 +70,14 @@ Future<SettingsDataController> settingsDataController(Ref ref) async {
     ),
     reclaim: reclaim,
     temporaryDirectory: getTemporaryDirectory,
-    deleteAllService: JournalDeleteAllService(
-      database: database,
-      mediaRoot: root,
-      draftsRoot: await ref.watch(mediaDraftsRootProvider.future),
-      temporaryDirectory: getTemporaryDirectory,
-    ),
+    applicationReset: ref.watch(applicationResetProvider),
+    syncOn: syncOn,
+    wipeLocally: () async =>
+        (await ref.read(localJournalWipeProvider.future)).wipe(),
+    removeThisDevice: () async =>
+        (await ref.read(deviceUnlinkServiceProvider.future)).removeThisDevice(),
+    eraseEverywhere: () async =>
+        (await ref.read(journalEraseServiceProvider.future)).eraseEverywhere(),
     onError: (Object error, StackTrace _) =>
         debugPrint('Settings data action failed: $error'),
   );

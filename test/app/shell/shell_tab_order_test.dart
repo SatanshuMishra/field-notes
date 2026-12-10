@@ -1,16 +1,22 @@
 import 'package:field_notes/app/shell/app_shell.dart';
+import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/settings/settings_screen.dart';
 import 'package:field_notes/features/settings/widgets/settings_phone_pages.dart';
 import 'package:field_notes/features/settings/widgets/settings_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_shell_harness.dart';
 
 const int _maxPresses = 90;
 
-const String _lastSettingsControl = 'Delete all…';
+const String _lastSettingsControl = 'Reset';
+
+final List<Override> _pinnedSky = <Override>[
+  skyClockProvider.overrideWithValue(() => DateTime(2026, 6, 10, 12)),
+];
 
 final List<String> _railLandmarks = <String>[
   for (final SettingsTab tab in SettingsTab.values) tab.label,
@@ -177,6 +183,7 @@ void main() {
         const AppShell(),
         platform: TargetPlatform.android,
         surface: const Size(411, 869),
+        overrides: _pinnedSky,
       );
       _useKeyboardHighlight();
       await tester.tap(find.byKey(const ValueKey<String>('gear-button')));
@@ -196,7 +203,12 @@ void main() {
     WidgetTester tester,
   ) async {
     _holdStill(tester);
-    await pumpShell(tester, const AppShell(), surface: const Size(1280, 860));
+    await pumpShell(
+      tester,
+      const AppShell(),
+      surface: const Size(1280, 860),
+      overrides: _pinnedSky,
+    );
     _useKeyboardHighlight();
     await tester.tap(find.bySemanticsLabel('Settings').first);
     await tester.pumpAndSettle();
@@ -219,6 +231,7 @@ void main() {
         const AppShell(),
         platform: TargetPlatform.android,
         surface: const Size(411, 869),
+        overrides: _pinnedSky,
       );
       _useKeyboardHighlight();
       await tester.tap(find.byKey(const ValueKey<String>('gear-button')));
@@ -238,7 +251,12 @@ void main() {
     'on a Mac one Shift+Tab lap walks all of Settings, then the sidebar',
     (WidgetTester tester) async {
       _holdStill(tester);
-      await pumpShell(tester, const AppShell(), surface: const Size(1280, 860));
+      await pumpShell(
+        tester,
+        const AppShell(),
+        surface: const Size(1280, 860),
+        overrides: _pinnedSky,
+      );
       _useKeyboardHighlight();
       await tester.tap(find.bySemanticsLabel('Settings').first);
       await tester.pumpAndSettle();

@@ -326,8 +326,8 @@ void main() {
       );
       await _expectRows(tester, mouse, <_Row>[
         _Row(
-          'Update to 2.4.0…',
-          _pressable('Update to 2.4.0…'),
+          'Update to 2.4.0',
+          _pressable('Update to 2.4.0'),
           _dark,
           _Shape.rounded,
           radius: 14,
@@ -409,9 +409,8 @@ void main() {
         _Row(
           'Back to Settings',
           _pressable('Back to Settings'),
-          _lightPill,
-          _Shape.rounded,
-          radius: 24,
+          _lightRow,
+          _Shape.circle,
         ),
       ]);
 
@@ -540,15 +539,9 @@ void main() {
       await _expectRows(tester, mouse, <_Row>[
         _Row(
           'Cancel',
-          _pressableAround(
-            find.descendant(
-              of: find.byType(JoinScanPage),
-              matching: find.text('Cancel'),
-            ),
-          ),
+          _pressable('Cancel'),
           _dark,
-          _Shape.rounded,
-          radius: 11,
+          _Shape.circle,
           labelSource: find.byWidgetPredicate(
             (Widget widget) =>
                 widget is GlassCircleButton && widget.label == 'Cancel',

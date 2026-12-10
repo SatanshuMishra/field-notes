@@ -133,11 +133,14 @@ final List<_Situation> _situations = <_Situation>[
         _guardOpener(on: on, editingSavedNote: true),
   ),
   _Situation(
-    name: 'deleting the journal',
-    title: 'Delete everything?',
-    message: "This erases every log, photo and mood on this device. It can't be undone.",
+    name: 'resetting the application',
+    title: 'Reset Field Notes?',
+    message:
+        'This erases every entry, photo, mood and setting on this device, '
+        'then Field Notes starts again from the welcome screen, like a new '
+        "install. It can't be undone.",
     safe: 'Keep my journal',
-    action: 'Delete everything',
+    action: 'Reset application',
     home: (ValueChanged<bool> on) => _opener(confirmDeleteAll, on),
   ),
   _Situation(

@@ -5,6 +5,7 @@ import 'package:field_notes/data/database/app_database.dart';
 import 'package:field_notes/data/sync/engine/pull_cycle.dart';
 import 'package:field_notes/data/sync/enrolment/enrolment_service.dart';
 import 'package:field_notes/domain/models/models.dart' as domain;
+import 'package:field_notes/domain/services/media_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/sync_overrides.dart';
@@ -170,13 +171,16 @@ void main() {
     ];
     final List<Object> before = await synced();
 
-    expect(await media.cache.reclaim(), 0);
+    expect(await media.cache.reclaim(), MediaCollection.none);
     await writeSyncState(phone.database, pullCompleteKey, pullIncompleteValue);
-    expect(await media.cache.reclaim(), 0);
+    expect(await media.cache.reclaim(), MediaCollection.none);
     expect(await (await fileOf(held)).exists(), isTrue);
 
     await writeSyncState(phone.database, pullCompleteKey, pullCompleteValue);
-    expect(await media.cache.reclaim(), 1);
+    expect(
+      await media.cache.reclaim(),
+      const MediaCollection(files: 1, bytes: 600),
+    );
 
     expect(await (await fileOf(held)).exists(), isFalse);
     expect(await (await fileOf(reachable)).exists(), isTrue);

@@ -150,7 +150,7 @@ class FakeNoteMediaStore implements MediaStore {
       '${Directory.systemTemp.path}/field-notes-absent/${blob.relPath}';
 
   @override
-  Future<int> collectGarbage() async => 0;
+  Future<MediaCollection> collectGarbage() async => MediaCollection.none;
 }
 
 class FakePhotoImporter {

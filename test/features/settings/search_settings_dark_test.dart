@@ -269,11 +269,8 @@ void main() {
             as BoxDecoration;
     expect(glass.color!.toARGB32(), GlassColors.paperDark.tint.toARGB32());
     expect(
-      _textColour(
-        tester,
-        find.descendant(of: pill, matching: find.text(settingsListTitle)),
-      )!.toARGB32(),
-      _ink.toARGB32(),
+      find.descendant(of: pill, matching: find.byType(Text)),
+      findsNothing,
     );
     expect(
       tester

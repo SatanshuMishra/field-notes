@@ -7,6 +7,7 @@ import 'package:field_notes/data/media/filesystem_media_store.dart';
 import 'package:field_notes/data/sync/engine/pull_cycle.dart';
 import 'package:field_notes/data/sync/media/upload_queue.dart';
 import 'package:field_notes/domain/models/media_blob.dart' as domain;
+import 'package:field_notes/domain/services/media_store.dart';
 
 const Duration mediaCacheLifetime = Duration(days: 30);
 
@@ -54,16 +55,14 @@ final class MediaCache {
       if (now - lastUse < mediaCacheLifetime.inMilliseconds) {
         continue;
       }
-      if (await _deleteFile(row.blobId)) {
-        trimmed += 1;
-      }
+      trimmed += (await _deleteFile(row.blobId)).files;
     }
     return trimmed;
   }
 
-  Future<int> reclaim() async {
+  Future<MediaCollection> reclaim() async {
     if (!await pullHasCompleted(_db)) {
-      return 0;
+      return MediaCollection.none;
     }
     final Set<String> reachable = await _reachable();
     final Set<String> held = <String>{
@@ -72,32 +71,31 @@ final class MediaCache {
       )..where((t) => t.uploaded.equals(true))).get())
         row.blobId,
     };
-    int reclaimed = 0;
+    MediaCollection reclaimed = MediaCollection.none;
     for (final MediaBlob row in await _db.select(_db.mediaBlobs).get()) {
       if (reachable.contains(row.id) || !held.contains(row.id)) {
         continue;
       }
-      if (await _deleteFile(row.id)) {
-        reclaimed += 1;
-      }
+      reclaimed += await _deleteFile(row.id);
     }
     return reclaimed;
   }
 
-  Future<bool> _deleteFile(String blobId) async {
+  Future<MediaCollection> _deleteFile(String blobId) async {
     final domain.MediaBlob? blob = await _store.blobById(blobId);
     if (blob == null) {
-      return false;
+      return MediaCollection.none;
     }
     final File file = File(_store.absolutePath(blob));
     try {
       if (!await file.exists()) {
-        return false;
+        return MediaCollection.none;
       }
+      final int length = await file.length();
       await file.delete();
-      return true;
+      return MediaCollection(files: 1, bytes: length);
     } on FileSystemException {
-      return false;
+      return MediaCollection.none;
     }
   }
 }
