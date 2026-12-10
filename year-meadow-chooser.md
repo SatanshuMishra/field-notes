@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T13:15:59.657Z
+Updated: 2026-12-10T13:16:27.222Z
 Next ids: c1 D9 R1 S1
 
 ## Goal
@@ -11,7 +11,7 @@ Ship the owner-approved designs on canvas 5eac230d-f854-4d52-8c40-78a09325db45 a
 
 ## Where things stand
 
-Interphase handed off (status handed-off): 27 criteria (5.15 and 5.22 unproven, VM lab only), 13 Steps in three MSPs, icon-circles as the base with meadow-year and settings-update stacked on it. The spec review's 8 issues are fixed. Pipeline set up on feat/year-meadow-chooser. The build is committed on all three MSPs and review found 11 findings, all outside-run, and the validator accepted every proof. None of the 11 settled under 0.29.1, which filed every lead resolution under the first MSP holding its id and silently filed names matching no finding. SatanshuMishra/pipeline#95 (0.29.2) lets a resolution name its MSP as msp:id and re-asks the lead for an unknown or shared name; it is patched into the installed 0.29.1 copy, and the drive holds the run again after the owner's resume. Merge #95 before any pipeline plugin update, or the update drops the patch. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
+The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in three MSPs: icon-circles as the base, with meadow-year and settings-update stacked on it. The build is committed on all three MSPs of feat/year-meadow-chooser. Review left 11 outside-run findings whose proofs the validator accepted, and the drive holds the run so the lead can settle them. The installed pipeline 0.29.1 carries the SatanshuMishra/pipeline#95 patch (a resolution names its MSP as msp:id; an unknown or shared name is asked again), so #95 must merge before any pipeline plugin update. The knowledge graph is stale (built at 91dcff4a, refresh stalled), so the planner lacks coupling for files added since.
 
 ## Next step
 
