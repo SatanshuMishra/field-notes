@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: active
-Updated: 2026-12-11T22:23:59.803Z
+Updated: 2026-12-11T22:24:01.682Z
 Next ids: c5 D2 R1 S1
 
 ## Goal
@@ -20,7 +20,7 @@ The spec, record and Steps are written in docs/specs/onboarding-glass-capture-ar
 
 ## Next step
 
-The drive entered plan and runs it next.
+The drive entered build and runs it next.
 
 ## Decisions in force
 
