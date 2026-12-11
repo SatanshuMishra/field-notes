@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-10T23:57:34.192Z
+Updated: 2026-12-11T06:02:31.529Z
 Next ids: c1 D16 R1 S2
 
 ## Goal
@@ -15,7 +15,7 @@ The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in t
 
 ## Next step
 
-The owner merges FEATURE pull request #410 (SatanshuMishra/field-notes, feat/year-meadow-chooser into main); then Sync, resume_thread, and run pipeline drive event --name feature-merged for clean-up.
+The drive entered clean-up and runs it next.
 
 ## Decisions in force
 
