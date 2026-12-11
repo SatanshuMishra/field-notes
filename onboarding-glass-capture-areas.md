@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: active
-Updated: 2026-12-11T22:02:46.480Z
+Updated: 2026-12-11T22:13:21.376Z
 Next ids: c5 D1 R1 S1
 
 ## Goal
@@ -16,11 +16,11 @@ Make every onboarding glass panel blur only a grid-snapped strip around its clus
 
 ## Where things stand
 
-Not started.
+The spec, record and Steps are written in docs/specs/onboarding-glass-capture-areas.* and pass every check; one spec review is running.
 
 ## Next step
 
-Run interphase:feature in the standard lane (Work autonomously) to write the brief, then pipeline setup and drive start.
+Fix what the spec reviewer reports in docs/specs/onboarding-glass-capture-areas.*, rerender and recheck, hand off (Phase 10), then write facts.json and run pipeline setup and drive start.
 
 ## Decisions in force
 
