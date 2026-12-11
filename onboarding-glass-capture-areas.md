@@ -1,7 +1,7 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: active
-Updated: 2026-12-11T22:13:57.485Z
-Next ids: c5 D1 R1 S1
+Updated: 2026-12-11T22:23:43.564Z
+Next ids: c5 D2 R1 S1
 
 ## Goal
 
@@ -23,6 +23,8 @@ The spec, record and Steps are written in docs/specs/onboarding-glass-capture-ar
 When the spec review returns, fix its real issues, rerender and recheck the spec, hand off, then run pipeline setup and drive start; the stress tests reuse the bench kit in /private/tmp/claude-501/s/982830675798/scratchpad/fnbench/kit with the feature branch's four changed files copied into the bench copy.
 
 ## Decisions in force
+
+- D1 hand-off: build the snapped glass sampling regions through the pipeline: Hand the spec to the pipeline drive now; the stress tests on the Note10+, the Mac and the Windows PC run on the built branch before the owner merges.
 
 ## Open risks
 
