@@ -30,6 +30,7 @@ BottomBarShell _shell({
   ValueChanged<ShellDestination>? onSelect,
   VoidCallback? onCapture,
   Widget body = const SizedBox.shrink(),
+  bool obscured = false,
 }) {
   return BottomBarShell(
     destinations: ShellDestination.primary,
@@ -37,6 +38,7 @@ BottomBarShell _shell({
     onSelect: onSelect ?? (_) {},
     onCapture: onCapture ?? () {},
     body: body,
+    obscured: obscured,
   );
 }
 
@@ -424,6 +426,39 @@ void main() {
       expect(find.bySemanticsLabel('New entry'), findsNothing);
       handle.dispose();
     });
+
+    testWidgets(
+      'an obscured shell paints nothing, keeps its page, and paints again once uncovered',
+      (WidgetTester tester) async {
+        const Widget page = ColoredBox(key: _pageKey, color: Color(0xFF2E7D32));
+        final ValueNotifier<bool> obscured = ValueNotifier<bool>(true);
+        addTearDown(obscured.dispose);
+        await tester.pumpWidget(
+          _app(
+            ValueListenableBuilder<bool>(
+              valueListenable: obscured,
+              builder: (BuildContext context, bool value, Widget? _) =>
+                  _shell(body: page, obscured: value),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final Finder shell = find.byType(BottomBarShell);
+        final State pageState = tester.state(find.byType(Scaffold));
+        expect(find.byKey(_pageKey), findsOneWidget);
+        expect(tester.renderObject(shell), paintsNothing);
+
+        obscured.value = false;
+        await tester.pump();
+
+        expect(tester.state(find.byType(Scaffold)), same(pageState));
+        expect(
+          tester.renderObject(shell),
+          paints..rect(color: const Color(0xFF2E7D32)),
+        );
+      },
+    );
 
     testWidgets('the five cells sit centred in five equal columns', (
       WidgetTester tester,
