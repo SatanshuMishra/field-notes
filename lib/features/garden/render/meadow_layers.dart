@@ -1398,19 +1398,38 @@ class MeadowLayers {
     MeadowFacets facets,
     MeadowPalette palette,
   ) {
-    for (final (int, double, double) side in <(int, double, double)>[
-      (channels.$1, palette.litL, palette.shL),
-      (channels.$2, palette.litR, palette.shR),
-    ]) {
+    for (final (int, double, double, List<MeadowOutline>) side
+        in <(int, double, double, List<MeadowOutline>)>[
+          (channels.$1, palette.litL, palette.shL, facets.left),
+          (channels.$2, palette.litR, palette.shR, facets.right),
+        ]) {
+      final Rect reach = _facetReach(frame, side.$4);
       _composeFade(canvas, frame, pack, side.$1, palette.lit, side.$2, (
         facets.litTop,
         facets.litBottom,
-      ));
+      ), reach);
       _composeFade(canvas, frame, pack, side.$1, palette.shade, side.$3, (
         facets.shadeTop,
         facets.shadeBottom,
-      ));
+      ), reach);
     }
+  }
+
+  Rect _facetReach(_Frame frame, List<MeadowOutline> outlines) {
+    Rect? world;
+    for (final MeadowOutline outline in outlines) {
+      final Rect bounds = _paths.of(outline).getBounds();
+      world = world?.expandToInclude(bounds) ?? bounds;
+    }
+    if (world == null) {
+      return Rect.zero;
+    }
+    return Rect.fromLTRB(
+      (world.left - frame.origin.dx) * frame.density,
+      (world.top - frame.origin.dy) * frame.density,
+      (world.right - frame.origin.dx) * frame.density,
+      (world.bottom - frame.origin.dy) * frame.density,
+    );
   }
 
   void _composeFade(
@@ -1421,13 +1440,28 @@ class MeadowLayers {
     Color colour,
     double opacity,
     (double, double) fade,
+    Rect reach,
   ) {
     if (opacity <= 0) {
       return;
     }
     final Rect all = frame.pixels;
+    final Rect grown = reach.inflate(_facetEdgeBleed);
+    final Rect layer = Rect.fromLTRB(
+      _ditherAligned(grown.left),
+      _ditherAligned(grown.top),
+      grown.right.ceilToDouble(),
+      math
+          .min(grown.bottom, frame.row(fade.$2) + _facetEdgeBleed)
+          .ceilToDouble(),
+    ).intersect(all);
+    if (layer.isEmpty) {
+      return;
+    }
     canvas
-      ..saveLayer(all, Paint()..color = Color.fromRGBO(0, 0, 0, opacity))
+      ..save()
+      ..clipRect(layer)
+      ..saveLayer(layer, Paint()..color = Color.fromRGBO(0, 0, 0, opacity))
       ..drawImage(
         pack,
         Offset.zero,
@@ -1443,6 +1477,7 @@ class MeadowLayers {
             <Color>[colour, colour.withValues(alpha: 0)],
           ),
       )
+      ..restore()
       ..restore();
   }
 
@@ -1703,6 +1738,13 @@ class _FallRedraw {
 }
 
 int _fallPartCount(MeadowFall fall) => 2 + fall.streaks.length;
+
+const double _facetEdgeBleed = 2;
+
+const int _ditherPeriod = 16;
+
+double _ditherAligned(double edge) =>
+    (edge / _ditherPeriod).floorToDouble() * _ditherPeriod;
 
 const int _horizonChannel = 0;
 const int _highLeftChannel = 1;
