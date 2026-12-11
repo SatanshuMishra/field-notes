@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
-Status: parked
-Updated: 2026-12-11T06:03:11.728Z
+Status: done
+Updated: 2026-12-11T06:03:30.677Z
 Next ids: c1 D16 R1 S2
 
 ## Goal
