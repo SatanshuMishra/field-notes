@@ -2,13 +2,14 @@ import 'dart:ui' as ui;
 
 import 'package:field_notes/app/shell/app_shell.dart';
 import 'package:field_notes/app/shell/phone_bottom_bar.dart';
+import 'package:field_notes/app/shell/shell_destination.dart';
 import 'package:field_notes/app/theme/app_theme.dart';
+import 'package:field_notes/design/icons/nav_icons.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage.dart';
 import 'package:field_notes/features/garden/sky/sky_location.dart';
 import 'package:field_notes/features/garden/sky/sky_location_provider.dart';
 import 'package:field_notes/features/garden/sky/sky_time.dart';
-import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
 import 'package:field_notes/features/streak/streak.dart';
 import 'package:field_notes/features/today/today_providers.dart';
 import 'package:flutter/foundation.dart';
@@ -21,6 +22,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../app/support/app_shell_harness.dart' show shellOverrides;
 
 const double _textContrast = 4.5;
+const double _largeTextContrast = 3;
+const double _iconContrast = 3;
 const Color _pureWhite = Color(0xFFFFFFFF);
 const Color _pureBlack = Color(0xFF000000);
 const Size _phoneSize = Size(1080, 2280);
@@ -35,26 +38,6 @@ final DateTime _today = DateTime(2026, 9, 28, 9, 30);
 typedef _InkOnScrim = ({String text, Color ink, List<Color> scrims});
 
 final List<_InkOnScrim> _inksOnScrims = <_InkOnScrim>[
-  (
-    text: 'the Meadow header title',
-    ink: meadowCream,
-    scrims: <Color>[meadowTextScrim],
-  ),
-  (
-    text: 'the Meadow header kicker',
-    ink: meadowKickerInk,
-    scrims: <Color>[meadowTextScrim],
-  ),
-  (
-    text: 'the Meadow header summary',
-    ink: meadowCreamAt(0.88),
-    scrims: <Color>[meadowTextScrim],
-  ),
-  (
-    text: 'the compact Meadow header summary',
-    ink: meadowCreamAt(0.9),
-    scrims: <Color>[meadowTextScrim],
-  ),
   (
     text: 'the growing your meadow status',
     ink: meadowTextInk,
@@ -100,13 +83,6 @@ final List<_Scene> _scenes = <_Scene>[
 final Finder _sceneBar = find.byWidgetPredicate(
   (Widget widget) => widget is PhoneBottomBar && widget.overScene,
 );
-
-const List<String> _barLabels = <String>[
-  'Today',
-  'Calendar',
-  'Meadow',
-  'Search',
-];
 
 final class _Frame {
   const _Frame({
@@ -169,10 +145,12 @@ Iterable<Offset> _ringAround(Rect rect) sync* {
 Color _inkOf(WidgetTester tester, Finder text) =>
     tester.renderObject<RenderParagraph>(text).text.style?.color ?? _pureBlack;
 
-double _contrastAround(WidgetTester tester, _Frame frame, Finder text) {
-  final Color ink = _inkOf(tester, text);
+double _contrastAround(WidgetTester tester, _Frame frame, Finder text) =>
+    _inkContrastAround(frame, tester.getRect(text), _inkOf(tester, text));
+
+double _inkContrastAround(_Frame frame, Rect rect, Color ink) {
   final List<double> readings = <double>[
-    for (final Offset point in _ringAround(tester.getRect(text)))
+    for (final Offset point in _ringAround(rect))
       if (frame.at(point) case final Color ground)
         _contrast(Color.alphaBlend(ink, ground), ground),
   ]..sort();
@@ -243,8 +221,13 @@ Future<void> _growMeadow(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
-Finder _barLabel(String label) =>
-    find.descendant(of: _sceneBar, matching: find.text(label));
+Finder _barIcon(ShellDestination destination) => find.descendant(
+  of: find.descendant(
+    of: _sceneBar,
+    matching: find.byKey(ValueKey<String>('tab-${destination.name}')),
+  ),
+  matching: find.byType(NavIcon),
+);
 
 void main() {
   test('meadow text reads over a scrim on any scene', () {
@@ -283,19 +266,33 @@ void main() {
 
         await _growMeadow(tester);
         final _Frame frame = await _captureView(tester);
-        final Map<String, Finder> texts = <String, Finder>{
-          'the header kicker': find.text('your meadow'),
-          'the header title': find.text('Every day, a bloom'),
-          'the header summary': find.textContaining('so far in'),
-          for (final String label in _barLabels)
-            'the $label bar label': _barLabel(label),
-        };
-        for (final MapEntry<String, Finder> text in texts.entries) {
-          expect(text.value, findsOneWidget, reason: text.key);
+        final Finder title = find.text('your meadow');
+        expect(title, findsOneWidget, reason: 'the header title');
+        expect(
+          _contrastAround(tester, frame, title),
+          greaterThanOrEqualTo(_largeTextContrast),
+          reason: 'the header title at ${scene.name}',
+        );
+        for (final ShellDestination destination in ShellDestination.primary) {
+          final Finder icon = _barIcon(destination);
+          final String name = 'the ${destination.label} bar icon';
+          expect(icon, findsOneWidget, reason: name);
           expect(
-            _contrastAround(tester, frame, text.value),
-            greaterThanOrEqualTo(_textContrast),
-            reason: '${text.key} at ${scene.name}',
+            find.descendant(
+              of: _sceneBar,
+              matching: find.text(destination.label),
+            ),
+            findsNothing,
+            reason: name,
+          );
+          expect(
+            _inkContrastAround(
+              frame,
+              tester.getRect(icon),
+              tester.widget<NavIcon>(icon).color,
+            ),
+            greaterThanOrEqualTo(_iconContrast),
+            reason: '$name at ${scene.name}',
           );
         }
         await tester.pumpWidget(const SizedBox.shrink());

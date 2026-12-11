@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:field_notes/app/shell/shell_destination.dart';
-import 'package:field_notes/app/shell/window_chrome.dart';
-import 'package:field_notes/design/tokens/typography.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/capture/core/capture_date.dart';
 import 'package:field_notes/features/garden/model/meadow_key_provider.dart';
@@ -35,7 +33,6 @@ const int _buildFrames = 6000;
 const Size _phoneScreen = Size(411.4, 868.6);
 const Size _macWindow = Size(1100, 700);
 const Key _pageKey = ValueKey<String>('meadow-page');
-const Color _glassInk = Color(0xFFFBF3E4);
 const Duration _frame = Duration(milliseconds: 16);
 
 final DateTime _now = DateTime.utc(2025, 6, 30, 19);
@@ -184,8 +181,9 @@ double _routeOpacity(WidgetTester tester) => tester
     .value;
 
 void main() {
-  testWidgets('on the sidebar layout the full-screen title starts clear of the '
-      'window buttons', (WidgetTester tester) async {
+  testWidgets('full screen shows no title on the sidebar layout or the phone', (
+    WidgetTester tester,
+  ) async {
     final MeadowYear year = _yearOf(2025, today: DateTime(2025, 6, 30));
     final MeadowFullScreenRequest request = MeadowFullScreenRequest(
       year: 2025,
@@ -199,12 +197,11 @@ void main() {
       platform: TargetPlatform.macOS,
     );
     await _open(tester, mac, request: request, year: year, compact: false);
-    expect(
-      tester.getRect(find.byKey(meadowTitleBlockKey)).top,
-      greaterThanOrEqualTo(shellTitleBarHeight),
-    );
-    expect(tester.getRect(find.byKey(meadowTitleBlockKey)).left, 26);
-    await tester.tap(find.byKey(meadowFullScreenButtonKey));
+    expect(find.byType(MeadowStage), findsOneWidget);
+    expect(find.byKey(meadowTitleBlockKey), findsNothing);
+    expect(find.text('2025'), findsNothing);
+    expect(find.text('your meadow'), findsNothing);
+    await tester.tap(find.byKey(meadowFullScreenCloseKey));
     await _settleClose(tester);
     expect(mac.read(meadowViewStateProvider).fullScreen, isNull);
 
@@ -214,8 +211,10 @@ void main() {
       platform: TargetPlatform.android,
     );
     await _open(tester, phone, request: request, year: year, compact: true);
-    expect(tester.getRect(find.byKey(meadowFullScreenTitleKey)).left, 14);
-    expect(tester.getRect(find.byKey(meadowFullScreenTitleKey)).top, 40);
+    expect(find.byType(MeadowStage), findsOneWidget);
+    expect(find.byKey(meadowTitleBlockKey), findsNothing);
+    expect(find.text('2025'), findsNothing);
+    expect(find.text('your meadow'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -265,14 +264,13 @@ void main() {
     expect(stage.morning, _morningAt(seven));
     expect(tester.getRect(find.byType(MeadowStage)), Offset.zero & _macWindow);
 
-    expect(find.text('meadow study'), findsOneWidget);
-    expect(find.text('Your meadow, 2024'), findsOneWidget);
-    expect(find.byKey(meadowFullScreenCloseKey), findsNothing);
-    expect(find.byKey(meadowFullScreenPlayKey), findsNothing);
-    expect(find.text(meadowPlayTheDayLabel), findsOneWidget);
-    expect(find.byTooltip('Exit full screen (F)'), findsOneWidget);
+    expect(find.text('meadow study'), findsNothing);
+    expect(find.text('your 2024 meadow'), findsNothing);
+    expect(find.byKey(meadowFullScreenPlayKey), findsOneWidget);
+    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
+    expect(find.byTooltip('Leave full screen (F)'), findsOneWidget);
 
-    await tester.tap(find.byKey(meadowFullScreenButtonKey));
+    await tester.tap(find.byKey(meadowFullScreenCloseKey));
     await _settleClose(tester);
     expect(container.read(meadowViewStateProvider).fullScreen, isNull);
 
@@ -294,9 +292,10 @@ void main() {
     expect(_stage(tester).resolvedGrowthPoint, current.limit);
     expect(_stage(tester).sky.sunAltitude, _skyAt(_now).sunAltitude);
     expect(_stage(tester).morning, _morningAt(_now));
-    expect(find.text('Every day, a bloom'), findsOneWidget);
+    expect(_stage(tester).compact, isFalse);
+    expect(find.text('Every day, a bloom'), findsNothing);
 
-    await tester.tap(find.byKey(meadowFullScreenButtonKey));
+    await tester.tap(find.byKey(meadowFullScreenCloseKey));
     await _settleClose(tester);
     await _open(
       tester,
@@ -309,11 +308,7 @@ void main() {
       year: current,
       compact: true,
     );
-    expect(find.text('2025'), findsOneWidget);
-    final TextStyle label = tester.widget<Text>(find.text('2025')).style!;
-    expect(label.fontFamily, TypographyTokens.accent);
-    expect(label.fontSize, 22);
-    expect(label.color!.toARGB32(), _glassInk.toARGB32());
+    expect(find.text('2025'), findsNothing);
     expect(_stage(tester).compact, isTrue);
     expect(_stage(tester).mode, MeadowSceneMode.full);
     expect(_stage(tester).growthPoint, current.limit);
@@ -322,72 +317,75 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the close button, escape and back leave full screen', (
-    WidgetTester tester,
-  ) async {
-    for (final (TargetPlatform platform, Size size, bool compact, Key close)
-        in <(TargetPlatform, Size, bool, Key)>[
-          (TargetPlatform.macOS, _macWindow, false, meadowFullScreenButtonKey),
-          (
-            TargetPlatform.android,
-            _phoneScreen,
-            true,
-            meadowFullScreenCloseKey,
-          ),
-        ]) {
-      final ProviderContainer container = await _pumpPage(
-        tester,
-        size: size,
-        platform: platform,
-      );
-      final MeadowYear past = _yearOf(2024, today: DateTime(2025, 6, 30));
-      const MeadowFullScreenRequest request = MeadowFullScreenRequest(
-        year: 2024,
-        hourMinutes: null,
-        growthPoint: 200,
-      );
-      final MeadowViewState view = container.read(
-        meadowViewStateProvider.notifier,
-      );
-      container
-          .read(shellNavigationProvider.notifier)
-          .select(ShellDestination.garden);
-      view.openYear(2024, currentYear: 2025);
-
-      for (final (String way, Future<void> Function() leave)
-          in <(String, Future<void> Function())>[
-            ('close button', () => tester.tap(find.byKey(close))),
-            ('escape', () => tester.sendKeyEvent(LogicalKeyboardKey.escape)),
-            ('back', () => tester.binding.handlePopRoute()),
+  testWidgets(
+    'the close button, escape, back and F on desktop leave full screen',
+    (WidgetTester tester) async {
+      for (final (TargetPlatform platform, Size size, bool compact, Key close)
+          in <(TargetPlatform, Size, bool, Key)>[
+            (TargetPlatform.macOS, _macWindow, false, meadowFullScreenCloseKey),
+            (
+              TargetPlatform.android,
+              _phoneScreen,
+              true,
+              meadowFullScreenCloseKey,
+            ),
           ]) {
-        await _open(
+        final ProviderContainer container = await _pumpPage(
           tester,
-          container,
-          request: request,
-          year: past,
-          compact: compact,
+          size: size,
+          platform: platform,
         );
-        expect(find.byType(MeadowStage), findsOneWidget, reason: way);
-        expect(container.read(meadowViewStateProvider).fullScreen, request);
+        final MeadowYear past = _yearOf(2024, today: DateTime(2025, 6, 30));
+        const MeadowFullScreenRequest request = MeadowFullScreenRequest(
+          year: 2024,
+          hourMinutes: null,
+          growthPoint: 200,
+        );
+        final MeadowViewState view = container.read(
+          meadowViewStateProvider.notifier,
+        );
+        container
+            .read(shellNavigationProvider.notifier)
+            .select(ShellDestination.garden);
+        view.openYear(2024, currentYear: 2025);
 
-        await leave();
-        await _settleClose(tester);
+        for (final (String way, Future<void> Function() leave)
+            in <(String, Future<void> Function())>[
+              ('close button', () => tester.tap(find.byKey(close))),
+              ('escape', () => tester.sendKeyEvent(LogicalKeyboardKey.escape)),
+              ('back', () => tester.binding.handlePopRoute()),
+              if (!compact)
+                ('F', () => tester.sendKeyEvent(LogicalKeyboardKey.keyF)),
+            ]) {
+          await _open(
+            tester,
+            container,
+            request: request,
+            year: past,
+            compact: compact,
+          );
+          expect(find.byType(MeadowStage), findsOneWidget, reason: way);
+          expect(container.read(meadowViewStateProvider).fullScreen, request);
 
-        expect(
-          find.byType(MeadowStage),
-          findsNothing,
-          reason: '$way $platform',
-        );
-        expect(find.byKey(_pageKey), findsOneWidget, reason: way);
-        expect(
-          container.read(meadowViewStateProvider),
-          const MeadowView(studyYear: 2024),
-          reason: '$way $platform',
-        );
+          await leave();
+          await _settleClose(tester);
+
+          expect(
+            find.byType(MeadowStage),
+            findsNothing,
+            reason: '$way $platform',
+          );
+          expect(find.byKey(_pageKey), findsOneWidget, reason: way);
+          expect(
+            container.read(meadowViewStateProvider),
+            const MeadowView(studyYear: 2024),
+            reason: '$way $platform',
+          );
+        }
+        await tester.pumpWidget(const SizedBox());
       }
-      await tester.pumpWidget(const SizedBox());
-    }
-  });
+    },
+  );
 
   testWidgets('leaving the tab closes full screen', (
     WidgetTester tester,
@@ -520,12 +518,15 @@ void main() {
       compact: true,
     );
     expect(_stage(tester).sky.sunAltitude, _skyAt(_todayAt(360)).sunAltitude);
-    expect(find.text(meadowPlayTheDayLabel), findsOneWidget);
-    expect(tester.getSize(find.byKey(meadowFullScreenPlayKey)).height, 48);
+    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(meadowFullScreenPlayKey)),
+      const Size(48, 48),
+    );
 
     await tester.tap(find.byKey(meadowFullScreenPlayKey));
     await tester.pump();
-    expect(find.text(meadowPauseLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPauseLabel), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 500));
     expect(_stage(tester).sky.sunAltitude, _skyAt(_todayAt(390)).sunAltitude);
     expect(_stage(tester).morning, _morningAt(_todayAt(390)));
@@ -533,7 +534,7 @@ void main() {
 
     await tester.tap(find.byKey(meadowFullScreenPlayKey));
     await tester.pump();
-    expect(find.text(meadowPlayTheDayLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
     final double paused = _stage(tester).sky.sunAltitude;
     await tester.pump(const Duration(milliseconds: 500));
     expect(_stage(tester).sky.sunAltitude, paused);

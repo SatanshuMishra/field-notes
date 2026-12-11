@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -25,7 +26,9 @@ constexpr char kPasteboardChannelName[] = "field_notes/pasteboard";
 constexpr char kContentsMethod[] = "contents";
 constexpr char kImageMethod[] = "image";
 constexpr char kImageFileMethod[] = "imageFile";
+constexpr char kWritePngMethod[] = "writePng";
 constexpr char kPathArgument[] = "path";
+constexpr char kBytesArgument[] = "bytes";
 constexpr char kPngImageType[] = "png";
 constexpr char kBitmapImageType[] = "bitmap";
 constexpr char kPngMime[] = "image/png";
@@ -36,18 +39,26 @@ constexpr USHORT kUprightOrientation = 1;
 constexpr UINT kConvertedLongEdge = 2048;
 constexpr int kClipboardAttempts = 5;
 constexpr DWORD kClipboardRetryMilliseconds = 10;
+constexpr uint8_t kPngSignature[] = {0x89, 0x50, 0x4E, 0x47,
+                                     0x0D, 0x0A, 0x1A, 0x0A};
+constexpr UINT kDibBytesPerPixel = 4;
 
 struct Orientation {
   WICBitmapTransformOptions rotation;
   WICBitmapTransformOptions flip;
 };
 
+enum class JobKind { kReadFile, kWritePng };
+
 struct ImageFileJob {
   HWND window;
   UINT message;
+  JobKind kind;
   std::wstring path;
+  Bytes written_png;
   Result result;
   std::optional<Bytes> png;
+  std::optional<Bytes> dib;
 };
 
 class ClipboardLock {
@@ -298,10 +309,127 @@ std::optional<Bytes> PngFromFile(const std::wstring& path) {
                       OrientationFor(PhotoOrientation(frame.Get())));
 }
 
-DWORD WINAPI ConvertImageFileOffThread(LPVOID parameter) {
+bool IsPng(const Bytes& bytes) {
+  return bytes.size() > sizeof(kPngSignature) &&
+         std::equal(std::begin(kPngSignature), std::end(kPngSignature),
+                    bytes.begin());
+}
+
+const Bytes* BytesArgument(const flutter::EncodableValue* arguments,
+                           const char* key) {
+  const flutter::EncodableMap* map =
+      std::get_if<flutter::EncodableMap>(arguments);
+  if (map == nullptr) {
+    return nullptr;
+  }
+  const flutter::EncodableMap::const_iterator entry =
+      map->find(flutter::EncodableValue(key));
+  if (entry == map->end()) {
+    return nullptr;
+  }
+  return std::get_if<Bytes>(&entry->second);
+}
+
+std::optional<Bytes> DibFromPng(const Bytes& png) {
+  const ComPtr<IWICImagingFactory> factory = ImagingFactory();
+  ComPtr<IWICStream> stream;
+  ComPtr<IWICBitmapDecoder> decoder;
+  ComPtr<IWICBitmapFrameDecode> frame;
+  if (factory.Get() == nullptr || png.empty() ||
+      png.size() > MAXDWORD || FAILED(factory->CreateStream(&stream)) ||
+      FAILED(stream->InitializeFromMemory(const_cast<BYTE*>(png.data()),
+                                          static_cast<DWORD>(png.size()))) ||
+      FAILED(factory->CreateDecoderFromStream(
+          stream.Get(), nullptr, WICDecodeMetadataCacheOnDemand, &decoder)) ||
+      FAILED(decoder->GetFrame(0, &frame))) {
+    return std::nullopt;
+  }
+  const ComPtr<IWICBitmapSource> pixels = Bgra(factory.Get(), frame.Get());
+  UINT width = 0;
+  UINT height = 0;
+  if (pixels.Get() == nullptr || FAILED(pixels->GetSize(&width, &height)) ||
+      width == 0 || height == 0) {
+    return std::nullopt;
+  }
+  const UINT stride = width * kDibBytesPerPixel;
+  const size_t image_size = static_cast<size_t>(stride) * height;
+  BITMAPINFOHEADER header{};
+  header.biSize = static_cast<DWORD>(sizeof(BITMAPINFOHEADER));
+  header.biWidth = static_cast<LONG>(width);
+  header.biHeight = static_cast<LONG>(height);
+  header.biPlanes = 1;
+  header.biBitCount = 32;
+  header.biCompression = BI_RGB;
+  header.biSizeImage = static_cast<DWORD>(image_size);
+  Bytes dib(sizeof(header) + image_size);
+  std::memcpy(dib.data(), &header, sizeof(header));
+  for (UINT row = 0; row < height; ++row) {
+    const WICRect line{0, static_cast<INT>(row), static_cast<INT>(width), 1};
+    BYTE* target = dib.data() + sizeof(header) +
+                   static_cast<size_t>(height - 1 - row) * stride;
+    if (FAILED(pixels->CopyPixels(&line, stride, stride, target))) {
+      return std::nullopt;
+    }
+  }
+  return dib;
+}
+
+void ReleaseGlobal(HGLOBAL global) {
+  if (::GlobalFree(global) != nullptr) {
+    OutputDebugStringW(L"Field Notes could not release clipboard memory.\n");
+  }
+}
+
+bool PutOnClipboard(UINT format, const Bytes& bytes) {
+  HGLOBAL global = ::GlobalAlloc(GMEM_MOVEABLE, bytes.size());
+  if (global == nullptr) {
+    return false;
+  }
+  void* target = ::GlobalLock(global);
+  if (target == nullptr) {
+    ReleaseGlobal(global);
+    return false;
+  }
+  std::memcpy(target, bytes.data(), bytes.size());
+  ::GlobalUnlock(global);
+  if (::SetClipboardData(format, global) == nullptr) {
+    ReleaseGlobal(global);
+    return false;
+  }
+  return true;
+}
+
+bool WriteClipboardPng(HWND owner,
+                       UINT png_format,
+                       const Bytes& png,
+                       const std::optional<Bytes>& dib) {
+  if (png_format == 0 || !dib.has_value()) {
+    return false;
+  }
+  const ClipboardLock clipboard(owner);
+  if (!clipboard.open() || !::EmptyClipboard()) {
+    return false;
+  }
+  const bool png_set = PutOnClipboard(png_format, png);
+  const bool dib_set = PutOnClipboard(CF_DIB, *dib);
+  return png_set && dib_set;
+}
+
+void RunJob(ImageFileJob* job) {
+  switch (job->kind) {
+    case JobKind::kReadFile:
+      job->png = PngFromFile(job->path);
+      return;
+    case JobKind::kWritePng:
+      job->dib = DibFromPng(job->written_png);
+      return;
+  }
+}
+
+DWORD WINAPI RunJobOffThread(LPVOID parameter) {
   ImageFileJob* job = static_cast<ImageFileJob*>(parameter);
   if (SUCCEEDED(::CoInitializeEx(nullptr, COINIT_MULTITHREADED))) {
-    job->png = PngFromFile(job->path);
+    RunJob(job);
     ::CoUninitialize();
   }
   if (!::PostMessage(job->window, job->message, 0,
@@ -309,6 +437,43 @@ DWORD WINAPI ConvertImageFileOffThread(LPVOID parameter) {
     delete job;
   }
   return 0;
+}
+
+bool StartJob(ImageFileJob* job) {
+  HANDLE thread = ::CreateThread(nullptr, 0, RunJobOffThread, job, 0, nullptr);
+  if (thread == nullptr) {
+    return false;
+  }
+  if (!::CloseHandle(thread)) {
+    OutputDebugStringW(L"Field Notes could not release a worker thread.\n");
+  }
+  return true;
+}
+
+void StartPngWrite(HWND window,
+                   UINT message,
+                   UINT png_format,
+                   const Bytes& png,
+                   Result result) {
+  if (message == 0) {
+    result->Success(flutter::EncodableValue(
+        WriteClipboardPng(window, png_format, png, DibFromPng(png))));
+    return;
+  }
+  ImageFileJob* job = new ImageFileJob{window,
+                                       message,
+                                       JobKind::kWritePng,
+                                       std::wstring(),
+                                       png,
+                                       std::move(result),
+                                       std::nullopt,
+                                       std::nullopt};
+  if (!StartJob(job)) {
+    const std::unique_ptr<ImageFileJob> unstarted(job);
+    unstarted->result->Success(flutter::EncodableValue(WriteClipboardPng(
+        window, png_format, unstarted->written_png,
+        DibFromPng(unstarted->written_png))));
+  }
 }
 
 }
@@ -335,6 +500,14 @@ bool PasteboardBridge::IsImageFileMessage(UINT message) const {
 void PasteboardBridge::CompleteImageFile(LPARAM job) {
   const std::unique_ptr<ImageFileJob> finished(
       reinterpret_cast<ImageFileJob*>(job));
+  switch (finished->kind) {
+    case JobKind::kWritePng:
+      finished->result->Success(flutter::EncodableValue(WriteClipboardPng(
+          window_, png_format_, finished->written_png, finished->dib)));
+      return;
+    case JobKind::kReadFile:
+      break;
+  }
   if (finished->png.has_value()) {
     finished->result->Success(ImageAnswer(*finished->png));
     return;
@@ -358,6 +531,15 @@ void PasteboardBridge::Handle(
       return;
     }
     ConvertImageFile(*path, std::move(result));
+  } else if (method == kWritePngMethod) {
+    const Bytes* png = BytesArgument(call.arguments(), kBytesArgument);
+    if (png == nullptr || !IsPng(*png)) {
+      result->Error("bad-arguments",
+                    "writePng expects PNG bytes under \"bytes\"");
+      return;
+    }
+    StartPngWrite(window_, image_file_message_, png_format_, *png,
+                  std::move(result));
   } else {
     result->NotImplemented();
   }
@@ -419,17 +601,17 @@ void PasteboardBridge::ConvertImageFile(const std::string& path,
     result->Success();
     return;
   }
-  ImageFileJob* job = new ImageFileJob{window_, image_file_message_,
-                                       Utf16FromUtf8(path), std::move(result),
+  ImageFileJob* job = new ImageFileJob{window_,
+                                       image_file_message_,
+                                       JobKind::kReadFile,
+                                       Utf16FromUtf8(path),
+                                       Bytes(),
+                                       std::move(result),
+                                       std::nullopt,
                                        std::nullopt};
-  HANDLE thread =
-      ::CreateThread(nullptr, 0, ConvertImageFileOffThread, job, 0, nullptr);
-  if (thread == nullptr) {
+  if (!StartJob(job)) {
     const std::unique_ptr<ImageFileJob> unstarted(job);
     unstarted->result->Success();
-    return;
-  }
-  if (!::CloseHandle(thread)) {
-    OutputDebugStringW(L"Field Notes could not release a worker thread.\n");
   }
 }
+

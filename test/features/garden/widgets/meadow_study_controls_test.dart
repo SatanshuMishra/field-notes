@@ -14,8 +14,8 @@ const Size _desk = Size(1000, 400);
 const Size _phone = Size(390, 400);
 const Duration _frame = Duration(milliseconds: 16);
 const Duration _thirteenSeconds = Duration(seconds: 13);
-const String _replay = 'Replay the year';
-const String _planting = 'Planting…';
+const String _replay = meadowReplayLabel;
+const String _planting = meadowPlantingLabel;
 
 class _Reports {
   final List<int?> hours = <int?>[];
@@ -143,17 +143,17 @@ void main() {
     expect(reports.hours.last, 23 * 60 + 57);
     expect(find.text('11:57 PM'), findsOneWidget);
 
-    await tester.tap(find.text(meadowPlayTheDayLabel));
+    await tester.tap(find.byTooltip(meadowPlayTheDayLabel));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text(meadowPauseLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPauseLabel), findsOneWidget);
     await tester.tapAt(_on(tester, meadowHourSliderKey, 0.5));
     await tester.pump();
     final int hourReports = reports.hours.length;
     expect(reports.hours.last, 720);
     await tester.pump(const Duration(milliseconds: 500));
     expect(reports.hours.length, hourReports);
-    expect(find.text(meadowPlayTheDayLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
     expect(reports.growth, isEmpty);
 
     await tester.tapAt(_on(tester, meadowGrowthSliderKey, 0.5));
@@ -186,11 +186,11 @@ void main() {
     WidgetTester tester,
   ) async {
     final _Reports reports = await _pump(tester);
-    await tester.tap(find.text(_replay));
+    await tester.tap(find.byTooltip(_replay));
     await tester.pump();
     expect(reports.growth, <(int, bool)>[(0, true)]);
-    expect(find.text(_planting), findsOneWidget);
-    expect(find.text(_replay), findsNothing);
+    expect(find.byTooltip(_planting), findsOneWidget);
+    expect(find.byTooltip(_replay), findsNothing);
 
     Duration elapsed = Duration.zero;
     Duration lastReport = Duration.zero;
@@ -207,7 +207,7 @@ void main() {
         seen = reports.growth.length;
       }
       if (elapsed < _thirteenSeconds) {
-        expect(find.text(_planting), findsOneWidget);
+        expect(find.byTooltip(_planting), findsOneWidget);
       }
     }
 
@@ -221,8 +221,8 @@ void main() {
     for (int index = 1; index < points.length; index += 1) {
       expect(points[index], greaterThan(points[index - 1]));
     }
-    expect(find.text(_replay), findsOneWidget);
-    expect(find.text(_planting), findsNothing);
+    expect(find.byTooltip(_replay), findsOneWidget);
+    expect(find.byTooltip(_planting), findsNothing);
     await tester.pump(const Duration(seconds: 1));
     expect(reports.growth, hasLength(seen));
   });
@@ -234,13 +234,13 @@ void main() {
     await tester.tap(find.byKey(meadowReplayKey));
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text(_planting), findsOneWidget);
+    expect(find.byTooltip(_planting), findsOneWidget);
     expect(reports.points.last, greaterThan(0));
 
     await tester.tapAt(_on(tester, meadowGrowthSliderKey, 0.5));
     await tester.pump();
     expect(reports.growth.last, (183, true));
-    expect(find.text(_replay), findsOneWidget);
+    expect(find.byTooltip(_replay), findsOneWidget);
     final int count = reports.growth.length;
     await tester.pump(const Duration(seconds: 13));
     expect(reports.growth, hasLength(count));
@@ -254,10 +254,10 @@ void main() {
       reduceMotion: true,
       growthPoint: 100,
     );
-    await tester.tap(find.text(_replay));
+    await tester.tap(find.byTooltip(_replay));
     await tester.pump();
     expect(reports.growth, <(int, bool)>[(_limit, false)]);
-    expect(find.text(_replay), findsOneWidget);
+    expect(find.byTooltip(_replay), findsOneWidget);
     await tester.pump(const Duration(seconds: 13));
     expect(reports.growth, hasLength(1));
   });
@@ -266,13 +266,13 @@ void main() {
     WidgetTester tester,
   ) async {
     final _Reports reports = await _pump(tester);
-    expect(find.text(meadowPlayTheDayLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
     expect(find.text(meadowNowLabel), findsNothing);
 
-    await tester.tap(find.text(meadowPlayTheDayLabel));
+    await tester.tap(find.byTooltip(meadowPlayTheDayLabel));
     await tester.pump();
     expect(reports.hours, <int?>[_liveMinutes]);
-    expect(find.text(meadowPauseLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPauseLabel), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 49));
     expect(reports.hours, <int?>[_liveMinutes]);
     await tester.pump(const Duration(milliseconds: 1));
@@ -286,33 +286,33 @@ void main() {
       _liveMinutes + 9,
     ]);
 
-    await tester.tap(find.text(meadowPauseLabel));
+    await tester.tap(find.byTooltip(meadowPauseLabel));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(reports.hours, hasLength(4));
-    expect(find.text(meadowPlayTheDayLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
 
-    await tester.tap(find.text(meadowPlayTheDayLabel));
+    await tester.tap(find.byTooltip(meadowPlayTheDayLabel));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(reports.hours.sublist(4), <int?>[
       _liveMinutes + 9,
       _liveMinutes + 12,
     ]);
-    await tester.tap(find.text(meadowPauseLabel));
+    await tester.tap(find.byTooltip(meadowPauseLabel));
     await tester.pump();
-    expect(find.text(meadowPlayTheDayLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
   });
 
   testWidgets('the day player wraps at midnight', (WidgetTester tester) async {
     final _Reports reports = await _pump(tester, hourMinutes: 1434);
-    await tester.tap(find.text(meadowPlayTheDayLabel));
+    await tester.tap(find.byTooltip(meadowPlayTheDayLabel));
     await tester.pump();
     for (int tick = 0; tick < 3; tick += 1) {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(reports.hours, <int?>[1434, 1437, 0, 3]);
-    await tester.tap(find.text(meadowPauseLabel));
+    await tester.tap(find.byTooltip(meadowPauseLabel));
     await tester.pump();
   });
 
@@ -327,8 +327,8 @@ void main() {
         brightness: brightness,
         hourMinutes: 600,
       );
-      expect(find.text(_replay), findsOneWidget);
-      expect(find.text(meadowPlayTheDayLabel), findsNothing);
+      expect(find.byTooltip(_replay), findsOneWidget);
+      expect(find.byTooltip(meadowPlayTheDayLabel), findsNothing);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       for (final Key key in <Key>[meadowHourSliderKey, meadowGrowthSliderKey]) {

@@ -42,7 +42,7 @@ final class OnboardingControllerProvider
 }
 
 String _$onboardingControllerHash() =>
-    r'9ace5097f56f86210bbce20faf366b2a86c70e6b';
+    r'c4cd5a2570a2483ab052cceffc75c8fdc489d003';
 
 abstract class _$OnboardingController extends $Notifier<OnboardingFlow> {
   OnboardingFlow build();

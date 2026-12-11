@@ -8,6 +8,7 @@ import 'package:field_notes/domain/models/day.dart';
 import 'package:field_notes/domain/mood/flower_kind.dart';
 import 'package:field_notes/features/capture/core/capture.dart';
 import 'package:field_notes/features/capture/voice/voice_peaks_backfill.dart';
+import 'package:field_notes/features/garden/model/year_meadow_providers.dart';
 import 'package:field_notes/features/onboarding/onboarding_controller.dart';
 import 'package:field_notes/features/reminders/reminder_lifecycle.dart';
 import 'package:field_notes/features/settings/sections/sync_storage_section.dart';
@@ -25,6 +26,7 @@ import 'package:field_notes/state/shell_navigation.dart';
 import 'package:field_notes/state/sync_providers.dart';
 
 import 'bottom_bar_shell.dart';
+import 'phone_bottom_bar.dart';
 import 'shell_content.dart';
 import 'shell_destination.dart';
 import 'shell_layout.dart';
@@ -104,6 +106,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         ref.watch(onboardingControllerProvider) is! OnboardingFlowHidden;
     final FlowerKind? flower = _todayFlower();
     final bool updateAvailable = ref.watch(updateNoticeProvider) != null;
+    final int? meadowNeedsPick = ref.watch(meadowNeedsPickProvider);
     final Widget body = ShellContent(destination: selected);
     final Widget shell = switch (layout) {
       ShellLayout.sidebar => SidebarShell(
@@ -122,20 +125,24 @@ class _AppShellState extends ConsumerState<AppShell> {
                   UpdateRailChip(collapsed: collapsed)
             : null,
         settingsBadge: updateAvailable,
+        meadowNeedsPick: meadowNeedsPick,
         body: body,
         obscured: obscured,
       ),
       ShellLayout.bottomBar => PopScope<Object?>(
         canPop: obscured || selected == ShellDestination.today,
         onPopInvokedWithResult: obscured ? null : _onBottomBarPop,
-        child: BottomBarShell(
-          destinations: ShellDestination.primary,
-          selected: selected,
-          onSelect: _select,
-          onCapture: onCapture,
-          body: body,
-          obscured: obscured,
-          settingsBadge: updateAvailable,
+        child: MeadowNeedsPickScope(
+          year: meadowNeedsPick,
+          child: BottomBarShell(
+            destinations: ShellDestination.primary,
+            selected: selected,
+            onSelect: _select,
+            onCapture: onCapture,
+            body: body,
+            obscured: obscured,
+            settingsBadge: updateAvailable,
+          ),
         ),
       ),
     };

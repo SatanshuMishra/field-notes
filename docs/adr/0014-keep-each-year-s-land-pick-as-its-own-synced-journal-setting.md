@@ -1,0 +1,5 @@
+# Keep each year's land pick as its own synced journal setting
+
+Status: accepted
+
+The land a person picks for a year is stored as one journal setting per year, meadow_land_<year>, holding the land seed as text, and a used January replay as meadow_replayed_<year>. Journal settings already sync key by key with field clocks, so two devices that pick different lands converge on the later pick without new sync code, and a year with no row keeps the fallback land drawn from the install's meadow key and the year, which leaves 2026 and earlier exactly as they were. A malformed synced value is skipped rather than trusted, so the year falls back instead of failing. One JSON map of every year's pick in a single setting was rejected because a pick on one device would overwrite another device's pick for a different year in the same merge, and a new table was rejected because it would need its own sync, export and wipe paths. Changing this later means migrating every synced journal's settings, so the key format is fixed.

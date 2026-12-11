@@ -55,12 +55,12 @@ final ReleaseInfo _release = ReleaseInfo(
     ReleaseAsset(
       name: 'field-notes-2.4.0-macos.dmg',
       url: Uri.parse('https://github.com/a/field-notes-2.4.0-macos.dmg'),
-      size: 38000000,
+      size: 39845888,
     ),
     ReleaseAsset(
       name: 'field-notes-2.4.0-android.apk',
       url: Uri.parse('https://github.com/a/field-notes-2.4.0-android.apk'),
-      size: 41000000,
+      size: 42991616,
     ),
   ],
 );
@@ -307,7 +307,7 @@ final List<_DesktopCase> _desktopCases = <_DesktopCase>[
         'Read the changelog, then restart to update. Your journal is saved '
         'first.',
     tone: AboutDotTone.attention,
-    pills: <String>['Read changelog', 'Update now…'],
+    pills: <String>['Read changelog', 'Update now'],
   ),
   _DesktopCase(
     name: 'available, system installer',
@@ -316,7 +316,7 @@ final List<_DesktopCase> _desktopCases = <_DesktopCase>[
     title: 'Version 2.4.0 is available',
     description: 'Read the changelog, then install it.',
     tone: AboutDotTone.attention,
-    pills: <String>['Read changelog', 'Update now…'],
+    pills: <String>['Read changelog', 'Update now'],
   ),
   _DesktopCase(
     name: 'available, Google Play',
@@ -327,7 +327,7 @@ final List<_DesktopCase> _desktopCases = <_DesktopCase>[
         'Read the changelog, then update from Google Play when it’s offered '
         'there.',
     tone: AboutDotTone.attention,
-    pills: <String>['Read changelog', 'Update now…'],
+    pills: <String>['Read changelog', 'Update now'],
   ),
   _DesktopCase(
     name: 'available, download page',
@@ -336,7 +336,7 @@ final List<_DesktopCase> _desktopCases = <_DesktopCase>[
     title: 'Version 2.4.0 is available',
     description: 'Read the changelog, then download it.',
     tone: AboutDotTone.attention,
-    pills: <String>['Read changelog', 'Update now…'],
+    pills: <String>['Read changelog', 'Update now'],
   ),
   _DesktopCase(
     name: 'available after a failed install',
@@ -348,7 +348,7 @@ final List<_DesktopCase> _desktopCases = <_DesktopCase>[
     title: 'Version 2.4.0 is available',
     description: 'The download stopped. Nothing was installed.',
     tone: AboutDotTone.attention,
-    pills: <String>['Read changelog', 'Update now…'],
+    pills: <String>['Read changelog', 'Update now'],
   ),
   _DesktopCase(
     name: 'downloading',
@@ -440,7 +440,7 @@ final List<_PhoneCase> _phoneCases = <_PhoneCase>[
     name: 'available',
     status: UpdateAvailable(_release, _now),
     line: 'Version 2.4.0 is ready to install',
-    button: 'Update to 2.4.0…',
+    button: 'Update to 2.4.0',
     buttonHeight: 52,
   ),
   _PhoneCase(
@@ -493,11 +493,11 @@ void main() {
           _expectDot(tester, colors.muted, ring: false);
       }
       expect(_statusPills(tester), item.pills, reason: name);
-      if (item.pills.contains('Update now…')) {
+      if (item.pills.contains('Update now')) {
         expect(
           tester
               .widget<SettingsActionButton>(
-                find.widgetWithText(SettingsActionButton, 'Update now…'),
+                find.widgetWithText(SettingsActionButton, 'Update now'),
               )
               .tone,
           SettingsActionTone.primary,
@@ -563,7 +563,7 @@ void main() {
       platform: TargetPlatform.macOS,
       updates: available,
     );
-    for (final String pill in <String>['Read changelog', 'Update now…']) {
+    for (final String pill in <String>['Read changelog', 'Update now']) {
       await tester.tapAt(
         tester.getCenter(find.widgetWithText(SettingsActionButton, pill)),
       );
@@ -740,7 +740,7 @@ void main() {
           expect(face.boxShadow!.single.offset, const Offset(2, 2));
           expect(
             tester
-                .widget<Text>(find.text('Update to 2.4.0…'))
+                .widget<Text>(find.text('Update to 2.4.0'))
                 .style
                 ?.color
                 ?.toARGB32(),
@@ -898,7 +898,7 @@ void main() {
             .isButton,
         isFalse,
       );
-      for (final String action in <String>['Read changelog', 'Update now…']) {
+      for (final String action in <String>['Read changelog', 'Update now']) {
         final Finder button = find.bySemanticsLabel(action);
         expect(button, findsOneWidget, reason: action);
         expect(

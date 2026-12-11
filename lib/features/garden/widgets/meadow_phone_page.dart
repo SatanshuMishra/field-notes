@@ -1,15 +1,15 @@
-import 'package:field_notes/design/format/text_extent.dart';
+import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:flutter/material.dart';
 
 import 'package:field_notes/app/shell/bottom_bar_shell.dart';
 import 'package:field_notes/features/garden/model/meadow_time_of_day.dart';
-import 'package:field_notes/features/garden/widgets/garden_header.dart';
 import 'package:field_notes/features/garden/widgets/garden_view.dart';
 import 'package:field_notes/features/garden/widgets/meadow_details_sheet.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
 import 'package:field_notes/features/garden/widgets/meadow_header.dart';
 import 'package:field_notes/features/garden/widgets/meadow_study_controls.dart';
 import 'package:field_notes/features/garden/widgets/meadow_year_picker.dart';
+import 'package:field_notes/features/garden/widgets/next_year_widgets.dart';
 
 const double meadowPhoneTitleInset = 18;
 const double meadowPhoneTitleDrop = 12;
@@ -17,7 +17,9 @@ const double meadowPhoneScrimDepth = 150;
 const double meadowPhoneDockGap = 8;
 const String meadowTimeHeading = 'time of day';
 
-const EdgeInsets _backPadding = EdgeInsets.fromLTRB(10, 0, 13, 0);
+const double _titleLift = 6;
+const double _cornerGap = 12;
+const double _cornerNudge = 4;
 const EdgeInsets _yearPadding = EdgeInsets.symmetric(horizontal: 13);
 const double _backChevronSize = 14;
 const double _caretSize = 12;
@@ -37,6 +39,7 @@ class MeadowPhonePage extends StatelessWidget {
     final double dockBottom = meadowPhoneDockBottom(media);
     final MeadowStudyParts? parts = study;
     final Widget? stepper = chrome.stepper;
+    final Widget? corner = parts == null ? chrome.corner : null;
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double height = constraints.maxHeight;
@@ -55,10 +58,18 @@ class MeadowPhonePage extends StatelessWidget {
             Positioned(
               key: meadowTitleBlockKey,
               left: meadowPhoneTitleInset,
-              right: meadowPhoneTitleInset,
-              top: header + meadowPhoneTitleDrop,
+              right:
+                  meadowPhoneTitleInset +
+                  (corner == null ? 0 : yearCircleSize + _cornerGap),
+              top: header + meadowPhoneTitleDrop + _titleLift,
               child: IgnorePointer(child: chrome.header),
             ),
+            if (corner != null && chrome.popover == MeadowPopover.none)
+              Positioned(
+                top: header + meadowPhoneTitleDrop - _cornerNudge,
+                right: meadowPhoneTitleInset - _cornerNudge,
+                child: corner,
+              ),
             if (parts != null && stepper == null)
               Positioned(
                 left: meadowPopoverInset,
@@ -97,70 +108,14 @@ class MeadowPhonePage extends StatelessWidget {
     );
   }
 
-  bool _backLabelFits(BuildContext context, double room) {
-    final double back =
-        _backPadding.horizontal +
-        _backChevronSize +
-        _glyphGap +
-        singleLineWidth(context, meadowBackCompactLabel, meadowSans(13));
-    final double year =
-        _yearPadding.horizontal +
-        singleLineWidth(context, '${chrome.year.year}', meadowSans(14)) +
-        _glyphGap +
-        _caretSize;
-    final double fixed =
-        back +
-        year +
-        meadowPhoneControlHeight * 2 +
-        meadowPhoneDockGap * 4 +
-        singleLineWidth(context, meadowReplayShortLabel, meadowSans(13)) +
-        meadowReplayPadding;
-    return fixed <= room;
-  }
-
   Widget _dock(MeadowStudyParts? parts) {
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) => _dockRow(
-        parts,
-        backLabelled:
-            parts == null || _backLabelFits(context, constraints.maxWidth),
-      ),
-    );
-  }
-
-  Widget _dockRow(MeadowStudyParts? parts, {required bool backLabelled}) {
     final bool study = parts != null;
     void toggle(MeadowPopover popover) => chrome.onPopover(
       chrome.popover == popover ? MeadowPopover.none : popover,
     );
     final Color ink = meadowCream;
     final List<Widget> buttons = <Widget>[
-      if (study && backLabelled)
-        MeadowGlassButton(
-          key: meadowThisYearButtonKey,
-          grouped: true,
-          label: meadowBackCompactLabel,
-          onPressed: chrome.onBack,
-          padding: _backPadding,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              MeadowGlyph(
-                path: meadowBackChevron,
-                size: _backChevronSize,
-                stroke: 2.4,
-              ),
-              const SizedBox(width: _glyphGap),
-              Text(
-                meadowBackCompactLabel,
-                maxLines: 1,
-                softWrap: false,
-                style: meadowSans(13),
-              ),
-            ],
-          ),
-        ),
-      if (study && !backLabelled)
+      if (study)
         MeadowGlassButton(
           key: meadowThisYearButtonKey,
           grouped: true,
@@ -169,6 +124,7 @@ class MeadowPhonePage extends StatelessWidget {
           width: meadowPhoneControlHeight,
           onPressed: chrome.onBack,
           child: MeadowGlyph(
+            color: meadowCream,
             path: meadowBackChevron,
             size: _backChevronSize,
             stroke: 2.4,
@@ -201,40 +157,41 @@ class MeadowPhonePage extends StatelessWidget {
           ],
         ),
       ),
-      Expanded(
-        child: parts == null
-            ? MeadowGlassButton(
-                key: meadowTimeButtonKey,
-                grouped: true,
-                label: meadowTimeButtonLabel,
-                value: chrome.timeLabel,
-                selected: chrome.popover == MeadowPopover.time,
-                onPressed: () => toggle(MeadowPopover.time),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        chrome.timeLabel,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: meadowSans(13),
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    MeadowGlyph(
-                      path: meadowCaretDown,
-                      size: 12,
-                      color: ink,
-                      stroke: 2.4,
-                    ),
-                  ],
+      if (parts != null)
+        parts.replay
+      else
+        Expanded(
+          child: MeadowGlassButton(
+            key: meadowTimeButtonKey,
+            grouped: true,
+            label: meadowTimeButtonLabel,
+            value: chrome.timeLabel,
+            selected: chrome.popover == MeadowPopover.time,
+            onPressed: () => toggle(MeadowPopover.time),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Flexible(
+                  child: Text(
+                    chrome.timeLabel,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: meadowSans(13),
+                  ),
                 ),
-              )
-            : parts.replay,
-      ),
+                const SizedBox(width: 7),
+                MeadowGlyph(
+                  path: meadowCaretDown,
+                  size: 12,
+                  color: ink,
+                  stroke: 2.4,
+                ),
+              ],
+            ),
+          ),
+        ),
       MeadowGlassButton(
         key: meadowDetailsButtonKey,
         grouped: true,
@@ -243,7 +200,12 @@ class MeadowPhonePage extends StatelessWidget {
         selected: chrome.detailsOpen,
         width: meadowPhoneControlHeight,
         onPressed: chrome.onDetails,
-        child: MeadowGlyph(path: meadowFourSquares, size: 18, stroke: 1.8),
+        child: MeadowGlyph(
+          color: meadowCream,
+          path: meadowFourSquares,
+          size: 18,
+          stroke: 1.8,
+        ),
       ),
       MeadowGlassButton(
         key: meadowFullScreenButtonKey,
@@ -252,13 +214,20 @@ class MeadowPhonePage extends StatelessWidget {
         tooltip: meadowFullScreenLabel,
         width: meadowPhoneControlHeight,
         onPressed: chrome.onFullScreen,
-        child: MeadowGlyph(path: meadowExpandCorners, size: 16),
+        child: MeadowGlyph(
+          color: meadowCream,
+          path: meadowExpandCorners,
+          size: 16,
+        ),
       ),
     ];
     return MeadowChromeBlock(
       child: _MeadowDockGroup(
         child: Row(
           key: meadowDockKey,
+          mainAxisAlignment: study
+              ? MainAxisAlignment.center
+              : MainAxisAlignment.start,
           children: <Widget>[
             for (int index = 0; index < buttons.length; index++) ...<Widget>[
               if (index > 0) const SizedBox(width: meadowPhoneDockGap),
@@ -287,6 +256,7 @@ class MeadowPhonePage extends StatelessWidget {
             years: chrome.years,
             openYear: chrome.year.year,
             compact: true,
+            nextYear: chrome.nextYear?.closingFirst(close),
             onPick: (int year) {
               close();
               chrome.onPickYear(year);

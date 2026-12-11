@@ -10,6 +10,7 @@ import 'package:field_notes/features/garden/scene/meadow_stage.dart';
 import 'package:field_notes/features/garden/sky/sky_location.dart';
 import 'package:field_notes/features/garden/sky/sky_location_provider.dart';
 import 'package:field_notes/features/garden/sky/sky_scene.dart';
+import 'package:field_notes/features/onboarding/chapters/sample_year.dart';
 import 'package:field_notes/features/onboarding/chapters/year_chapter.dart';
 import 'package:field_notes/features/onboarding/onboarding_chapter.dart';
 import 'package:field_notes/features/onboarding/onboarding_controller.dart';
@@ -66,9 +67,8 @@ Future<void> _onLayout(ShellLayout layout, Future<void> Function() body) async {
 }
 
 String _caption(ShellLayout layout) => switch (layout) {
-  ShellLayout.sidebar => 'every flower is a day · drag back through it',
-  ShellLayout.bottomBar =>
-    'every flower is a day · drag the meadow to look around',
+  ShellLayout.sidebar => 'every flower is a day · the land is yours all year',
+  ShellLayout.bottomBar => 'every flower is a day · the land is yours all year',
 };
 
 Future<db.AppDatabase> _pumpYear(
@@ -92,19 +92,18 @@ Future<db.AppDatabase> _pumpYear(
         for (final Override override in shellOverrides())
           if (override.origin != journalRepositoryProvider) override,
         journalRepositoryProvider.overrideWithValue(
-          DriftJournalRepository(
-            database,
-            recorder: ChangeRecorder(database),
-          ),
+          DriftJournalRepository(database, recorder: ChangeRecorder(database)),
         ),
         skyLocationProvider.overrideWith((Ref ref) async => _solarClock),
         onboardingControllerProvider.overrideWithBuild(
           (Ref ref, OnboardingController controller) => OnboardingFlowRunning(
             chapter: OnboardingChapter.year,
-            draft: const OnboardingDraft(
+            draft: OnboardingDraft(
               entryDate: _entryDate,
               regionWeek: WeekStart.sunday,
               week: WeekStart.sunday,
+              yearPicking: false,
+              yearLand: sampleMeadowSeed,
             ),
           ),
         ),
@@ -338,11 +337,12 @@ void main() {
           final db.AppDatabase database = await _pumpYear(tester, layout);
           await tester.pump(const Duration(seconds: 2));
           expect(find.text(meadowLoadingMessage), findsOneWidget);
-          expect(find.text('a year'), findsOneWidget);
+          expect(find.text('your meadow'), findsOneWidget);
           expect(
-            find.text('This is roughly what a year of you looks like.'),
+            find.text('Your flowers grow here, all year.'),
             findsOneWidget,
           );
+          expect(_stageWidget(tester).seed, sampleMeadowSeed);
           expect(find.byKey(yearSliderKey), findsNothing);
           expect(_growthPoint(tester), 0, reason: '$layout before ready');
           expect(_draft(tester).yearDay, 0);

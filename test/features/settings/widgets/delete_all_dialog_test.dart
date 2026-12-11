@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/sync_overrides.dart';
 
-const String _deleteAllTitle = 'Delete everything?';
+const String _deleteAllTitle = 'Reset Field Notes?';
 
 final TargetPlatformVariant _bothPlatforms = TargetPlatformVariant(
   <TargetPlatform>{TargetPlatform.macOS, TargetPlatform.android},
@@ -100,7 +100,9 @@ void main() {
 
     expect(
       find.text(
-        "This erases every log, photo and mood on this device. It can't be undone.",
+        'This erases every entry, photo, mood and setting on this device, '
+        'then Field Notes starts again from the welcome screen, like a new '
+        "install. It can't be undone.",
       ),
       findsOneWidget,
     );
@@ -129,14 +131,14 @@ void main() {
     final List<bool> outcomes = <bool>[];
     await _openDialog(tester, outcomes);
 
-    await tester.tap(find.text('Delete everything'));
+    await tester.tap(find.text('Reset application'));
     await tester.pumpAndSettle();
 
     expect(find.text(_deleteAllTitle), findsNothing);
     expect(outcomes, <bool>[true]);
   });
 
-  testWidgets('with sync on the dialog offers both delete actions', (
+  testWidgets('with sync on the dialog offers both reset actions', (
     WidgetTester tester,
   ) async {
     final List<bool> outcomes = <bool>[];
@@ -144,7 +146,7 @@ void main() {
 
     expect(find.text(_deleteAllTitle), findsNothing);
     expect(find.byType(SyncDeleteAllDialog), findsOneWidget);
-    expect(find.text('Delete your journal'), findsOneWidget);
+    expect(find.text('Reset Field Notes'), findsOneWidget);
     expect(find.text(removeFromThisDeviceMessage), findsOneWidget);
     expect(find.text(deleteJournalEverywhereMessage), findsOneWidget);
     expect(find.text(deleteEverywhereConfirmLabel), findsOneWidget);
@@ -171,7 +173,7 @@ void main() {
     expect(outcomes, <bool>[false]);
   }, variant: _bothPlatforms);
 
-  testWidgets('on the phone the delete journal sheet keeps its field and '
+  testWidgets('on the phone the reset sheet keeps its field and '
       'buttons above the keyboard', (WidgetTester tester) async {
     const Size phone = Size(384, 832);
     const double keyboard = 300;

@@ -17,6 +17,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/garden_harness.dart';
 
+import 'package:field_notes/state/repository_providers.dart';
+
+import '../settings/support/fake_settings_repository.dart';
+
 const String _sproutDate = '2026-09-23';
 
 final DateTime _now = DateTime(2026, 9, 28, 12);
@@ -33,6 +37,11 @@ Future<void> _pumpSprout(WidgetTester tester) async {
           (Ref ref) => Stream<Map<String, int>>.value(const <String, int>{
             _sproutDate: 1,
           }),
+        ),
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        journalSettingChangesProvider.overrideWith(
+          (Ref ref) =>
+              Stream<Map<String, String>>.value(const <String, String>{}),
         ),
         meadowKeyProvider.overrideWith((Ref ref) async => 24601),
         skyClockProvider.overrideWithValue(() => _now),
@@ -95,10 +104,13 @@ void main() {
     );
     expect(stage.year.sprouts, 1);
     expect(stage.year.blooms, 0);
-    expect(find.text('0 blooms and 1 sprout so far in 2026'), findsOneWidget);
 
     await _openDetails(tester);
     expect(find.text('Sprout'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('0 blooms and 1 sprout, so far in 2026'),
+      findsOneWidget,
+    );
 
     await tester.pumpWidget(const SizedBox());
   });

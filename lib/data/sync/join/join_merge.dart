@@ -2,14 +2,17 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:field_notes/data/database/app_database.dart';
+import 'package:field_notes/data/settings/settings_keys.dart';
 import 'package:field_notes/data/sync/change_recorder.dart';
 import 'package:field_notes/data/sync/enrolment/enrolment_service.dart';
 import 'package:field_notes/data/sync/hlc.dart';
 import 'package:field_notes/data/sync/merge/record_reader.dart';
 import 'package:field_notes/data/sync/synced_tables.dart';
+import 'package:field_notes/domain/settings/meadow_years.dart';
 
 const String joinPendingKey = 'join_pending';
 const String joinDoneKey = 'join_done';
+const String joinOwnMeadowKey = 'join_own_meadow';
 const String _joinValue = 'true';
 
 final String lowestClock = const Hlc(
@@ -57,6 +60,10 @@ final class JoinMerge {
     await _readMeadowKey();
     await _db.transaction(() async {
       await writeSyncState(_db, joinPendingKey, _joinValue);
+      final String? ownMeadow = await _meadowKeyValue();
+      if (ownMeadow != null) {
+        await writeSyncState(_db, joinOwnMeadowKey, ownMeadow);
+      }
       await _db
           .update(_db.journalSettings)
           .write(JournalSettingsCompanion(fieldClocks: Value(_lowestClocks())));
@@ -85,6 +92,7 @@ final class JoinMerge {
   }
 
   Future<void> finish() => _db.transaction(() async {
+    final bool joinedAnotherMeadow = await _joinedAnotherMeadow();
     for (final JournalSetting row
         in await _db.select(_db.journalSettings).get()) {
       final Map<String, String> clocks = decodeFieldClocks(row.fieldClocks);
@@ -92,6 +100,12 @@ final class JoinMerge {
         (String field) => clocks[field] == lowestClock,
       );
       if (!lacking) {
+        continue;
+      }
+      if (joinedAnotherMeadow && _keptByTheJournalsMeadow(row.key)) {
+        await (_db.delete(
+          _db.journalSettings,
+        )..where((t) => t.key.equals(row.key))).go();
         continue;
       }
       final String stamped = await _recorder.stamp(
@@ -105,10 +119,31 @@ final class JoinMerge {
           .write(JournalSettingsCompanion(fieldClocks: Value(stamped)));
     }
     await (_db.delete(
-      _db.syncStates,
-    )..where((t) => t.key.equals(joinPendingKey))).go();
+          _db.syncStates,
+        )..where((t) => t.key.isIn(<String>[joinPendingKey, joinOwnMeadowKey])))
+        .go();
     await writeSyncState(_db, joinDoneKey, _joinValue);
   });
+
+  Future<String?> _meadowKeyValue() async =>
+      (await (_db.select(_db.journalSettings)
+                ..where((t) => t.key.equals(SettingsKeys.meadowKey)))
+              .getSingleOrNull())
+          ?.value;
+
+  Future<bool> _joinedAnotherMeadow() async {
+    final String? ownMeadow = await readSyncState(_db, joinOwnMeadowKey);
+    final String? journalMeadow = await _meadowKeyValue();
+    return ownMeadow != null &&
+        journalMeadow != null &&
+        journalMeadow != ownMeadow;
+  }
+
+  static bool _keptByTheJournalsMeadow(String key) {
+    final int? landYear = SettingsKeys.meadowLandYear(key);
+    return (landYear != null && landYear < firstPickedMeadowYear) ||
+        SettingsKeys.meadowReplayedYear(key) != null;
+  }
 
   Future<void> _enqueueAll(String table, Iterable<String> rowIds) async {
     final int now = _wallClock();

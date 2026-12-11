@@ -417,6 +417,10 @@ Future<void> _expectPetalsOnceThePeonyHasGrownButNotOverTheYear(
   await tester.pump(_wholeFade);
   expect(_petals, findsNothing, reason: '$name year');
 
+  controller.next();
+  await _settle(tester);
+  expect(_chapter(container), OnboardingChapter.year, reason: '$name kept');
+  expect(_petals, findsNothing, reason: '$name kept');
   controller.setYearDay(365, scrubbed: true);
   controller.next();
   await _settle(tester);

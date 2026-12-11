@@ -41,17 +41,17 @@ void useWideSurface(WidgetTester tester) {
 class FakeSettingsDataController implements SettingsDataController {
   FakeSettingsDataController({
     this.exportResult = const DataActionDismissed(),
-    this.deleteResult = const DataActionDismissed(),
+    this.resetResult = const DataActionSucceeded(''),
     this.reclaimResult = const DataActionDismissed(),
     this.gate,
   });
 
   final DataActionResult exportResult;
-  final DataActionResult deleteResult;
+  final DataActionResult resetResult;
   final DataActionResult reclaimResult;
   final Completer<void>? gate;
   int exportCalls = 0;
-  int deleteCalls = 0;
+  final List<ResetChoice> resetChoices = <ResetChoice>[];
   int reclaimCalls = 0;
 
   @override
@@ -62,10 +62,10 @@ class FakeSettingsDataController implements SettingsDataController {
   }
 
   @override
-  Future<DataActionResult> deleteAll() async {
-    deleteCalls++;
+  Future<DataActionResult> resetApplication(ResetChoice choice) async {
+    resetChoices.add(choice);
     await gate?.future;
-    return deleteResult;
+    return resetResult;
   }
 
   @override

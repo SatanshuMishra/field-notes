@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:field_notes/app/shell/bottom_bar_shell.dart';
 import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/app/shell/windows_caption_buttons.dart';
-import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/features/garden/model/meadow_focus.dart';
 import 'package:field_notes/features/garden/model/meadow_time_of_day.dart';
 import 'package:field_notes/features/garden/model/meadow_view_state.dart';
@@ -18,6 +17,7 @@ import 'package:field_notes/features/garden/widgets/meadow_header.dart';
 import 'package:field_notes/features/garden/widgets/meadow_phone_page.dart';
 import 'package:field_notes/features/garden/widgets/meadow_study_controls.dart';
 import 'package:field_notes/features/garden/widgets/meadow_tabs.dart';
+import 'package:field_notes/features/garden/widgets/meadow_year_picker.dart';
 
 import '../model/garden_motion.dart';
 import '../sky/sky_astronomy.dart';
@@ -26,19 +26,11 @@ import '../sky/sky_scene.dart';
 import '../sky/sky_time.dart';
 import 'garden_header.dart';
 
-const String meadowWaitingMessage =
-    'Your meadow is waiting. Every day you journal plants a bloom here.';
 const double meadowSceneAspectRatio = meadowWorldWidth / meadowWorldHeight;
 const Color meadowLoadingBackdrop = Color.fromRGBO(201, 207, 166, 1);
 const double meadowPhoneDockLift = 12;
 const double meadowPhoneOverlayLift = 60;
-
-const Alignment _waitingAlignment = Alignment(0, 0.29);
-const EdgeInsets _waitingPadding = EdgeInsets.symmetric(horizontal: 24);
-const EdgeInsets _waitingScrimPadding = EdgeInsets.symmetric(
-  horizontal: 14,
-  vertical: 8,
-);
+const String _grownRangeKey = 'grown';
 
 bool meadowIsCompact(BuildContext context) =>
     resolveShellLayout(Theme.of(context).platform) == ShellLayout.bottomBar;
@@ -75,11 +67,15 @@ class MeadowChrome {
     required this.onBack,
     required this.onDetails,
     required this.onFullScreen,
+    this.corner,
+    this.nextYear,
   });
 
   final MeadowYear year;
   final List<MeadowYear> years;
   final bool current;
+  final Widget? corner;
+  final MeadowNextYearRow? nextYear;
   final bool fullScreen;
   final Widget scene;
   final Widget header;
@@ -120,6 +116,9 @@ class MeadowPage extends StatefulWidget {
     this.motion,
     this.fullScreen,
     this.pausesWhenInactive = true,
+    this.corner,
+    this.nextYear,
+    this.panToGrown = false,
   });
 
   final MeadowYear year;
@@ -137,6 +136,9 @@ class MeadowPage extends StatefulWidget {
   final GardenMotionProfile? motion;
   final MeadowFullScreenRequest? fullScreen;
   final bool pausesWhenInactive;
+  final Widget? corner;
+  final MeadowNextYearRow? nextYear;
+  final bool panToGrown;
 
   bool get isCurrentYear => year.year == currentYear;
 
@@ -460,8 +462,14 @@ class _MeadowPageState extends State<MeadowPage> {
         ? MeadowSceneMode.page
         : MeadowSceneMode.study;
     final SkyMoment shown = hour == null ? moment : SkyMoment(instant: instant);
-    final bool empty = year.blooms + year.sprouts == 0;
     final MeadowFocus? focus = _focus;
+    final MeadowRange? grown = compact && current && widget.panToGrown
+        ? MeadowRange(
+            first: 0,
+            last: year.limit > 0 ? year.limit - 1 : 0,
+            key: _grownRangeKey,
+          )
+        : null;
     final Widget scene = MeadowStage(
       key: _stageKey,
       year: year,
@@ -480,25 +488,24 @@ class _MeadowPageState extends State<MeadowPage> {
           ? meadowPhoneDockBottom(MediaQuery.of(context)) +
                 meadowPhoneOverlayLift
           : null,
-      panTo: focus?.range,
+      panTo: focus?.range ?? grown,
       pausesWhenInactive: widget.pausesWhenInactive,
       onDragged: compact ? null : _dragStarted,
       onDragEnd: compact ? null : _dragEnded,
-      readyOverlay: empty ? const _WaitingMessage() : null,
     );
     final MeadowChrome chrome = MeadowChrome(
       year: year,
       years: widget.years,
       current: current,
       fullScreen: full,
+      corner: full ? null : widget.corner,
+      nextYear: widget.nextYear,
       scene: scene,
       header: MeadowHeader(
         compact: compact,
         mode: current ? MeadowSceneMode.page : MeadowSceneMode.study,
         year: year.year,
-        blooms: year.blooms,
-        sprouts: year.sprouts,
-        weather: year.weather,
+        night: sky.night,
         onBack: current ? null : widget.onBack,
       ),
       details: MeadowTabs(
@@ -653,38 +660,6 @@ class MeadowScrim extends StatelessWidget {
             Color.fromRGBO(20, 14, 8, opacity),
             const Color.fromRGBO(20, 14, 8, 0),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WaitingMessage extends StatelessWidget {
-  const _WaitingMessage();
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: _waitingAlignment,
-      child: Padding(
-        padding: _waitingPadding,
-        child: IgnorePointer(
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              color: meadowTextScrim,
-              borderRadius: meadowTextScrimRadius,
-            ),
-            child: Padding(
-              padding: _waitingScrimPadding,
-              child: Text(
-                meadowWaitingMessage,
-                textAlign: TextAlign.center,
-                style: context.textStyles.bodySerif.copyWith(
-                  color: meadowTextInk,
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

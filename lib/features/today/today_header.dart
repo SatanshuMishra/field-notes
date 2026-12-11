@@ -1,6 +1,9 @@
 import 'package:field_notes/design/feedback/feedback.dart';
+import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/icons/nav_icons.dart';
-import 'package:field_notes/design/interaction/min_target.dart';
+import 'package:field_notes/design/interaction/hover_fill.dart';
+import 'package:field_notes/design/interaction/hover_style.dart';
+import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/icon_sticker_button.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
@@ -14,6 +17,11 @@ const String todayNewLogLabel = 'New log';
 const Key todayNewLogButtonKey = ValueKey<String>('today-new-log');
 
 const double _newLogIconSize = 17;
+const double _newLogFace = 40;
+const double _newLogTarget = 48;
+const BorderRadius _newLogRadius = BorderRadius.all(
+  Radius.circular(_newLogFace / 2),
+);
 
 class TodayHeader extends StatelessWidget {
   const TodayHeader({
@@ -54,16 +62,42 @@ class TodayNewLogButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return MinTarget.button(
-      child: StickerButton(
-        key: todayNewLogButtonKey,
-        label: todayNewLogLabel,
-        icon: const NavIcon(
-          glyph: NavGlyph.plus,
-          color: Palette.onAccent,
-          size: _newLogIconSize,
+    return Pressable(
+      key: todayNewLogButtonKey,
+      label: todayNewLogLabel,
+      iconOnly: true,
+      onPressed: () => _open(context, ref),
+      shape: HoverShape.circle,
+      borderRadius: _newLogRadius,
+      paintsHover: false,
+      builder: (BuildContext context, bool hovered) => SizedBox.square(
+        dimension: _newLogTarget,
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Palette.coral,
+              shape: BoxShape.circle,
+              border: context.shadows.outline,
+              boxShadow: context.shadows.emphasis,
+            ),
+            child: HoverFill(
+              hovered: hovered,
+              surface: FocusRingSurface.dark,
+              shape: HoverShape.circle,
+              borderRadius: _newLogRadius,
+              child: const SizedBox.square(
+                dimension: _newLogFace,
+                child: Center(
+                  child: NavIcon(
+                    glyph: NavGlyph.plus,
+                    color: Palette.onAccent,
+                    size: _newLogIconSize,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-        onPressed: () => _open(context, ref),
       ),
     );
   }

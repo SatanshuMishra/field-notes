@@ -8,6 +8,7 @@ import 'package:field_notes/data/media/media_probe.dart';
 import 'package:field_notes/data/sync/change_recorder.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/services/capture_service.dart';
+import 'package:field_notes/domain/services/media_store.dart';
 import 'package:field_notes/features/capture/core/journal_capture_service.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -431,7 +432,10 @@ void main() {
 
       final Day? day = await journal.activeDayForDate(_date);
       expect(await journal.entriesForDay(day!.id), isEmpty);
-      expect(await media.collectGarbage(), 1);
+      expect(
+        await media.collectGarbage(),
+        const MediaCollection(files: 1, bytes: 3),
+      );
     },
   );
 

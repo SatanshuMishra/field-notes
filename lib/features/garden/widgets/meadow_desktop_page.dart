@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:flutter/material.dart';
 
 import 'package:field_notes/app/shell/window_chrome.dart';
@@ -17,6 +18,7 @@ import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
 import 'package:field_notes/features/garden/widgets/meadow_header.dart';
 import 'package:field_notes/features/garden/widgets/meadow_study_controls.dart';
 import 'package:field_notes/features/garden/widgets/meadow_year_picker.dart';
+import 'package:field_notes/features/garden/widgets/next_year_widgets.dart';
 
 const double meadowDeskTitleInset = 26;
 const double meadowDeskTitleDrop = 22;
@@ -30,7 +32,7 @@ const double meadowDeskTimeDropWidth = 200;
 const Duration meadowDeskChromeFade = Duration(milliseconds: 250);
 const Duration meadowDeskRecentre = Duration(milliseconds: 300);
 const String meadowYearTooltip = 'Your meadows, year by year (← →)';
-const String meadowDetailsTooltip = 'The year, day by day (D)';
+const String meadowDetailsTooltip = '$meadowDetailsLabel (D)';
 const String meadowFullScreenTooltip = 'Full screen (F)';
 const String meadowExitFullScreenTooltip = 'Exit full screen (F)';
 const ValueKey<String> meadowDropUpKey = ValueKey<String>('meadow-drop-up');
@@ -46,6 +48,7 @@ const Duration _dropRise = Duration(milliseconds: 140);
 const double _dropGap = 12;
 const double _dockGap = 4;
 const double _roundExtent = 40;
+const double _cornerGap = 12;
 const BorderRadius _dockRadius = BorderRadius.all(Radius.circular(26));
 const BorderRadius _dropRadius = BorderRadius.all(Radius.circular(18));
 const BorderRadius _roundRadius = BorderRadius.all(Radius.circular(20));
@@ -101,6 +104,9 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
         : meadowDeskRecentre;
     final double top =
         meadowDeskTitleDrop + (chrome.fullScreen ? shellTitleBarHeight : 0);
+    final Widget? corner = parts == null && !chrome.fullScreen
+        ? chrome.corner
+        : null;
     return OverlayPortal(
       controller: _dropUps,
       overlayChildBuilder: _dropUp,
@@ -124,7 +130,10 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
                 duration: recentre,
                 curve: meadowEase,
                 left: meadowDeskTitleInset,
-                right: meadowDeskTitleInset + reserve,
+                right:
+                    meadowDeskTitleInset +
+                    reserve +
+                    (corner == null ? 0 : yearCircleSize + _cornerGap),
                 top: top,
                 child: _Fade(
                   key: meadowTitleFadeKey,
@@ -132,6 +141,14 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
                   child: chrome.header,
                 ),
               ),
+              if (corner != null && chrome.popover == MeadowPopover.none)
+                AnimatedPositioned(
+                  duration: recentre,
+                  curve: meadowEase,
+                  top: top,
+                  right: meadowDeskTitleInset + reserve,
+                  child: _Fade(hidden: hidden, child: corner),
+                ),
               if (parts != null && stepper == null)
                 AnimatedPositioned(
                   duration: recentre,
@@ -231,7 +248,12 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
         tooltip: meadowDetailsTooltip,
         selected: chrome.detailsOpen,
         onPressed: chrome.onDetails,
-        child: MeadowGlyph(path: meadowFourSquares, size: 17, stroke: 1.8),
+        child: MeadowGlyph(
+          color: meadowCream,
+          path: meadowFourSquares,
+          size: 17,
+          stroke: 1.8,
+        ),
       ),
       _DockRound(
         key: meadowFullScreenButtonKey,
@@ -244,6 +266,7 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
         selected: false,
         onPressed: chrome.onFullScreen,
         child: MeadowGlyph(
+          color: meadowCream,
           path: chrome.fullScreen ? meadowCollapseCorners : meadowExpandCorners,
           size: 15,
         ),
@@ -300,6 +323,7 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
                     years: chrome.years,
                     openYear: chrome.year.year,
                     compact: false,
+                    nextYear: chrome.nextYear?.closingFirst(_close),
                     onPick: (int picked) {
                       _close();
                       chrome.onPickYear(picked);
@@ -423,6 +447,7 @@ class _DockRound extends StatelessWidget {
     return Pressable(
       label: label,
       tooltip: tooltip,
+      iconOnly: true,
       selected: selected,
       onPressed: onPressed,
       surface: FocusRingSurface.dark,

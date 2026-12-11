@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:field_notes/app/shell/app_shell.dart';
 import 'package:field_notes/app/shell/shell_destination.dart';
+import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/state/shell_navigation.dart';
 
 import '../support/app_shell_harness.dart';
@@ -24,6 +26,7 @@ Future<void> _pumpAndroidShell(WidgetTester tester) {
     const AppShell(),
     platform: TargetPlatform.android,
     surface: _phoneSurface,
+    overrides: <Override>[skyClockProvider.overrideWithValue(shellSkyClock)],
   );
 }
 
@@ -41,8 +44,10 @@ List<String> _recordPlatformCalls(WidgetTester tester) {
     },
   );
   addTearDown(
-    () => tester.binding.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null),
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    ),
   );
   return calls;
 }
@@ -54,8 +59,9 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
 
 void main() {
   group('Android back in the bottom-bar shell', () {
-    testWidgets('back on calendar returns to today',
-        (WidgetTester tester) async {
+    testWidgets('back on calendar returns to today', (
+      WidgetTester tester,
+    ) async {
       await _pumpAndroidShell(tester);
       final List<String> calls = _recordPlatformCalls(tester);
 
@@ -70,8 +76,7 @@ void main() {
       expect(calls, isNot(contains('SystemNavigator.pop')));
     });
 
-    testWidgets('back on garden returns to today',
-        (WidgetTester tester) async {
+    testWidgets('back on garden returns to today', (WidgetTester tester) async {
       await _pumpAndroidShell(tester);
 
       await tester.tap(find.byKey(const ValueKey<String>('tab-garden')));
@@ -83,8 +88,9 @@ void main() {
       expect(_selected(tester), ShellDestination.today);
     });
 
-    testWidgets('back on settings returns to the tab it was opened from',
-        (WidgetTester tester) async {
+    testWidgets('back on settings returns to the tab it was opened from', (
+      WidgetTester tester,
+    ) async {
       await _pumpAndroidShell(tester);
       final List<String> calls = _recordPlatformCalls(tester);
 
@@ -100,8 +106,9 @@ void main() {
       expect(calls, isNot(contains('SystemNavigator.pop')));
     });
 
-    testWidgets('back on settings opened from today returns to today',
-        (WidgetTester tester) async {
+    testWidgets('back on settings opened from today returns to today', (
+      WidgetTester tester,
+    ) async {
       await _pumpAndroidShell(tester);
 
       await _tapKey(tester, 'gear-button');

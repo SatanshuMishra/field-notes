@@ -107,7 +107,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SyncDeleteAllDialog), findsOneWidget);
-    expect(find.text('Delete your journal'), findsOneWidget);
+    expect(find.text('Reset Field Notes'), findsOneWidget);
     expect(find.text(removeFromThisDeviceMessage), findsOneWidget);
     expect(find.text(deleteJournalEverywhereMessage), findsOneWidget);
   }, variant: _bothPlatforms);

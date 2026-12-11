@@ -89,18 +89,22 @@ void _useDesktopWindow(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('the desktop band says Leave, the day line and the keys', (
+  testWidgets('the desktop band names Leave, the day line and the keys', (
     WidgetTester tester,
   ) async {
     _useDesktopWindow(tester);
     await tester.pumpWidget(_desktopSheet(dayLine: _sundayLine));
 
     expect(
+      tester.getSemantics(find.byKey(composerCloseKey)),
+      isSemantics(label: 'Leave', isButton: true),
+    );
+    expect(
       find.descendant(
         of: find.byKey(composerCloseKey),
-        matching: find.text('Leave'),
+        matching: find.byType(Text),
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text(_sundayLine.lead), findsOneWidget);
     expect(find.text(_sundayLine.date), findsOneWidget);
@@ -177,20 +181,25 @@ void main() {
     expect(find.text(_compactPrivacyLine), findsNothing);
   });
 
-  testWidgets('a Back exit says Back with a chevron', (
+  testWidgets('a Back exit is named Back with a chevron', (
     WidgetTester tester,
   ) async {
     _useDesktopWindow(tester);
     await tester.pumpWidget(_desktopSheet(exit: ComposerExit.back));
 
     expect(
+      tester.getSemantics(find.byKey(composerCloseKey)),
+      isSemantics(label: 'Back', isButton: true),
+    );
+    expect(
       find.descendant(
         of: find.byKey(composerCloseKey),
-        matching: find.text('Back'),
+        matching: find.byType(CustomPaint),
       ),
       findsOneWidget,
     );
-    expect(find.text('Leave'), findsNothing);
+    expect(find.text('Back'), findsNothing);
+    expect(find.bySemanticsLabel('Leave'), findsNothing);
   });
 
   testWidgets('a new note for today names the room and the time to a reader', (

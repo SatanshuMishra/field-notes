@@ -7,6 +7,7 @@ import 'package:field_notes/app/shell/windows_caption_buttons.dart';
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/domain/settings/settings.dart';
+import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/streak/streak.dart';
 import 'package:field_notes/state/settings_providers.dart';
 import 'package:flutter/gestures.dart';
@@ -121,6 +122,7 @@ Future<void> _pump(
           const StreakSummary(current: 3, longest: 3),
         ),
         appearanceProvider.overrideWithValue(Appearance.light),
+        skyClockProvider.overrideWithValue(() => DateTime(2026, 6, 10, 12)),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,

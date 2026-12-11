@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../journal_data_controller.dart';
 import '../settings_data_controller.dart';
 import '../settings_feedback.dart';
 import '../settings_providers.dart';
@@ -14,9 +15,15 @@ export 'package:field_notes/data/links/link_opener.dart'
 
 typedef DeleteAllConfirmer = Future<bool> Function(BuildContext context);
 
-const String reclaimSpaceLabel = 'Reclaim space';
-const String reclaimSpaceFailedMessage =
-    'Reclaim space failed. Nothing was removed.';
+const String freeUpSpaceLabel = 'Free up space';
+const String freeUpSpaceDescription =
+    'Delete photo, video and voice files left behind by entries you '
+    'deleted. Entries you keep are not touched.';
+const String resetApplicationRowLabel = 'Reset application';
+const String resetApplicationDescription =
+    'Erase every entry, photo, mood and setting on this device, then start '
+    'again from the welcome screen.';
+const String resetButtonLabel = 'Reset';
 const String privacyPolicyLabel = 'Privacy policy';
 const String privacyPolicyOpenLabel = 'Open';
 const String privacyPolicyFailedMessage =
@@ -44,7 +51,7 @@ class DataSection extends ConsumerStatefulWidget {
 
 class _DataSectionState extends ConsumerState<DataSection> {
   bool _exporting = false;
-  bool _deleting = false;
+  bool _resetting = false;
   bool _reclaiming = false;
 
   @override
@@ -58,16 +65,15 @@ class _DataSectionState extends ConsumerState<DataSection> {
               label: 'Export',
               description: 'Save a zip of every entry and photo.',
               control: SettingsActionButton(
-                label: 'Export…',
+                label: 'Export',
                 onPressed: _exporting ? null : _runExport,
               ),
             ),
             SettingsFieldRow(
-              label: reclaimSpaceLabel,
-              description:
-                  'Remove photo files no entry or draft still refers to.',
+              label: freeUpSpaceLabel,
+              description: freeUpSpaceDescription,
               control: SettingsActionButton(
-                label: reclaimSpaceLabel,
+                label: freeUpSpaceLabel,
                 onPressed: _reclaiming ? null : _runReclaimSpace,
               ),
             ),
@@ -88,12 +94,12 @@ class _DataSectionState extends ConsumerState<DataSection> {
           danger: true,
           rows: <Widget>[
             SettingsFieldRow(
-              label: 'Delete all',
-              description: 'Erase every entry, photo, and mood on this device.',
+              label: resetApplicationRowLabel,
+              description: resetApplicationDescription,
               control: SettingsActionButton(
-                label: 'Delete all…',
+                label: resetButtonLabel,
                 tone: SettingsActionTone.danger,
-                onPressed: _deleting ? null : _runDeleteAll,
+                onPressed: _resetting ? null : _runReset,
               ),
             ),
           ],
@@ -156,9 +162,9 @@ class _DataSectionState extends ConsumerState<DataSection> {
       }
       _report(result);
     } catch (error) {
-      debugPrint('Settings reclaim space failed: $error');
+      debugPrint('Settings free up space failed: $error');
       if (mounted) {
-        widget.onFeedback(reclaimSpaceFailedMessage);
+        widget.onFeedback(freeUpSpaceFailedMessage);
       }
     } finally {
       if (mounted) {
@@ -167,11 +173,11 @@ class _DataSectionState extends ConsumerState<DataSection> {
     }
   }
 
-  Future<void> _runDeleteAll() async {
-    if (_deleting) {
+  Future<void> _runReset() async {
+    if (_resetting) {
       return;
     }
-    setState(() => _deleting = true);
+    setState(() => _resetting = true);
     try {
       final bool confirmed = await widget.confirmDelete(context);
       if (!mounted || !confirmed) {
@@ -180,19 +186,28 @@ class _DataSectionState extends ConsumerState<DataSection> {
       final SettingsDataController controller = await ref.read(
         settingsDataControllerProvider.future,
       );
-      final DataActionResult result = await controller.deleteAll();
+      final DataActionResult result = await controller.resetApplication(
+        ResetChoice.thisDevice,
+      );
       if (!mounted) {
         return;
       }
-      _report(result);
+      switch (result) {
+        case DataActionSucceeded():
+          restartOnboardingAfterReset(ref);
+        case DataActionFailed(:final String message):
+          widget.onFeedback(message);
+        case DataActionDismissed():
+          return;
+      }
     } catch (error) {
-      debugPrint('Settings delete-all failed: $error');
+      debugPrint('Settings reset failed: $error');
       if (mounted) {
-        widget.onFeedback('Delete all failed. Your journal was not changed.');
+        widget.onFeedback(resetFailedMessage);
       }
     } finally {
       if (mounted) {
-        setState(() => _deleting = false);
+        setState(() => _resetting = false);
       }
     }
   }

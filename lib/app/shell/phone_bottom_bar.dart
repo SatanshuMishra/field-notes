@@ -1,4 +1,6 @@
 import 'package:field_notes/app/shell/shell_destination.dart';
+import 'package:field_notes/app/shell/sidebar_shell.dart'
+    show SettingsBadged, meadowTabBadged, shellTabLabel;
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/design/icons/nav_icons.dart';
@@ -16,9 +18,7 @@ const double phoneBottomBarGap = 8;
 const double _barRadius = phoneBottomBarHeight / 2;
 const double _barPadding = 6;
 const double _cellHeight = 52;
-const double _iconSize = 22;
-const double _labelGap = 2;
-const double _labelSize = 11;
+const double phoneTabIconSize = 25;
 
 const double _captureExtent = 46;
 const double _plusSize = 22;
@@ -49,6 +49,23 @@ const List<BoxShadow> _captureShadow = <BoxShadow>[
   ),
 ];
 
+class MeadowNeedsPickScope extends InheritedWidget {
+  const MeadowNeedsPickScope({
+    super.key,
+    required this.year,
+    required super.child,
+  });
+
+  final int? year;
+
+  static int? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<MeadowNeedsPickScope>()?.year;
+
+  @override
+  bool updateShouldNotify(MeadowNeedsPickScope oldWidget) =>
+      year != oldWidget.year;
+}
+
 class PhoneBottomBar extends StatelessWidget {
   const PhoneBottomBar({
     super.key,
@@ -58,6 +75,7 @@ class PhoneBottomBar extends StatelessWidget {
     this.onCapture,
     this.overScene = false,
     this.grouped = false,
+    this.meadowNeedsPick,
   }) : assert(
          destinations.length == 4,
          'PhoneBottomBar requires four destinations',
@@ -69,11 +87,13 @@ class PhoneBottomBar extends StatelessWidget {
   final VoidCallback? onCapture;
   final bool overScene;
   final bool grouped;
+  final int? meadowNeedsPick;
 
   GlassTone get tone => overScene ? GlassTone.scene : GlassTone.paper;
 
   @override
   Widget build(BuildContext context) {
+    final int? needsPick = meadowNeedsPick ?? MeadowNeedsPickScope.of(context);
     return SizedBox(
       height: phoneBottomBarHeight,
       child: GlassSurface(
@@ -84,11 +104,11 @@ class PhoneBottomBar extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Expanded(child: _tab(context, destinations[0])),
-            Expanded(child: _tab(context, destinations[1])),
+            Expanded(child: _tab(context, destinations[0], needsPick)),
+            Expanded(child: _tab(context, destinations[1], needsPick)),
             Expanded(child: _capture(context)),
-            Expanded(child: _tab(context, destinations[2])),
-            Expanded(child: _tab(context, destinations[3])),
+            Expanded(child: _tab(context, destinations[2], needsPick)),
+            Expanded(child: _tab(context, destinations[3], needsPick)),
           ],
         ),
       ),
@@ -112,7 +132,11 @@ class PhoneBottomBar extends StatelessWidget {
   FocusRingSurface get _surface =>
       overScene ? FocusRingSurface.dark : FocusRingSurface.light;
 
-  Widget _tab(BuildContext context, ShellDestination destination) {
+  Widget _tab(
+    BuildContext context,
+    ShellDestination destination,
+    int? needsPick,
+  ) {
     final bool isSelected = destination == selected;
     final Color ink = _inkFor(context, isSelected: isSelected);
     final NavGlyph? glyph = destination.glyph;
@@ -129,32 +153,13 @@ class PhoneBottomBar extends StatelessWidget {
           surface: _surface,
           borderRadius: _cellRadius,
           position: DecorationPosition.background,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              if (glyph == null)
-                Icon(destination.icon, size: _iconSize, color: ink)
-              else
-                NavIcon(glyph: glyph, color: ink, size: _iconSize),
-              const SizedBox(height: _labelGap),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    destination.label,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.visible,
-                    style: context.textStyles.caption11Sans.copyWith(
-                      inherit: false,
-                      fontSize: _labelSize,
-                      fontWeight: FontWeight.w600,
-                      color: ink,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          child: Center(
+            child: SettingsBadged(
+              badged: meadowTabBadged(destination, needsPick),
+              child: glyph == null
+                  ? Icon(destination.icon, size: phoneTabIconSize, color: ink)
+                  : NavIcon(glyph: glyph, color: ink, size: phoneTabIconSize),
+            ),
           ),
         ),
       ),
@@ -165,7 +170,9 @@ class PhoneBottomBar extends StatelessWidget {
     }
     return Pressable(
       key: ValueKey<String>('tab-${destination.name}'),
-      label: destination.label,
+      label: shellTabLabel(destination, meadowNeedsPick: needsPick),
+      tooltip: destination.label,
+      iconOnly: true,
       selected: isSelected,
       onPressed: () => onSelect(destination),
       borderRadius: _cellRadius,

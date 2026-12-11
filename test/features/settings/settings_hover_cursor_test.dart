@@ -3,7 +3,6 @@ import 'package:camera_platform_interface/camera_platform_interface.dart'
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/data/updates/bundled_changelog.dart';
 import 'package:field_notes/data/updates/changelog_parser.dart';
-import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/domain/updates/updates.dart';
 import 'package:field_notes/features/settings/sections/about_section.dart';
@@ -39,7 +38,6 @@ const Color _white = Color(0xFFFFFFFF);
 const Color _coral = Color(0xFFB8566A);
 
 final int _lightRow = _ink.withValues(alpha: 0.06).toARGB32();
-final int _lightPill = _coral.withValues(alpha: 0.08).toARGB32();
 final int _dark = _white.withValues(alpha: 0.12).toARGB32();
 final int _railChipHover = _coral.withValues(alpha: 0.16).toARGB32();
 
@@ -101,30 +99,18 @@ final class _NoCameras extends CameraPlatform {
 enum _Shape { circle, rounded }
 
 class _Row {
-  const _Row(
-    this.label,
-    this.control,
-    this.fill,
-    this.shape, {
-    this.radius,
-    this.labelSource,
-  });
+  const _Row(this.label, this.control, this.fill, this.shape, {this.radius});
 
   final String label;
   final Finder control;
   final int fill;
   final _Shape shape;
   final double? radius;
-  final Finder? labelSource;
 }
 
 Finder _pressable(String label) => find.byWidgetPredicate(
   (Widget widget) => widget is Pressable && widget.label == label,
 );
-
-Finder _pressableAround(Finder inner) => find
-    .ancestor(of: inner, matching: find.byType(Pressable), matchRoot: true)
-    .first;
 
 Finder _hoverFill(_Row row) => find.descendant(
   of: row.control,
@@ -249,9 +235,7 @@ Future<void> _expectRows(
 
     expect(_cursor(), SystemMouseCursors.click, reason: row.label);
     expect(_hoverFill(row), findsOneWidget, reason: row.label);
-    final SemanticsNode node = tester.getSemantics(
-      row.labelSource ?? row.control,
-    );
+    final SemanticsNode node = tester.getSemantics(row.control);
     expect(node, isSemantics(isButton: true), reason: row.label);
     expect(node.label, row.label, reason: row.label);
   }
@@ -326,8 +310,8 @@ void main() {
       );
       await _expectRows(tester, mouse, <_Row>[
         _Row(
-          'Update to 2.4.0…',
-          _pressable('Update to 2.4.0…'),
+          'Update to 2.4.0',
+          _pressable('Update to 2.4.0'),
           _dark,
           _Shape.rounded,
           radius: 14,
@@ -409,9 +393,8 @@ void main() {
         _Row(
           'Back to Settings',
           _pressable('Back to Settings'),
-          _lightPill,
-          _Shape.rounded,
-          radius: 24,
+          _lightRow,
+          _Shape.circle,
         ),
       ]);
 
@@ -538,22 +521,7 @@ void main() {
         ),
       );
       await _expectRows(tester, mouse, <_Row>[
-        _Row(
-          'Cancel',
-          _pressableAround(
-            find.descendant(
-              of: find.byType(JoinScanPage),
-              matching: find.text('Cancel'),
-            ),
-          ),
-          _dark,
-          _Shape.rounded,
-          radius: 11,
-          labelSource: find.byWidgetPredicate(
-            (Widget widget) =>
-                widget is GlassCircleButton && widget.label == 'Cancel',
-          ),
-        ),
+        _Row('Cancel', _pressable('Cancel'), _dark, _Shape.circle),
         _Row(
           'Type the 8 words instead',
           _pressable('Type the 8 words instead'),

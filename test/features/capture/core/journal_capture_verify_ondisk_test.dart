@@ -84,7 +84,7 @@ class _CountingMediaStore implements MediaStore {
   String absolutePath(MediaBlob blob) => _inner.absolutePath(blob);
 
   @override
-  Future<int> collectGarbage() => _inner.collectGarbage();
+  Future<MediaCollection> collectGarbage() => _inner.collectGarbage();
 }
 
 void main() {

@@ -21,6 +21,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/garden_harness.dart';
 
+import 'package:field_notes/state/repository_providers.dart';
+
+import '../../settings/support/fake_settings_repository.dart';
+
 const Size _phone = Size(384, 832);
 const Size _desk = Size(1140, 820);
 const Duration _frame = Duration(milliseconds: 16);
@@ -63,6 +67,11 @@ Future<ProviderContainer> _pumpGarden(
         ),
         journalEntryCountsProvider.overrideWith(
           (Ref ref) => Stream<Map<String, int>>.value(const <String, int>{}),
+        ),
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        journalSettingChangesProvider.overrideWith(
+          (Ref ref) =>
+              Stream<Map<String, String>>.value(const <String, String>{}),
         ),
         meadowKeyProvider.overrideWith((Ref ref) async => 24601),
         skyClockProvider.overrideWithValue(() => _noon),
@@ -176,9 +185,9 @@ void main() {
     );
 
     await clock(SkyMoment(instant: _noon));
-    expect(find.text(meadowPlayTheDayLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
     expect(find.text(meadowNowLabel), findsNothing);
-    await tester.tap(find.text(meadowPlayTheDayLabel));
+    await tester.tap(find.byTooltip(meadowPlayTheDayLabel));
     expect(pressed, <String>['play']);
 
     await clock(
@@ -188,7 +197,7 @@ void main() {
         fastForwarding: true,
       ),
     );
-    expect(find.text(meadowPauseLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPauseLabel), findsOneWidget);
     expect(find.text(meadowNowLabel), findsOneWidget);
     await tester.tap(find.text(meadowNowLabel));
     expect(pressed, <String>['play', 'now']);
@@ -204,14 +213,14 @@ void main() {
     await tester.pump();
     expect(find.byType(MeadowStudyControls), findsOneWidget);
     expect(find.byKey(meadowStudyPlayKey), findsOneWidget);
-    expect(find.text(meadowPlayTheDayLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
     await tester.tap(find.byKey(meadowStudyPlayKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text(meadowPauseLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPauseLabel), findsOneWidget);
     await tester.tap(find.byKey(meadowStudyPlayKey));
     await tester.pump();
-    expect(find.text(meadowPlayTheDayLabel), findsOneWidget);
+    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
 
     await _pumpGarden(tester, platform: TargetPlatform.android, size: _phone);
@@ -222,7 +231,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(meadowFullScreenPlayKey),
-        matching: find.text(meadowPlayTheDayLabel),
+        matching: find.byTooltip(meadowPlayTheDayLabel),
       ),
       findsOneWidget,
     );
@@ -231,7 +240,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(meadowFullScreenPlayKey),
-        matching: find.text(meadowPauseLabel),
+        matching: find.byTooltip(meadowPauseLabel),
       ),
       findsOneWidget,
     );

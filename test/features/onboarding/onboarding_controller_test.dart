@@ -1,5 +1,7 @@
 import 'package:field_notes/domain/mood/mood.dart';
 import 'package:field_notes/domain/settings/settings.dart';
+import 'package:field_notes/features/garden/model/meadow_random.dart';
+import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/onboarding/onboarding.dart';
 import 'package:field_notes/features/reminders/reminder_providers.dart';
 import 'package:field_notes/features/today/today_providers.dart';
@@ -13,6 +15,9 @@ import '../reminders/support/fake_reminder_scheduler.dart';
 import '../settings/support/fake_settings_repository.dart';
 
 const String _today = '2026-10-01';
+const int _meadowKey = 24601;
+
+final DateTime _noon = DateTime(2026, 10, 1, 12);
 
 ProviderContainer _container({
   String? country = 'US',
@@ -24,6 +29,11 @@ ProviderContainer _container({
       onboardingCountryCodeProvider.overrideWithValue(country),
       settingsRepositoryProvider.overrideWithValue(
         settings ?? FakeSettingsRepository(storedValues: false),
+      ),
+      skyClockProvider.overrideWithValue(() => _noon),
+      journalSettingChangesProvider.overrideWith(
+        (Ref ref) =>
+            Stream<Map<String, String>>.value(const <String, String>{}),
       ),
       journalRepositoryProvider.overrideWithValue(FakeJournalRepository()),
       reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
@@ -80,6 +90,9 @@ void _walkTo(OnboardingController controller, OnboardingChapter target) {
   for (final OnboardingChapter chapter in OnboardingChapter.values) {
     if (chapter == target) {
       return;
+    }
+    if (chapter == OnboardingChapter.year) {
+      controller.next();
     }
     _doTask(controller, chapter);
     controller.next();
@@ -225,6 +238,11 @@ void main() {
     controller.next();
 
     expect(_chapter(container), OnboardingChapter.year);
+    expect(_draft(container).yearPicking, isTrue);
+    expect(controller.canAdvance, isTrue);
+    controller.next();
+    expect(_chapter(container), OnboardingChapter.year);
+    expect(_draft(container).yearPicking, isFalse);
     expect(controller.canAdvance, isFalse);
     controller.setYearDay(364, scrubbed: false);
     expect(controller.canAdvance, isFalse);
@@ -233,6 +251,8 @@ void main() {
 
     final ProviderContainer scrubbed = _startedAt(OnboardingChapter.year);
     final OnboardingController scrubber = _controller(scrubbed);
+    expect(scrubber.canAdvance, isTrue);
+    scrubber.next();
     expect(scrubber.canAdvance, isFalse);
     scrubber.setYearDay(40, scrubbed: true);
     expect(scrubber.canAdvance, isTrue);
@@ -254,6 +274,91 @@ void main() {
       }
     }
   });
+
+  test(
+    'moving on while picking keeps the shown land and grows the year',
+    () async {
+      final FakeSettingsRepository settings = FakeSettingsRepository(
+        storedValues: false,
+      );
+      final ProviderContainer container = _container(settings: settings);
+      final OnboardingController controller = _controller(container)..start();
+      _walkTo(controller, OnboardingChapter.year);
+      expect(_draft(container).yearPicking, isTrue);
+      controller.showYearLand(4242);
+      expect(_draft(container).yearLand, 4242);
+
+      await _nextAndWait(controller);
+      expect(_chapter(container), OnboardingChapter.year);
+      expect(_draft(container).yearPicking, isFalse);
+      expect(_draft(container).yearLand, 4242);
+      expect(_draft(container).yearDay, 0);
+      expect(controller.canAdvance, isFalse);
+      expect(await settings.yearLands(), <int, int>{2026: 4242});
+
+      controller.showYearLand(7);
+      expect(_draft(container).yearLand, 4242);
+      await _nextAndWait(controller);
+      expect(_chapter(container), OnboardingChapter.year);
+      expect(settings.yearLandWrites, hasLength(1));
+    },
+  );
+
+  test(
+    'moving on before a land shows keeps the land the year grows on now',
+    () async {
+      final FakeSettingsRepository settings = FakeSettingsRepository(
+        storedValues: false,
+      );
+      final ProviderContainer container = _container(settings: settings);
+      final OnboardingController controller = _controller(container)..start();
+      _walkTo(controller, OnboardingChapter.year);
+      expect(_draft(container).yearLand, isNull);
+
+      await _nextAndWait(controller);
+      final int land = meadowSeed(_meadowKey, 2026);
+      expect(_draft(container).yearPicking, isFalse);
+      expect(_draft(container).yearLand, land);
+      expect(await settings.yearLands(), <int, int>{2026: land});
+    },
+  );
+
+  test('skipping to setup while picking keeps the shown land', () async {
+    final FakeSettingsRepository settings = FakeSettingsRepository(
+      storedValues: false,
+    );
+    final ProviderContainer container = _container(settings: settings);
+    final OnboardingController controller = _controller(container)..start();
+    _walkTo(controller, OnboardingChapter.year);
+    controller.showYearLand(4242);
+
+    controller.skipToSetup();
+    await pumpEventQueue();
+
+    expect(_chapter(container), OnboardingChapter.theme);
+    expect(_draft(container).yearPicking, isFalse);
+    expect(await settings.yearLands(), <int, int>{2026: 4242});
+  });
+
+  test(
+    'skipping to setup before a land shows keeps the land the year grows on now',
+    () async {
+      final FakeSettingsRepository settings = FakeSettingsRepository(
+        storedValues: false,
+      );
+      final ProviderContainer container = _container(settings: settings);
+      final OnboardingController controller = _controller(container)..start();
+      _walkTo(controller, OnboardingChapter.year);
+
+      controller.skipToSetup();
+      await pumpEventQueue();
+
+      expect(_chapter(container), OnboardingChapter.theme);
+      expect(await settings.yearLands(), <int, int>{
+        2026: meadowSeed(_meadowKey, 2026),
+      });
+    },
+  );
 
   test('a month keeps Next once the slider has reached 20 percent', () {
     final ProviderContainer container = _startedAt(OnboardingChapter.month);
@@ -370,6 +475,9 @@ void main() {
     final ProviderContainer container = _container(settings: settings);
     final OnboardingController controller = _controller(container)..start();
     for (final OnboardingChapter chapter in OnboardingChapter.values) {
+      if (chapter == OnboardingChapter.year) {
+        await _nextAndWait(controller);
+      }
       _doTask(controller, chapter);
       if (chapter != OnboardingChapter.tour) {
         await _nextAndWait(controller);
@@ -425,8 +533,13 @@ void main() {
       petalFlower: () => FlowerKind.aster,
       monthReached: true,
       notificationsOff: true,
+      yearPicking: false,
+      yearLand: () => 4242,
     );
     expect(saved == base, isFalse);
+    expect(saved.yearPicking, isFalse);
+    expect(saved.yearLand, 4242);
+    expect(saved.toString(), contains('yearLand: 4242'));
     expect(saved.noteEntryId, 'entry-1');
     expect(saved.petalFlower, FlowerKind.aster);
     expect(saved.monthReached, isTrue);
@@ -445,6 +558,8 @@ void main() {
         petalFlower: () => FlowerKind.aster,
         monthReached: true,
         notificationsOff: true,
+        yearPicking: false,
+        yearLand: () => 4242,
       ),
     );
     expect(
@@ -459,6 +574,8 @@ void main() {
       petalFlower: () => null,
       monthReached: false,
       notificationsOff: false,
+      yearPicking: true,
+      yearLand: () => null,
     );
     expect(cleared, base);
     expect(cleared.hashCode, base.hashCode);

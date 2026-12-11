@@ -67,7 +67,10 @@ Future<void> _pumpPhone(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: <Override>[...shellOverrides(), ...overrides],
+      overrides: <Override>[
+        ...shellOverrides(skyClock: shellSkyClock),
+        ...overrides,
+      ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: fieldNotesTheme(platform: TargetPlatform.android),

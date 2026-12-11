@@ -1,3 +1,4 @@
+import 'package:field_notes/design/tokens/field_notes_colors.dart';
 import 'package:field_notes/design/tokens/typography.dart';
 import 'package:field_notes/features/garden/scene/meadow_view.dart';
 import 'package:field_notes/features/garden/sky/sky_astronomy.dart';
@@ -39,59 +40,46 @@ TextStyle _style(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style!;
 
 void main() {
-  testWidgets("this year's header counts blooms and sprouts so far", (
+  testWidgets("this year's header is your meadow in the rose of the sky", (
     WidgetTester tester,
   ) async {
-    for (final (bool compact, Size surface, String summary)
-        in <(bool, Size, String)>[
-          (
-            false,
-            _sidebarSurface,
-            '129 blooms and 6 sprouts so far in 2025 · '
-                'quietly filling in as the year goes',
-          ),
-          (true, _bottomBarSurface, '129 blooms and 6 sprouts so far in 2025'),
+    for (final (bool compact, Size surface, double night, Color rose)
+        in <(bool, Size, double, Color)>[
+          (false, _sidebarSurface, 0, FieldNotesColors.light.accentInk),
+          (true, _bottomBarSurface, 0, FieldNotesColors.light.accentInk),
+          (false, _sidebarSurface, 1, FieldNotesColors.dark.accentInk),
+          (true, _bottomBarSurface, 0.45, FieldNotesColors.dark.accentInk),
+          (true, _bottomBarSurface, 0.44, FieldNotesColors.light.accentInk),
         ]) {
       await _pump(
         tester,
-        const MeadowHeader(
-          compact: false,
+        MeadowHeader(
+          compact: compact,
           mode: MeadowSceneMode.page,
           year: 2025,
-          blooms: 129,
-          sprouts: 6,
-          weather: 'Clear skies',
-        ).copyFor(compact),
+          night: night,
+        ),
         surface: surface,
         compact: compact,
       );
 
       expect(find.text('your meadow'), findsOneWidget);
-      expect(find.text('Every day, a bloom'), findsOneWidget);
-      expect(find.text(summary), findsOneWidget);
-      expect(find.text('meadow study'), findsNothing);
-      expect(find.text(meadowBackLabel), findsNothing);
+      expect(find.text('Every day, a bloom'), findsNothing);
+      expect(find.textContaining('so far in'), findsNothing);
+      expect(find.byTooltip(meadowBackLabel), findsNothing);
 
-      final TextStyle kicker = _style(tester, 'your meadow');
-      expect(kicker.fontFamily, TypographyTokens.accent);
-      expect(kicker.fontSize, compact ? 16 : 17);
-      expect(kicker.color!.toARGB32(), meadowKickerInk.toARGB32());
-      expect(kicker.shadows, isNotEmpty);
-      final TextStyle title = _style(tester, 'Every day, a bloom');
-      expect(title.fontFamily, TypographyTokens.serif);
-      expect(title.fontSize, compact ? 26 : 34);
-      expect(title.height, compact ? 1.05 : 1.02);
-      expect(title.color!.toARGB32(), meadowCream.toARGB32());
-      final TextStyle line = _style(tester, summary);
-      expect(line.fontFamily, TypographyTokens.sans);
-      expect(line.fontSize, compact ? 11.5 : 12.5);
-      expect(line.color!.a, closeTo(compact ? 0.9 : 0.88, 0.01));
+      final TextStyle title = _style(tester, 'your meadow');
+      expect(title.fontFamily, TypographyTokens.accent);
+      expect(title.fontSize, compact ? 27 : 32);
+      expect(title.color!.toARGB32(), rose.toARGB32());
+      expect(title.shadows, isNotEmpty);
       expect(tester.takeException(), isNull);
     }
   });
 
-  testWidgets("a past year's header says meadow study with its weather and, on "
-      'macOS, a way back', (WidgetTester tester) async {
+  testWidgets("a past year's header names its year and, on macOS, a way back", (
+    WidgetTester tester,
+  ) async {
     final SemanticsHandle semantics = tester.ensureSemantics();
     int backs = 0;
     await _pump(
@@ -100,36 +88,23 @@ void main() {
         compact: false,
         mode: MeadowSceneMode.study,
         year: 2024,
-        blooms: 205,
-        sprouts: 6,
-        weather: 'Changeable skies',
         onBack: () => backs++,
       ),
       surface: _sidebarSurface,
       compact: false,
     );
 
-    expect(find.text('meadow study'), findsOneWidget);
-    expect(find.text('Your meadow, 2024'), findsOneWidget);
-    expect(
-      find.text('Changeable skies · 205 blooms and 6 sprouts across 2024'),
-      findsOneWidget,
-    );
+    expect(find.text('your 2024 meadow'), findsOneWidget);
     expect(find.text('your meadow'), findsNothing);
-    expect(find.text('Every day, a bloom'), findsNothing);
+    final Finder back = find.byTooltip(meadowBackLabel);
+    expect(back, findsOneWidget);
+    expect(find.bySemanticsLabel(meadowBackLabel), findsOneWidget);
     expect(
-      tester.getSemantics(find.text(meadowBackLabel)),
-      isSemantics(label: meadowBackLabel, isButton: true),
+      tester.getTopLeft(back).dy,
+      lessThan(tester.getTopLeft(find.text('your 2024 meadow')).dy),
     );
-    expect(
-      tester.getTopLeft(find.text(meadowBackLabel)).dy,
-      lessThan(tester.getTopLeft(find.text('meadow study')).dy),
-    );
-    expect(
-      _style(tester, meadowBackLabel).color!.toARGB32(),
-      meadowCreamAt(0.9).toARGB32(),
-    );
-    await tester.tap(find.text(meadowBackLabel));
+    expect(tester.getSize(back).width, tester.getSize(back).height);
+    await tester.tap(back);
     await tester.pump();
     expect(backs, 1);
 
@@ -139,18 +114,13 @@ void main() {
         compact: true,
         mode: MeadowSceneMode.study,
         year: 2024,
-        blooms: 205,
-        sprouts: 6,
-        weather: 'Changeable skies',
         onBack: () => backs++,
       ),
       surface: _bottomBarSurface,
       compact: true,
     );
-    expect(find.text('meadow study'), findsOneWidget);
-    expect(find.text('Your meadow, 2024'), findsOneWidget);
-    expect(find.text('Changeable skies · 205 blooms'), findsOneWidget);
-    expect(find.text(meadowBackLabel), findsNothing);
+    expect(find.text('your 2024 meadow'), findsOneWidget);
+    expect(find.byTooltip(meadowBackLabel), findsNothing);
     expect(find.text(meadowBackCompactLabel), findsNothing);
     semantics.dispose();
   });
@@ -192,16 +162,4 @@ void main() {
     expect(find.text(meadowPlayTheDayLabel), findsNothing);
     expect(find.text(meadowNowLabel), findsNothing);
   });
-}
-
-extension on MeadowHeader {
-  MeadowHeader copyFor(bool compact) => MeadowHeader(
-    compact: compact,
-    mode: mode,
-    year: year,
-    blooms: blooms,
-    sprouts: sprouts,
-    weather: weather,
-    onBack: onBack,
-  );
 }

@@ -233,7 +233,7 @@ void _expectPageHeading(WidgetTester tester, String title) {
 
 Rect _expectPill(WidgetTester tester, String label) {
   expect(_pill, findsOneWidget, reason: label);
-  expect(_inside(_pill, find.text(label)), findsOneWidget, reason: label);
+  expect(_inside(_pill, find.byType(Text)), findsNothing, reason: label);
   expect(
     _inside(
       _pill,
@@ -248,6 +248,7 @@ Rect _expectPill(WidgetTester tester, String label) {
   expect(tester.widget<GlassSurface>(glass).tone, GlassTone.paper);
   final Rect rect = tester.getRect(glass);
   expect(rect.height, moreOrLessEquals(_pillHeight, epsilon: _tolerance));
+  expect(rect.width, moreOrLessEquals(_pillHeight, epsilon: _tolerance));
   expect(rect.left, moreOrLessEquals(_pillLeft, epsilon: _tolerance));
   expect(
     rect.bottom,

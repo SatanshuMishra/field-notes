@@ -1,6 +1,15 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:field_notes/design/icons/glyph_cross_fade.dart';
+import 'package:field_notes/design/icons/meadow_glyphs.dart';
+import 'package:field_notes/features/garden/model/meadow_key_provider.dart';
+import 'package:field_notes/features/garden/model/meadow_land.dart';
+import 'package:field_notes/features/garden/model/year_meadow_providers.dart';
+import 'package:field_notes/features/garden/sky/sky_time.dart';
+import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart'
+    show meadowCream;
+
 import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/glass/glass.dart';
@@ -30,13 +39,26 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-const String _kicker = 'a year';
-const String _title = 'This is roughly what a year of you looks like.';
+const String yearKicker = 'your meadow';
+const String yearTitle = 'Your flowers grow here, all year.';
+const String yearPickLead = 'Pick the meadow you like.';
 const String yearWholeLabel = 'A whole year';
 const String yearCaptionSidebar =
-    'every flower is a day · drag back through it';
+    'every flower is a day · the land is yours all year';
 const String yearCaptionBottomBar =
-    'every flower is a day · drag the meadow to look around';
+    'every flower is a day · the land is yours all year';
+const String meadowPreviousLabel = 'Previous meadow';
+const String meadowShuffleLabel = 'A random meadow';
+const String meadowNextLabel = 'Next meadow';
+const String meadowNightLabel = 'Show it at night';
+const String meadowDayLabel = 'Show it by day';
+const String meadowPickingLabel = 'The meadow land you are picking';
+const String meadowPickingFailed =
+    "Couldn't open your meadows. Try again later.";
+const String _hintTurn = 'Not quite right? Shuffle';
+const String _hintEnd = ' for a new one.';
+
+String meadowPickHintLabel(String lead) => '$lead $_hintTurn$_hintEnd';
 const String yearSliderLabel = 'The sample year';
 const String yearDragHint = 'Drag to look around';
 const String yearMeadowLabel = 'A sample year in the meadow';
@@ -46,8 +68,20 @@ const String _dragHintGone = 'year-drag-hint-gone';
 const Key yearSliderKey = ValueKey<String>('year-slider');
 const Key yearReplayKey = ValueKey<String>('year-replay');
 const Key yearControlsKey = ValueKey<String>('year-controls');
+const Key meadowPickingKey = ValueKey<String>('meadow-picking');
+const Key meadowPickingControlsKey = ValueKey<String>(
+  'meadow-picking-controls',
+);
+const Key meadowPickHintKey = ValueKey<String>('meadow-pick-hint');
+const Key meadowPreviousKey = ValueKey<String>('meadow-previous');
+const Key meadowShuffleKey = ValueKey<String>('meadow-shuffle');
+const Key meadowNextKey = ValueKey<String>('meadow-next');
+const Key meadowSkyKey = ValueKey<String>('meadow-sky');
+const Key meadowShuffleTurnKey = ValueKey<String>('meadow-shuffle-turn');
 
 const double _firstHour = 5;
+const int _pickDayHour = 12;
+const int _pickNightHour = 5;
 const double _hourSpan = 16.8;
 const int _skyMonth = 9;
 const int _skyDay = 23;
@@ -70,7 +104,6 @@ const double _buttonBlurSigma = 3;
 const double _boxMaxWidth = 460;
 const double _rowGap = 20;
 const double _stackGap = 8;
-const double _plateInset = 4;
 const double _captionLift = 8;
 const double _thumbRadius = 8;
 const double _trackHeight = 4;
@@ -81,6 +114,26 @@ const Duration _headingRise = Duration(milliseconds: 600);
 const Duration _headingDelay = Duration(milliseconds: 300);
 const Duration _captionFade = Duration(milliseconds: 600);
 const double _riseDistance = 14;
+
+const Duration _shuffleTurn = Duration(milliseconds: 600);
+const double _skyDarkAt = 0.45;
+const double _macCircle = 46;
+const double _macGap = 10;
+const double _skyGap = 22;
+const double _macRowBottom = 43 - _target / 2;
+const double _disabledOpacity = 0.35;
+const Color _dayTitleGlow = Color.fromRGBO(255, 248, 236, 1);
+const double _backingAlpha = 0.7;
+const double _bottomShadeAlpha = 0.6;
+const double _bottomShadeReach = 40;
+const double _backingBlur = 18;
+const double _backingInset = 8;
+const List<(double, double)> _haloLayers = <(double, double)>[
+  (2, 1),
+  (5, 0.95),
+  (10, 0.85),
+  (18, 0.6),
+];
 
 const int _lastIndex = sampleYearDays - 1;
 
@@ -196,6 +249,25 @@ class _YearMetrics {
   };
 }
 
+class MeadowShuffleTurn extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void markTurned() => state = true;
+}
+
+final NotifierProvider<MeadowShuffleTurn, bool> meadowShuffleTurnedProvider =
+    NotifierProvider<MeadowShuffleTurn, bool>(MeadowShuffleTurn.new);
+
+bool _skyIsDark(double night) => night >= _skyDarkAt;
+
+DateTime _pickingInstant({required bool night}) => DateTime(
+  sampleYearNumber,
+  _skyMonth,
+  _skyDay,
+  night ? _pickNightHour : _pickDayHour,
+);
+
 class YearChapter extends ConsumerStatefulWidget {
   const YearChapter({super.key, required this.layout});
 
@@ -211,6 +283,7 @@ class _YearChapterState extends ConsumerState<YearChapter>
   late final MeadowYearReplay _replay;
   bool _started = false;
   bool _growAnimated = false;
+  bool _picked = false;
   late bool _dragged =
       PageStorage.maybeOf(context)
           ?.readState(context, identifier: _dragHintGone) ==
@@ -273,21 +346,50 @@ class _YearChapterState extends ConsumerState<YearChapter>
 
   @override
   Widget build(BuildContext context) {
-    final int? yearDay = ref.watch(
+    final ({bool picking, int? land, int day})? phase = ref.watch(
       onboardingControllerProvider.select(
         (OnboardingFlow flow) => switch (flow) {
-          OnboardingFlowRunning(:final OnboardingDraft draft) => draft.yearDay,
+          OnboardingFlowRunning(:final OnboardingDraft draft) => (
+            picking: draft.yearPicking,
+            land: draft.yearLand,
+            day: draft.yearDay,
+          ),
           OnboardingFlowHidden() || OnboardingFlowMap() => null,
         },
       ),
     );
-    if (yearDay == null) {
+    if (phase == null) {
       return const SizedBox.expand();
     }
+    if (phase.picking) {
+      _picked = true;
+      return MeadowPickingStage(
+        key: meadowPickingKey,
+        year: ref.watch(skyClockProvider)().year,
+        layout: widget.layout,
+        kicker: yearKicker,
+        title: yearTitle,
+        hintLead: yearPickLead,
+        onLandShown: _controller.showYearLand,
+      );
+    }
+    final int? land = phase.land;
+    if (land == null) {
+      return const ColoredBox(color: meadowFullScreenBackdrop);
+    }
+    return _growing(land, phase.day);
+  }
+
+  Widget _growing(int land, int yearDay) {
     final SkyLocation location =
         ref.watch(skyLocationProvider).value ??
         resolveSkyLocation(null, DateTime.now().timeZoneOffset);
     final DateTime instant = yearSkyInstant(yearDay);
+    final SkyScene sky = skySceneAt(
+      instant,
+      location.latitude,
+      location.longitude,
+    );
     final ShellLayout layout = widget.layout;
     final _YearMetrics metrics = _YearMetrics.of(layout);
     return SizedBox.expand(
@@ -299,8 +401,8 @@ class _YearChapterState extends ConsumerState<YearChapter>
             NoSwipe(
               child: MeadowStage(
                 year: _year,
-                seed: sampleMeadowSeed,
-                sky: skySceneAt(instant, location.latitude, location.longitude),
+                seed: land,
+                sky: sky,
                 morning:
                     sunPosition(
                       instant,
@@ -328,32 +430,21 @@ class _YearChapterState extends ConsumerState<YearChapter>
                 ),
               ),
             ),
-            Positioned(
-              left: 0,
-              top: 0,
-              right: 0,
-              height: metrics.shadeHeight,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: <Color>[
-                        _shadeTop.withValues(alpha: metrics.shadeAlpha),
-                        _shadeTop.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            _TopShade(metrics: metrics),
             Positioned(
               left: 0,
               top: 0,
               right: 0,
               child: OnboardingSwipeLayer(
-                child: _Rise(child: _Heading(metrics: metrics)),
+                child: _Rise(
+                  rises: !_picked,
+                  child: _Heading(
+                    metrics: metrics,
+                    kicker: yearKicker,
+                    title: yearTitle,
+                    night: sky.night,
+                  ),
+                ),
               ),
             ),
           ],
@@ -363,93 +454,575 @@ class _YearChapterState extends ConsumerState<YearChapter>
   }
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading({required this.metrics});
+class _TopShade extends StatelessWidget {
+  const _TopShade({required this.metrics});
 
   final _YearMetrics metrics;
 
   @override
   Widget build(BuildContext context) {
-    final bool centred = metrics.headingAlign == TextAlign.center;
-    final TextStyle titleStyle = TextStyle(
-      fontFamily: TypographyTokens.serif,
-      fontSize: metrics.titleSize,
-      fontWeight: FontWeight.w500,
-      height: metrics.titleHeight,
-      color: FieldNotesColors.light.composerPaper,
-      shadows: <Shadow>[
-        Shadow(
-          color: _textShadow.withValues(alpha: metrics.titleShadowAlpha),
-          offset: const Offset(0, 2),
-          blurRadius: metrics.titleShadowBlur,
-        ),
-      ],
-    );
-    final EdgeInsets plate = EdgeInsets.symmetric(
-      horizontal: metrics.boxPadding.left,
-      vertical: _plateInset,
-    );
-    final EdgeInsets around = metrics.headingPadding;
-    final Widget heading = Padding(
-      padding: EdgeInsets.fromLTRB(
-        math.max(0, around.left - plate.left),
-        math.max(0, around.top - plate.top) + MediaQuery.paddingOf(context).top,
-        math.max(0, around.right - plate.right),
-        0,
-      ),
-      child: Align(
-        alignment: centred ? Alignment.topCenter : Alignment.topLeft,
+    return Positioned(
+      left: 0,
+      top: 0,
+      right: 0,
+      height: metrics.shadeHeight,
+      child: IgnorePointer(
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: Palette.mediaScrim,
-            borderRadius: BorderRadius.all(Radius.circular(metrics.boxRadius)),
-          ),
-          child: Padding(
-            padding: plate,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: centred
-                  ? CrossAxisAlignment.center
-                  : CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  _kicker,
-                  textAlign: metrics.headingAlign,
-                  style: TextStyle(
-                    fontFamily: TypographyTokens.accent,
-                    fontSize: metrics.kickerSize,
-                    fontWeight: FontWeight.w600,
-                    color: context.colors.accentTint,
-                    shadows: <Shadow>[
-                      Shadow(
-                        color: _textShadow.withValues(alpha: 0.4),
-                        offset: const Offset(0, 1),
-                        blurRadius: 10,
-                      ),
-                    ],
-                  ),
-                ),
-                Semantics(
-                  header: true,
-                  child: metrics.balanced
-                      ? _BalancedTitle(
-                          text: _title,
-                          style: titleStyle,
-                          align: metrics.headingAlign,
-                        )
-                      : Text(
-                          _title,
-                          textAlign: metrics.headingAlign,
-                          style: titleStyle,
-                        ),
-                ),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[
+                _shadeTop.withValues(alpha: metrics.shadeAlpha),
+                _shadeTop.withValues(alpha: 0),
               ],
             ),
           ),
         ),
       ),
     );
-    return Semantics(container: true, child: heading);
+  }
+}
+
+List<Shadow> _headingHalo(Color halo) => <Shadow>[
+  for (final (double blur, double alpha) in _haloLayers)
+    Shadow(
+      color: halo.withValues(alpha: alpha),
+      blurRadius: blur,
+    ),
+];
+
+class _Backing extends StatelessWidget {
+  const _Backing({required this.color, required this.child});
+
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        Positioned(
+          left: -_backingInset,
+          top: -_backingInset,
+          right: -_backingInset,
+          bottom: -_backingInset,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                boxShadow: <BoxShadow>[
+                  BoxShadow(color: color, blurRadius: _backingBlur),
+                ],
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading({
+    required this.metrics,
+    required this.kicker,
+    required this.title,
+    required this.night,
+  });
+
+  final _YearMetrics metrics;
+  final String kicker;
+  final String title;
+  final double night;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool centred = metrics.headingAlign == TextAlign.center;
+    final bool dark = _skyIsDark(night);
+    final Color haloColor = dark ? _textShadow : _dayTitleGlow;
+    final List<Shadow> glow = _headingHalo(haloColor);
+    final Color backing = haloColor.withValues(alpha: _backingAlpha);
+    final TextStyle titleStyle = TextStyle(
+      fontFamily: TypographyTokens.serif,
+      fontSize: metrics.titleSize,
+      fontWeight: FontWeight.w500,
+      height: metrics.titleHeight,
+      color: dark
+          ? FieldNotesColors.light.composerPaper
+          : FieldNotesColors.light.ink,
+      shadows: glow,
+    );
+    final EdgeInsets around = metrics.headingPadding;
+    return Semantics(
+      container: true,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          around.left,
+          around.top + MediaQuery.paddingOf(context).top,
+          around.right,
+          0,
+        ),
+        child: Align(
+          alignment: centred ? Alignment.topCenter : Alignment.topLeft,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: centred
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
+            children: <Widget>[
+              _Backing(
+                color: backing,
+                child: Text(
+                  kicker,
+                  textAlign: metrics.headingAlign,
+                  style: TextStyle(
+                    fontFamily: TypographyTokens.accent,
+                    fontSize: metrics.kickerSize,
+                    fontWeight: FontWeight.w600,
+                    color: dark
+                        ? FieldNotesColors.dark.accentInk
+                        : FieldNotesColors.light.accentInk,
+                    shadows: glow,
+                  ),
+                ),
+              ),
+              Semantics(
+                header: true,
+                child: _Backing(
+                  color: backing,
+                  child: metrics.balanced
+                      ? _BalancedTitle(
+                          text: title,
+                          style: titleStyle,
+                          align: metrics.headingAlign,
+                        )
+                      : Text(
+                          title,
+                          textAlign: metrics.headingAlign,
+                          style: titleStyle,
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MeadowPickingStage extends ConsumerStatefulWidget {
+  const MeadowPickingStage({
+    super.key,
+    required this.year,
+    required this.layout,
+    required this.kicker,
+    required this.title,
+    required this.hintLead,
+    required this.onLandShown,
+    this.locked = false,
+  });
+
+  final int year;
+  final ShellLayout layout;
+  final String kicker;
+  final String title;
+  final String hintLead;
+  final ValueChanged<int> onLandShown;
+  final bool locked;
+
+  @override
+  ConsumerState<MeadowPickingStage> createState() => _MeadowPickingStageState();
+}
+
+class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
+    with SingleTickerProviderStateMixin {
+  final MeadowYear _sample = buildSampleMeadowYear();
+  final math.Random _random = math.Random();
+  late final AnimationController _turn = AnimationController(
+    vsync: this,
+    duration: _shuffleTurn,
+  );
+  late final Animation<double> _turns = _turn.drive(const _OneTurn());
+  int? _start;
+  int _index = 0;
+  bool _night = false;
+  bool _turnChecked = false;
+  int? _reported;
+
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
+
+  void _turnOnce() {
+    if (_turnChecked || widget.locked) {
+      return;
+    }
+    _turnChecked = true;
+    if (ref.read(meadowShuffleTurnedProvider)) {
+      return;
+    }
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _turn.forward(from: 0);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      if (mounted) {
+        ref.read(meadowShuffleTurnedProvider.notifier).markTurned();
+      }
+    });
+  }
+
+  void _report(int shown) {
+    if (_reported == shown) {
+      return;
+    }
+    _reported = shown;
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      if (mounted && _reported == shown) {
+        widget.onLandShown(shown);
+      }
+    });
+  }
+
+  void _step(int index) => setState(() => _index = index);
+
+  void _toggleSky() => setState(() => _night = !_night);
+
+  int? _startFrom(AsyncValue<int> key, AsyncValue<Map<int, int>> lands) {
+    final int? start = _start;
+    if (start != null) {
+      return start;
+    }
+    final int? meadowKey = key.value;
+    final Map<int, int>? picks = lands.value;
+    if (meadowKey == null || picks == null) {
+      return null;
+    }
+    return _start = meadowLandSeed(
+      key: meadowKey,
+      year: widget.year,
+      picks: picks,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AsyncValue<int> key = ref.watch(meadowKeyProvider);
+    final AsyncValue<Map<int, int>> lands = ref.watch(meadowYearLandsProvider);
+    final int? start = _startFrom(key, lands);
+    final SkyLocation location =
+        ref.watch(skyLocationProvider).value ??
+        resolveSkyLocation(null, DateTime.now().timeZoneOffset);
+    final DateTime instant = _pickingInstant(night: _night);
+    final SkyScene sky = skySceneAt(
+      instant,
+      location.latitude,
+      location.longitude,
+    );
+    final ShellLayout layout = widget.layout;
+    final _YearMetrics metrics = _YearMetrics.of(layout);
+    final int? shown = start == null
+        ? null
+        : candidateLand(start: start, index: widget.locked ? 0 : _index);
+    if (shown != null) {
+      _report(shown);
+      _turnOnce();
+    }
+    return SizedBox.expand(
+      child: ColoredBox(
+        color: meadowFullScreenBackdrop,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            if (shown != null) ...<Widget>[
+              NoSwipe(
+                child: MeadowStage(
+                  year: _sample,
+                  seed: shown,
+                  sky: sky,
+                  morning:
+                      sunPosition(
+                        instant,
+                        location.latitude,
+                        location.longitude,
+                      ).azimuth <
+                      0,
+                  mode: MeadowSceneMode.full,
+                  compact: false,
+                  growthPoint: 0,
+                  semanticLabel: meadowPickingLabel,
+                ),
+              ),
+              _TopShade(metrics: metrics),
+            ] else if (lands.hasError && !lands.isLoading)
+              const _PickingFailed(),
+            Positioned(
+              left: 0,
+              top: 0,
+              right: 0,
+              child: OnboardingSwipeLayer(
+                child: _Rise(
+                  rises: true,
+                  child: _Heading(
+                    metrics: metrics,
+                    kicker: widget.kicker,
+                    title: widget.title,
+                    night: sky.night,
+                  ),
+                ),
+              ),
+            ),
+            if (shown != null) _pickControls(context, metrics),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pickControls(BuildContext context, _YearMetrics metrics) {
+    final ShellLayout layout = widget.layout;
+    final bool phone = layout == ShellLayout.bottomBar;
+    final double gap = phone ? _stackGap : _macGap;
+    final bool locked = widget.locked;
+    final double gesture = math.max(
+      MediaQuery.paddingOf(context).bottom,
+      MediaQuery.viewPaddingOf(context).bottom,
+    );
+    final Widget sky = _PickCircle(
+      key: meadowSkyKey,
+      layout: layout,
+      label: _night ? meadowDayLabel : meadowNightLabel,
+      onPressed: _toggleSky,
+      glyph: GlyphCrossFade(
+        child: MeadowGlyph(
+          key: ValueKey<bool>(_night),
+          path: _night ? meadowSun : meadowMoon,
+          size: _glyphSize(layout),
+          color: meadowCream,
+          stroke: 2.2,
+        ),
+      ),
+    );
+    final Widget group = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (!locked) ...<Widget>[
+          _PickCircle(
+            key: meadowPreviousKey,
+            layout: layout,
+            label: meadowPreviousLabel,
+            onPressed: _index > 0 ? () => _step(_index - 1) : null,
+            glyph: _plainGlyph(meadowBackChevron, layout),
+          ),
+          SizedBox(width: gap),
+          _PickCircle(
+            key: meadowShuffleKey,
+            layout: layout,
+            label: meadowShuffleLabel,
+            onPressed: () => _step(shuffledCandidateIndex(_random)),
+            glyph: RotationTransition(
+              key: meadowShuffleTurnKey,
+              turns: _turns,
+              child: _plainGlyph(meadowShuffle, layout),
+            ),
+          ),
+          SizedBox(width: gap),
+          _PickCircle(
+            key: meadowNextKey,
+            layout: layout,
+            label: meadowNextLabel,
+            onPressed: () => _step(_index + 1),
+            glyph: _plainGlyph(meadowNextChevron, layout),
+          ),
+          const SizedBox(width: _skyGap),
+        ],
+        sky,
+      ],
+    );
+    final bool row = !phone;
+    return Positioned(
+      left: row ? 0 : metrics.controls.left,
+      right: row ? 0 : metrics.controls.right,
+      bottom: row ? _macRowBottom : gesture + metrics.controls.bottom,
+      child: OnboardingSwipeLayer(
+        child: Center(
+          child: Column(
+            key: meadowPickingControlsKey,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (!locked) ...<Widget>[
+                _PickHint(phone: phone, lead: widget.hintLead),
+                SizedBox(height: phone ? 12 : 14),
+              ],
+              group,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OneTurn extends Animatable<double> {
+  const _OneTurn();
+
+  @override
+  double transform(double t) => t >= 1 ? 0 : Curves.easeInOut.transform(t);
+}
+
+double _glyphSize(ShellLayout layout) => switch (layout) {
+  ShellLayout.sidebar => 17,
+  ShellLayout.bottomBar => 16,
+};
+
+Widget _plainGlyph(Path path, ShellLayout layout) => MeadowGlyph(
+  path: path,
+  size: _glyphSize(layout),
+  color: meadowCream,
+  stroke: 2.2,
+);
+
+class _PickingFailed extends StatelessWidget {
+  const _PickingFailed();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Semantics(
+          liveRegion: true,
+          child: Text(
+            meadowPickingFailed,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: TypographyTokens.sans,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: FieldNotesColors.light.composerPaper,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PickHint extends StatelessWidget {
+  const _PickHint({required this.phone, required this.lead});
+
+  final bool phone;
+  final String lead;
+
+  @override
+  Widget build(BuildContext context) {
+    final double size = phone ? 15.5 : 17;
+    final TextStyle style = TextStyle(
+      fontFamily: TypographyTokens.serif,
+      fontStyle: FontStyle.italic,
+      fontSize: size,
+      fontWeight: FontWeight.w500,
+      height: 1.25,
+      color: meadowCream,
+      shadows: const <Shadow>[
+        Shadow(color: Color(0x99000000), blurRadius: 6, offset: Offset(0, 1)),
+        Shadow(color: Color(0x66000000), blurRadius: 14),
+      ],
+    );
+    return Semantics(
+      key: meadowPickHintKey,
+      container: true,
+      label: meadowPickHintLabel(lead),
+      child: ExcludeSemantics(
+        child: Text.rich(
+          TextSpan(
+            style: style,
+            children: <InlineSpan>[
+              TextSpan(text: '$lead\n$_hintTurn '),
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(color: Color(0x40000000), blurRadius: 8),
+                    ],
+                    shape: BoxShape.circle,
+                  ),
+                  child: MeadowGlyph(
+                    path: meadowShuffle,
+                    size: size + 2,
+                    color: meadowCream,
+                  ),
+                ),
+              ),
+              const TextSpan(text: _hintEnd),
+            ],
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+}
+
+class _PickCircle extends StatelessWidget {
+  const _PickCircle({
+    super.key,
+    required this.layout,
+    required this.label,
+    required this.onPressed,
+    required this.glyph,
+  });
+
+  final ShellLayout layout;
+  final String label;
+  final VoidCallback? onPressed;
+  final Widget glyph;
+
+  @override
+  Widget build(BuildContext context) {
+    final double face = switch (layout) {
+      ShellLayout.sidebar => _macCircle,
+      ShellLayout.bottomBar => _target,
+    };
+    final BorderRadius round = BorderRadius.all(Radius.circular(face / 2));
+    final bool enabled = onPressed != null;
+    return Pressable(
+      label: label,
+      tooltip: label,
+      iconOnly: true,
+      onPressed: onPressed,
+      surface: FocusRingSurface.dark,
+      shape: HoverShape.circle,
+      borderRadius: round,
+      paintsHover: false,
+      builder: (BuildContext context, bool hovered) => SizedBox.square(
+        dimension: _target,
+        child: Center(
+          child: Opacity(
+            opacity: enabled ? 1 : _disabledOpacity,
+            child: HoverFill(
+              hovered: hovered,
+              borderRadius: round,
+              surface: FocusRingSurface.dark,
+              shape: HoverShape.circle,
+              child: GlassSurface(
+                tone: GlassTone.scene,
+                borderRadius: round,
+                child: SizedBox.square(
+                  dimension: face,
+                  child: Center(child: glyph),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -565,21 +1138,24 @@ class _Controls extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         ExcludeSemantics(
-          child: LabelAndValue(
-            label: yearMonthLabel(day),
-            labelStyle: TextStyle(
-              fontFamily: TypographyTokens.accent,
-              fontSize: metrics.monthSize,
-              fontWeight: FontWeight.w700,
-              height: 1,
-              color: FieldNotesColors.light.composerPaper,
-            ),
-            value: yearDaysLabel(day),
-            valueStyle: TextStyle(
-              fontFamily: TypographyTokens.sans,
-              fontSize: metrics.daysSize,
-              fontWeight: FontWeight.w600,
-              color: FieldNotesColors.light.composerPaper,
+          child: _Backing(
+            color: _textShadow.withValues(alpha: _backingAlpha),
+            child: LabelAndValue(
+              label: yearMonthLabel(day),
+              labelStyle: TextStyle(
+                fontFamily: TypographyTokens.accent,
+                fontSize: metrics.monthSize,
+                fontWeight: FontWeight.w700,
+                height: 1,
+                color: FieldNotesColors.light.composerPaper,
+              ),
+              value: yearDaysLabel(day),
+              valueStyle: TextStyle(
+                fontFamily: TypographyTokens.sans,
+                fontSize: metrics.daysSize,
+                fontWeight: FontWeight.w600,
+                color: FieldNotesColors.light.composerPaper,
+              ),
             ),
           ),
         ),
@@ -615,6 +1191,10 @@ class _Controls extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
+        if (layout == ShellLayout.bottomBar)
+          _BottomShade(
+            height: gesture + onboardingControlBarReserve + _bottomShadeReach,
+          ),
         Positioned(
           left: metrics.controls.left,
           right: metrics.controls.right,
@@ -672,6 +1252,7 @@ class _Controls extends StatelessWidget {
                       Expanded(
                         child: GlassSurface(
                           tone: GlassTone.scene,
+                          tint: _glassFill,
                           borderRadius: BorderRadius.all(
                             Radius.circular(metrics.boxRadius),
                           ),
@@ -695,6 +1276,36 @@ class _Controls extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _BottomShade extends StatelessWidget {
+  const _BottomShade({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: height,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[
+                _shadeTop.withValues(alpha: 0),
+                _shadeTop.withValues(alpha: _bottomShadeAlpha),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -795,6 +1406,8 @@ class _ReplayButton extends StatelessWidget {
     const BorderRadius radius = BorderRadius.all(Radius.circular(11));
     return Pressable(
       label: meadowReplayLabel,
+      tooltip: meadowReplayLabel,
+      iconOnly: true,
       onPressed: onPressed,
       surface: FocusRingSurface.dark,
       borderRadius: radius,
@@ -824,29 +1437,9 @@ class _ReplayButton extends StatelessWidget {
                     border: Border.all(color: _buttonEdge, width: _glassBorder),
                     borderRadius: radius,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13 + _glassBorder,
-                      vertical: 9 + _glassBorder,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        const _ReplayGlyph(size: 12),
-                        const SizedBox(width: 7),
-                        Text(
-                          meadowReplayLabel,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(
-                            fontFamily: TypographyTokens.sans,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: FieldNotesColors.light.composerPaper,
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: const Padding(
+                    padding: EdgeInsets.all(10 + _glassBorder),
+                    child: _ReplayGlyph(size: 16),
                   ),
                 ),
               ),
@@ -863,6 +1456,8 @@ class _ReplayButton extends StatelessWidget {
     );
     return Pressable(
       label: meadowReplayLabel,
+      tooltip: meadowReplayLabel,
+      iconOnly: true,
       onPressed: onPressed,
       surface: FocusRingSurface.dark,
       shape: HoverShape.circle,
@@ -1113,8 +1708,9 @@ class _TrackPainter extends CustomPainter {
 }
 
 class _Rise extends StatefulWidget {
-  const _Rise({required this.child});
+  const _Rise({required this.rises, required this.child});
 
+  final bool rises;
   final Widget child;
 
   @override
@@ -1130,7 +1726,7 @@ class _RiseState extends State<_Rise> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (!widget.rises || MediaQuery.disableAnimationsOf(context)) {
       _clock.value = 1;
     } else if (_clock.isDismissed) {
       _clock.forward();

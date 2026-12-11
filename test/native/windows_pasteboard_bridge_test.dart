@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:field_notes/features/garden/platform/meadow_picture_out.dart';
 import 'package:field_notes/features/note_engine/platform/image_pasteboard.dart';
 
 const String _runner = 'windows/runner';
@@ -187,5 +188,60 @@ void main() {
     expect(cmake, contains('"windowscodecs.lib"'));
     expect(cmake, contains('"ole32.lib"'));
     expect(cmake, contains('"shell32.lib"'));
+  });
+
+  test('the Windows pasteboard bridge writes the meadow picture as PNG and '
+      'a bitmap copy', () async {
+    final String bridge = _source('pasteboard_bridge.cpp');
+    final Uint8List png = Uint8List.fromList(<int>[
+      0x89,
+      0x50,
+      0x4E,
+      0x47,
+      0x0D,
+      0x0A,
+      0x1A,
+      0x0A,
+      0x00,
+    ]);
+    final List<MethodCall> calls = <MethodCall>[];
+    const MethodChannel channel = MethodChannel(imagePasteboardChannelName);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall call) async {
+          calls.add(call);
+          return false;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+
+    const PlatformMeadowPictureOut out = PlatformMeadowPictureOut(
+      platform: TargetPlatform.windows,
+    );
+    expect(await out.copyPng(png), isFalse);
+    expect(calls, hasLength(1));
+    final Map<Object?, Object?> arguments =
+        calls.single.arguments as Map<Object?, Object?>;
+
+    expect(bridge, contains('kWritePngMethod[] = "${calls.single.method}"'));
+    expect(bridge, contains('kBytesArgument[] = "${arguments.keys.single}"'));
+    expect(
+      bridge,
+      matches(
+        RegExp(
+          r'result->Error\("bad-arguments",\s*'
+          r'"writePng expects PNG bytes under \\"bytes\\""\);',
+        ),
+      ),
+    );
+    expect(bridge, contains('if (png == nullptr || !IsPng(*png))'));
+    expect(bridge, contains('const ClipboardLock clipboard(owner);'));
+    expect(bridge, contains('!::EmptyClipboard()'));
+    expect(bridge, contains('PutOnClipboard(png_format, png)'));
+    expect(bridge, contains('PutOnClipboard(CF_DIB, *dib)'));
+    expect(bridge, contains('factory->CreateDecoderFromStream('));
+    expect(bridge, contains('job->dib = DibFromPng(job->written_png);'));
+    expect(bridge, isNot(matches(RegExp(r'\b(try|catch|throw)\b'))));
   });
 }

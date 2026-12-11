@@ -24,6 +24,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/garden_harness.dart';
 
+import 'package:field_notes/state/repository_providers.dart';
+
+import '../../settings/support/fake_settings_repository.dart';
+
 const int _buildFrames = 6000;
 const Size _desk = Size(1140, 900);
 const Size _phone = Size(384, 832);
@@ -83,6 +87,11 @@ Future<ProviderContainer> _pumpPage(
         journalEntryCountsProvider.overrideWith(
           (Ref ref) => Stream<Map<String, int>>.value(counts),
         ),
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        journalSettingChangesProvider.overrideWith(
+          (Ref ref) =>
+              Stream<Map<String, String>>.value(const <String, String>{}),
+        ),
         meadowKeyProvider.overrideWith((Ref ref) async => 24601),
         skyClockProvider.overrideWithValue(() => now ?? _noon),
         skyLocationProvider.overrideWith((Ref ref) async => _edmonton),
@@ -128,6 +137,9 @@ Future<void> _pickYear(WidgetTester tester, int year) async {
   await _settle(tester);
 }
 
+const String _waiting =
+    'Your meadow is waiting. Every day you journal plants a bloom here.';
+
 void main() {
   testWidgets(
     'the sidebar page fills the content area with the title over the scene '
@@ -140,14 +152,8 @@ void main() {
       );
 
       expect(find.text('your meadow'), findsOneWidget);
-      expect(find.text('Every day, a bloom'), findsOneWidget);
-      expect(
-        find.text(
-          '2 blooms and 1 sprout so far in 2026 · '
-          'quietly filling in as the year goes',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Every day, a bloom'), findsNothing);
+      expect(find.textContaining('so far in 2026'), findsNothing);
       expect(tester.getTopLeft(find.text('your meadow')).dy, closeTo(22, 1));
       expect(tester.getTopLeft(find.text('your meadow')).dx, closeTo(26, 1));
       expect(find.text(_clock(tester, _noon)), findsOneWidget);
@@ -194,7 +200,7 @@ void main() {
       expect(_stage(tester).mode, MeadowSceneMode.full);
       expect(_stage(tester).compact, isFalse);
 
-      await tester.tap(find.byKey(meadowFullScreenButtonKey));
+      await tester.tap(find.byKey(meadowFullScreenCloseKey));
       await tester.pump();
       await tester.pump(meadowFullScreenFade + _frame);
       expect(container.read(meadowViewStateProvider).fullScreen, isNull);
@@ -209,10 +215,10 @@ void main() {
       await _pumpPage(tester, platform: TargetPlatform.android, size: _phone);
 
       expect(find.text('your meadow'), findsOneWidget);
-      expect(find.text('Every day, a bloom'), findsOneWidget);
-      expect(find.text('2 blooms and 1 sprout so far in 2026'), findsOneWidget);
+      expect(find.text('Every day, a bloom'), findsNothing);
+      expect(find.textContaining('so far in 2026'), findsNothing);
       expect(tester.getTopLeft(find.text('your meadow')).dx, closeTo(18, 1));
-      expect(tester.getTopLeft(find.text('your meadow')).dy, closeTo(46, 1));
+      expect(tester.getTopLeft(find.text('your meadow')).dy, closeTo(52, 1));
       expect(find.byType(GardenSkyClock), findsNothing);
       expect(find.textContaining('sunset'), findsNothing);
 
@@ -246,7 +252,7 @@ void main() {
 
       await _pickYear(tester, 2025);
       expect(find.byType(MeadowStudyControls), findsOneWidget);
-      expect(find.text(meadowBackCompactLabel), findsOneWidget);
+      expect(find.byTooltip(meadowBackCompactLabel), findsOneWidget);
       expect(find.byType(GardenSkyClock), findsNothing);
 
       await tester.drag(find.byKey(meadowHourSliderKey), const Offset(-400, 0));
@@ -312,52 +318,52 @@ void main() {
     },
   );
 
-  testWidgets(
-    'the waiting message sits in meadow text ink on the scrim',
-    (WidgetTester tester) async {
-      await _pumpPage(
-        tester,
-        platform: TargetPlatform.macOS,
-        size: _desk,
-        days: const <Day>[],
-        counts: const <String, int>{},
-        now: _midnight,
-      );
-      await _grow(tester);
+  testWidgets('an empty meadow at midnight shows only the meadow', (
+    WidgetTester tester,
+  ) async {
+    await _pumpPage(
+      tester,
+      platform: TargetPlatform.macOS,
+      size: _desk,
+      days: const <Day>[],
+      counts: const <String, int>{},
+      now: _midnight,
+    );
+    await _grow(tester);
 
-      final Finder message = find.text(
-        'Your meadow is waiting. Every day you journal plants a bloom here.',
-      );
-      expect(tester.widget<Text>(message).style?.color, meadowTextInk);
-      final DecoratedBox scrim = tester.widget<DecoratedBox>(
-        find.ancestor(of: message, matching: find.byType(DecoratedBox)).first,
-      );
-      expect((scrim.decoration as BoxDecoration).color, meadowTextScrim);
-      final Rect scene = tester.getRect(find.byType(MeadowStage));
-      final Offset centre = tester.getCenter(message);
-      expect(scene.contains(centre), isTrue);
-      expect(centre.dx, closeTo(scene.center.dx, 1));
-    },
-  );
+    expect(find.text(_waiting), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(MeadowStage),
+        matching: find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).color == meadowTextScrim,
+        ),
+      ),
+      findsNothing,
+    );
+    expect(find.text('your meadow'), findsOneWidget);
+  });
 
-  testWidgets(
-    'an empty meadow shows its waiting line only once the scene is ready',
-    (WidgetTester tester) async {
-      await _pumpPage(
-        tester,
-        platform: TargetPlatform.macOS,
-        size: _desk,
-        days: const <Day>[],
-        counts: const <String, int>{},
-      );
-      expect(find.text(meadowLoadingMessage), findsOneWidget);
-      expect(find.text(meadowWaitingMessage), findsNothing);
+  testWidgets('an empty meadow shows no waiting line once the scene is ready', (
+    WidgetTester tester,
+  ) async {
+    await _pumpPage(
+      tester,
+      platform: TargetPlatform.macOS,
+      size: _desk,
+      days: const <Day>[],
+      counts: const <String, int>{},
+    );
+    expect(find.text(meadowLoadingMessage), findsOneWidget);
+    expect(find.text(_waiting), findsNothing);
 
-      await _grow(tester);
-      expect(find.text(meadowWaitingMessage), findsOneWidget);
-      expect(find.text(meadowLoadingMessage), findsNothing);
-    },
-  );
+    await _grow(tester);
+    expect(find.text(_waiting), findsNothing);
+    expect(find.text(meadowLoadingMessage), findsNothing);
+  });
 
   testWidgets('the page leaves motion to the platform setting', (
     WidgetTester tester,

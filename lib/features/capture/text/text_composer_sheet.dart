@@ -8,6 +8,7 @@ import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/design/feedback/feedback.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/focus/keyboard_focus_builder.dart';
+import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/min_target.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/keyboard/shortcut_modifier.dart';
@@ -578,7 +579,7 @@ class _TextComposerSheetState extends State<TextComposerSheet> {
         ? widget.compactDayLine ?? widget.dayLine
         : widget.dayLine;
     return ComposerBand(
-      leading: _leaveControl(context, iconOnly: compact),
+      leading: _leaveControl(context),
       trailing: hints
           ? _hints(context)
           : keepInBand
@@ -608,7 +609,7 @@ class _TextComposerSheetState extends State<TextComposerSheet> {
       padding: const EdgeInsets.symmetric(horizontal: _stripSidePadding),
       child: Row(
         children: <Widget>[
-          _leaveControl(context, iconOnly: true),
+          _leaveControl(context),
           const SizedBox(width: _bandGap),
           Expanded(child: _toolbar()),
           const SizedBox(width: _bandGap),
@@ -618,13 +619,12 @@ class _TextComposerSheetState extends State<TextComposerSheet> {
     );
   }
 
-  Widget _leaveControl(BuildContext context, {required bool iconOnly}) {
+  Widget _leaveControl(BuildContext context) {
     final bool back = widget.exit == ComposerExit.back;
     return ComposerLeaveControl(
       pressableKey: composerCloseKey,
       label: back ? 'Back' : 'Leave',
       back: back,
-      iconOnly: iconOnly,
       onPressed: _leaveAction,
     );
   }
@@ -1005,9 +1005,14 @@ class ComposerBand extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: <Widget>[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[leading, ?trailing],
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: minButtonTargetOn(Theme.of(context).platform),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[leading, ?trailing],
+            ),
           ),
           if (centre != null)
             Padding(
@@ -1026,7 +1031,7 @@ class ComposerLeaveControl extends StatelessWidget {
     required this.pressableKey,
     required this.label,
     required this.back,
-    required this.iconOnly,
+    this.iconOnly = true,
     required this.onPressed,
   });
 
@@ -1059,6 +1064,7 @@ class ComposerLeaveControl extends StatelessWidget {
         label: label,
         onPressed: onPressed,
         borderRadius: _fieldRadius,
+        shape: iconOnly ? HoverShape.circle : HoverShape.rounded,
         placement: FocusRingPlacement.edge,
         iconOnly: iconOnly,
         child: iconOnly

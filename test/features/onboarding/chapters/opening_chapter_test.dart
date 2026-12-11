@@ -169,13 +169,12 @@ Future<void> _expectGrowth(WidgetTester tester, ShellLayout layout) async {
     ),
     layout == ShellLayout.sidebar ? findsOneWidget : findsNothing,
   );
-  expect(
-    find.descendant(
-      of: find.byKey(onboardingCueKey),
-      matching: find.text('swipe to continue'),
-    ),
-    layout == ShellLayout.sidebar ? findsNothing : findsOneWidget,
-  );
+  if (layout == ShellLayout.bottomBar) {
+    expect(
+      tester.getSemantics(find.byKey(onboardingPrimaryKey)),
+      isSemantics(label: 'Continue', isEnabled: true),
+    );
+  }
 
   final OnboardingDraft grown = _draft(tester);
   await tester.tap(find.byType(OpeningChapter));

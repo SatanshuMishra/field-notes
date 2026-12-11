@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -143,7 +144,10 @@ class _MeadowTabsState extends State<MeadowTabs> {
           ? const EdgeInsets.fromLTRB(16, 0, 16, 8)
           : const EdgeInsets.fromLTRB(18, 0, 18, 10),
       child: Text(
-        meadowTabNote(tab, compact: compact),
+        days
+            ? '${yearTallySpan(widget.year, isCurrentYear: widget.isCurrentYear)}'
+                  ' · ${meadowTabNote(tab, compact: compact).toLowerCase()}'
+            : meadowTabNote(tab, compact: compact),
         style: context.textStyles.captionSans.copyWith(fontSize: 11),
       ),
     );
@@ -176,6 +180,17 @@ class _MeadowTabsState extends State<MeadowTabs> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             header,
+            if (days)
+              Padding(
+                padding: compact
+                    ? const EdgeInsets.fromLTRB(16, 2, 16, 8)
+                    : const EdgeInsets.fromLTRB(18, 4, 18, 10),
+                child: _YearTally(
+                  year: widget.year,
+                  isCurrentYear: widget.isCurrentYear,
+                  compact: compact,
+                ),
+              ),
             note,
             if (bounded)
               Flexible(
@@ -451,5 +466,68 @@ class _RenderTabReach extends RenderProxyBox {
     config
       ..isSemanticBoundary = true
       ..isMergingSemanticsOfDescendants = true;
+  }
+}
+
+String yearTallySpan(MeadowYear year, {required bool isCurrentYear}) =>
+    isCurrentYear
+    ? 'So far in ${year.year}'
+    : '${year.weather} in ${year.year}';
+
+class _YearTally extends StatelessWidget {
+  const _YearTally({
+    required this.year,
+    required this.isCurrentYear,
+    required this.compact,
+  });
+
+  final MeadowYear year;
+  final bool isCurrentYear;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle figure = TextStyle(
+      fontFamily: TypographyTokens.serif,
+      fontSize: compact ? 27 : 30,
+      fontWeight: FontWeight.w600,
+      height: 1,
+      color: context.colors.ink,
+    );
+    final TextStyle word = context.textStyles.ui.copyWith(
+      fontSize: compact ? 13.5 : 14,
+      fontWeight: FontWeight.w500,
+      color: context.colors.inkSoft,
+    );
+    final String span = yearTallySpan(year, isCurrentYear: isCurrentYear);
+    List<Widget> pair(int count, String noun) => <Widget>[
+      Text('$count', style: figure),
+      const SizedBox(width: 5),
+      Text(count == 1 ? noun : '${noun}s', style: word),
+    ];
+    return Semantics(
+      label:
+          '${meadowCountPhrase(year.blooms, year.sprouts)}, ${span.toLowerCase()}',
+      excludeSemantics: true,
+      child: Wrap(
+        spacing: 18,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        children: <Widget>[
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: pair(year.blooms, 'bloom'),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: pair(year.sprouts, 'sprout'),
+          ),
+        ],
+      ),
+    );
   }
 }

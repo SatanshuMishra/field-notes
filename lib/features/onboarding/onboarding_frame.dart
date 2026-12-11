@@ -6,7 +6,6 @@ import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/design/flowers/flower_bloom.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
-import 'package:field_notes/design/format/text_extent.dart';
 import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/hover_style.dart';
@@ -27,12 +26,16 @@ import 'package:field_notes/features/onboarding/chapters/week_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/year_chapter.dart';
 import 'package:field_notes/features/onboarding/onboarding_chapter.dart';
 import 'package:field_notes/features/onboarding/onboarding_controller.dart';
+import 'package:field_notes/features/onboarding/onboarding_controls.dart';
 import 'package:field_notes/features/onboarding/onboarding_surface.dart';
 import 'package:field_notes/features/onboarding/onboarding_swipe.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+export 'package:field_notes/features/onboarding/onboarding_controls.dart'
+    show onboardingPrimaryKey;
 
 const String onboardingBeginLabel = 'Begin';
 const String onboardingNextLabel = 'Next';
@@ -59,13 +62,11 @@ const String onboardingYearFirst = 'Let the year grow, or drag through it.';
 const String onboardingStepFirst = 'One more step first.';
 
 const Key onboardingProgressKey = ValueKey<String>('onboarding-progress');
-const Key onboardingPrimaryKey = ValueKey<String>('onboarding-primary');
 const Key onboardingSkipKey = ValueKey<String>('onboarding-skip');
 const Key onboardingBackKey = ValueKey<String>('onboarding-back');
 const Key onboardingToggleKey = ValueKey<String>('onboarding-toggle');
 const Key onboardingControlBarKey = ValueKey<String>('onboarding-control-bar');
 const Key onboardingCueKey = ValueKey<String>('onboarding-cue');
-const Key onboardingCueTrackKey = ValueKey<String>('onboarding-cue-track');
 const Key onboardingToastKey = ValueKey<String>('onboarding-toast');
 
 const double onboardingTitleTop = 52;
@@ -78,10 +79,8 @@ const Key _petalsKey = ValueKey<String>('onboarding-petals');
 const Key _sceneSlotKey = ValueKey<String>('onboarding-scene-slot');
 
 const Duration _petalFade = Duration(milliseconds: 1200);
-const Duration _cueLoop = Duration(milliseconds: 1800);
 const Duration _toastRise = Duration(milliseconds: 300);
 
-const String _arrow = '→';
 const double _target = 48;
 const double _errorGap = 6;
 const double _errorMaxWidth = 320;
@@ -92,7 +91,6 @@ const double _barSide = 12;
 const double _barLift = 8;
 const double _barHeight = 60;
 const double _barPadding = 8;
-const double _barRadius = 24;
 const double _barGap = 8;
 const double _phoneBack = 48;
 const double _chevron = 18;
@@ -108,11 +106,6 @@ const double _phoneToggleLeft = 6;
 const double _toastWidth = 270;
 const double _toastLift = 86;
 const double _toastRadius = 18;
-const double _trackWidth = 34;
-const double _trackHeight = 4;
-const double _cueDot = 12;
-const double _cueTravel = 22;
-const double _cueGap = 5;
 
 const double _macTop = 8;
 const double _macSkipRight = 18;
@@ -127,13 +120,6 @@ const double _macToggleLeft = 18;
 
 const Color _cream = Palette.creamOnSoil;
 const Color _toastInk = Palette.onAccent;
-const Color _barScene = Color.fromRGBO(28, 22, 16, 0.38);
-const Cubic _cueCurve = Cubic(0.5, 0, 0.3, 1);
-const double _cueArrive = 0.7;
-const double _cueShow = 0.15;
-const List<Shadow> _creamShadow = <Shadow>[
-  Shadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 1)),
-];
 
 const List<Mood> _laterMarkMoods = <Mood>[
   Mood.love,
@@ -334,6 +320,15 @@ class _Look {
       dark || meadow || garden ? FocusRingSurface.dark : FocusRingSurface.light;
 
   GlassTone get glass => dark || meadow ? GlassTone.scene : GlassTone.paper;
+
+  bool get glassCircles => meadow || soil;
+
+  OnboardingBackdrop get backdrop {
+    if (meadow) {
+      return OnboardingBackdrop.meadow;
+    }
+    return dark || soil ? OnboardingBackdrop.dark : OnboardingBackdrop.paper;
+  }
 }
 
 class _OnboardingToastScope extends InheritedWidget {
@@ -720,23 +715,30 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
         left: _barSide,
         right: _barSide,
         bottom: _bottomInset + _barLift,
-        child: _ControlBar(
-          look: look,
-          back: _InOrder(
-            _Region.back,
-            child: _PhoneBack(
-              look: look,
-              shown: chapter != OnboardingChapter.opening,
-              onPressed: _back,
+        child: _SwipeableRow(
+          child: _PhoneControls(
+            look: look,
+            back: chapter == OnboardingChapter.opening
+                ? null
+                : _InOrder(
+                    _Region.back,
+                    child: _PhoneBack(look: look, onPressed: _back),
+                  ),
+            waiting: OnboardingWaitingLine(
+              key: onboardingCueKey,
+              text: ready ? '' : _waitingCue(chapter, draft),
+              cream: look.cream,
             ),
-          ),
-          cue: _SwipeCue(
-            key: onboardingCueKey,
-            label: ready
-                ? (last ? onboardingSwipeLastLabel : onboardingSwipeOnLabel)
-                : _waitingCue(chapter, draft),
-            track: ready,
-            cream: look.cream,
+            forward: _InOrder(
+              _Region.action,
+              child: OnboardingForwardButton(
+                key: ValueKey<OnboardingChapter>(chapter),
+                backdrop: look.backdrop,
+                ready: ready,
+                label: last && ready ? onboardingStartLabelSidebar : null,
+                onPressed: ready ? _forward : null,
+              ),
+            ),
           ),
         ),
       ),
@@ -863,7 +865,6 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
             height: metrics.height,
             borderRadius: BorderRadius.all(Radius.circular(metrics.radius)),
             padding: EdgeInsets.symmetric(horizontal: metrics.padding),
-            trailing: _arrow,
             labelStyle: TextStyle(
               fontFamily: TypographyTokens.sans,
               fontSize: metrics.labelSize,
@@ -1091,215 +1092,41 @@ class _ToastSlotState extends State<_ToastSlot>
   }
 }
 
-class _ControlBar extends StatelessWidget {
-  const _ControlBar({
+class _PhoneControls extends StatelessWidget {
+  const _PhoneControls({
     required this.look,
     required this.back,
-    required this.cue,
+    required this.waiting,
+    required this.forward,
   });
 
   final _Look look;
-  final Widget back;
-  final Widget cue;
+  final Widget? back;
+  final Widget waiting;
+  final Widget forward;
+
+  Widget _circle(Widget child) =>
+      look.glassCircles ? OnboardingGlassCircle(child: child) : child;
 
   @override
   Widget build(BuildContext context) {
-    final Widget columns = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _barHeight),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _barPadding),
-        child: Row(
-          children: <Widget>[
-            SizedBox(width: _phoneBack, child: back),
-            const SizedBox(width: _barGap),
-            Expanded(child: Center(child: cue)),
-            const SizedBox(width: _barGap),
-            const SizedBox(width: _phoneBack),
-          ],
-        ),
-      ),
-    );
-    if (!look.meadow) {
-      return columns;
-    }
-    return GlassSurface(
-      tone: GlassTone.scene,
-      tint: _barScene,
-      borderRadius: const BorderRadius.all(Radius.circular(_barRadius)),
-      child: columns,
-    );
-  }
-}
-
-class _SwipeCue extends StatefulWidget {
-  const _SwipeCue({
-    super.key,
-    required this.label,
-    required this.track,
-    required this.cream,
-  });
-
-  final String label;
-  final bool track;
-  final bool cream;
-
-  @override
-  State<_SwipeCue> createState() => _SwipeCueState();
-}
-
-class _SwipeCueState extends State<_SwipeCue>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _loop = AnimationController(
-    vsync: this,
-    duration: _cueLoop,
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _follow();
-  }
-
-  @override
-  void didUpdateWidget(_SwipeCue oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _follow();
-  }
-
-  void _follow() {
-    if (!widget.track || MediaQuery.disableAnimationsOf(context)) {
-      _loop.stop();
-      _loop.value = _cueArrive;
-    } else if (!_loop.isAnimating) {
-      _loop.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _loop.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final Color ink = widget.cream ? _cream : context.colors.ink;
-    final Color text = widget.cream ? _cream : FieldNotesColors.light.mutedDeep;
-    final String label = widget.label;
-    final TextStyle style = TextStyle(
-      fontFamily: TypographyTokens.sans,
-      fontSize: 12.5,
-      fontWeight: FontWeight.w600,
-      color: text,
-      shadows: widget.cream ? _creamShadow : null,
-    );
-    return IgnorePointer(
-      child: Semantics(
-        container: true,
-        label: label.isEmpty ? null : label,
-        child: ExcludeSemantics(
-          child: LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              final bool track =
-                  widget.track &&
-                  singleLineWidth(context, label, style) +
-                          _trackWidth +
-                          _cueGap <=
-                      constraints.maxWidth;
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (track) ...<Widget>[
-                    SizedBox(
-                      key: onboardingCueTrackKey,
-                      width: _trackWidth,
-                      height: _cueDot,
-                      child: AnimatedBuilder(
-                        animation: _loop,
-                        builder: (BuildContext context, Widget? _) =>
-                            CustomPaint(
-                              painter: _CuePainter(
-                                ink: ink,
-                                progress: _loop.value,
-                              ),
-                            ),
-                      ),
-                    ),
-                    const SizedBox(width: _cueGap),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: style,
-                    ),
-                  ),
-                ],
-              );
-            },
+    final Widget? back = this.back;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _phoneBack),
+      child: Row(
+        children: <Widget>[
+          SizedBox.square(
+            dimension: _phoneBack,
+            child: back == null ? null : _circle(back),
           ),
-        ),
+          const SizedBox(width: _barGap),
+          Expanded(child: _WithinControlBand(child: waiting)),
+          const SizedBox(width: _barGap),
+          _circle(forward),
+        ],
       ),
     );
   }
-}
-
-class _CuePainter extends CustomPainter {
-  const _CuePainter({required this.ink, required this.progress});
-
-  final Color ink;
-  final double progress;
-
-  double get _left {
-    final double travelled = _cueCurve.transform(
-      (progress / _cueArrive).clamp(0.0, 1.0),
-    );
-    return _cueTravel * (1 - travelled);
-  }
-
-  double get _opacity {
-    if (progress < _cueShow) {
-      return _cueCurve.transform((progress / _cueShow).clamp(0.0, 1.0));
-    }
-    if (progress <= _cueArrive) {
-      return 1;
-    }
-    return 1 -
-        _cueCurve.transform(
-          ((progress - _cueArrive) / (1 - _cueArrive)).clamp(0.0, 1.0),
-        );
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double middle = size.height / 2;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, middle - _trackHeight / 2, _trackWidth, _trackHeight),
-        const Radius.circular(_trackHeight / 2),
-      ),
-      Paint()..color = ink.withValues(alpha: 0.22),
-    );
-    final double alpha = _opacity.clamp(0.0, 1.0);
-    if (alpha <= 0) {
-      return;
-    }
-    final Offset centre = Offset(_left + _cueDot / 2, middle);
-    canvas.drawCircle(
-      centre,
-      _cueDot / 2 + 3,
-      Paint()..color = ink.withValues(alpha: 0.18 * alpha),
-    );
-    canvas.drawCircle(
-      centre,
-      _cueDot / 2,
-      Paint()..color = ink.withValues(alpha: 0.9 * alpha),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_CuePainter oldDelegate) =>
-      oldDelegate.ink != ink || oldDelegate.progress != progress;
 }
 
 class _ChevronPainter extends CustomPainter {
@@ -1346,14 +1173,9 @@ class _Chevron extends StatelessWidget {
 }
 
 class _PhoneBack extends StatelessWidget {
-  const _PhoneBack({
-    required this.look,
-    required this.shown,
-    required this.onPressed,
-  });
+  const _PhoneBack({required this.look, required this.onPressed});
 
   final _Look look;
-  final bool shown;
   final VoidCallback onPressed;
 
   @override
@@ -1370,28 +1192,22 @@ class _PhoneBack extends StatelessWidget {
     const BorderRadius round = BorderRadius.all(
       Radius.circular(_phoneBack / 2),
     );
-    return Visibility(
-      visible: shown,
-      maintainSize: true,
-      maintainAnimation: true,
-      maintainState: true,
-      child: Pressable(
-        key: onboardingBackKey,
-        label: onboardingBackLabel,
-        onPressed: onPressed,
-        surface: look.cream ? FocusRingSurface.dark : FocusRingSurface.light,
-        shape: HoverShape.circle,
-        borderRadius: round,
-        child: SizedBox.square(
-          dimension: _phoneBack,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: look.meadow ? _cream.withValues(alpha: 0.14) : null,
-              border: border,
-            ),
-            child: Center(child: _Chevron(color: ink)),
+    return Pressable(
+      key: onboardingBackKey,
+      label: onboardingBackLabel,
+      onPressed: onPressed,
+      surface: look.cream ? FocusRingSurface.dark : FocusRingSurface.light,
+      shape: HoverShape.circle,
+      borderRadius: round,
+      child: SizedBox.square(
+        dimension: _phoneBack,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: look.meadow ? _cream.withValues(alpha: 0.14) : null,
+            border: border,
           ),
+          child: Center(child: _Chevron(color: ink)),
         ),
       ),
     );
@@ -1891,4 +1707,34 @@ class _MarkTarget extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SwipeableRow extends StatelessWidget {
+  const _SwipeableRow({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Listener(behavior: HitTestBehavior.opaque, child: child);
+}
+
+class _WithinControlBand extends StatelessWidget {
+  const _WithinControlBand({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (BuildContext context, BoxConstraints constraints) =>
+        ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxHeight: onboardingControlBarReserve - _barLift,
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(width: constraints.maxWidth, child: child),
+          ),
+        ),
+  );
 }

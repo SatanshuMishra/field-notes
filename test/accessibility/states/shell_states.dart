@@ -53,8 +53,7 @@ import '../support/a11y_state.dart';
 
 const String _today = '2026-09-25';
 const String _voiceMediaId = 'voice-1';
-const String _gardenEmptyMessage =
-    'Your meadow is waiting. Every day you journal plants a bloom here.';
+const String _meadowTitle = 'your meadow';
 const String _searchEmptyMessage =
     'Start journaling and your days appear here.';
 const String _searchErrorMessage = 'Your days could not be loaded right now.';
@@ -652,7 +651,7 @@ final List<A11yState> shellStates = <A11yState>[
       );
       await _waitForMeadow(tester);
     },
-    proof: <A11yProof>[A11yProof(find.text(_gardenEmptyMessage))],
+    proof: <A11yProof>[A11yProof(find.text(_meadowTitle))],
   ),
   A11yState(
     id: 'a7-garden-blooms',
@@ -779,7 +778,7 @@ final List<A11yState> shellStates = <A11yState>[
     },
     proof: <A11yProof>[
       A11yProof(find.byKey(sidebarRailKey)),
-      A11yProof(find.text(_gardenEmptyMessage)),
+      A11yProof(find.text(_meadowTitle)),
     ],
   ),
   A11yState(

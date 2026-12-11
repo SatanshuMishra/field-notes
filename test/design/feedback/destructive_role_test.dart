@@ -141,8 +141,8 @@ final List<_DestructiveFlow> _flows = <_DestructiveFlow>[
     ),
   ),
   (
-    name: 'delete all',
-    destructive: 'Delete everything',
+    name: 'reset application',
+    destructive: 'Reset application',
     cancel: 'Keep my journal',
     home: (List<bool?> results) => _opener(
       'Open',
@@ -341,7 +341,7 @@ void main() {
   );
 
   testWidgets(
-    'let it go and delete all use the danger look',
+    'let it go and reset use the danger look',
     _resettingPlatform((WidgetTester tester) async {
       for (final bool compact in <bool>[true, false]) {
         await _pumpOn(
@@ -407,7 +407,7 @@ void main() {
         );
         final Finder deleteAll = find.widgetWithText(
           SettingsActionButton,
-          'Delete all…',
+          'Reset',
         );
         expect(deleteAll, findsOneWidget, reason: '$platform');
         final Finder sticker = find.descendant(
@@ -417,26 +417,22 @@ void main() {
         expect(
           tester.widget<StickerButton>(sticker).variant,
           StickerButtonVariant.danger,
-          reason: '$platform Delete all is the danger sticker button',
+          reason: '$platform Reset is the danger sticker button',
         );
         final BoxDecoration face = _faceDecoration(tester, deleteAll);
         final FieldNotesColors colors = FieldNotesColors.light;
+        expect(face.color, isNull, reason: '$platform Reset is not filled');
         expect(
-          face.color,
-          isNull,
-          reason: '$platform Delete all is not filled',
-        );
-        expect(
-          _labelInk(tester, deleteAll, 'Delete all…'),
+          _labelInk(tester, deleteAll, 'Reset'),
           colors.dangerInk,
-          reason: '$platform Delete all draws the danger ink',
+          reason: '$platform Reset draws the danger ink',
         );
       }
     }),
   );
 
   testWidgets(
-    'delete all with sync on uses the danger look on the phone',
+    'reset with sync on uses the danger look on the phone',
     _resettingPlatform((WidgetTester tester) async {
       await _pumpOn(
         tester,
@@ -465,7 +461,7 @@ void main() {
   );
 
   testWidgets(
-    'the phone sync delete sheet shows Delete everywhere in full at 2x text',
+    'the phone sync reset sheet shows its everywhere action in full at 2x text',
     _resettingPlatform((WidgetTester tester) async {
       await _pumpOn(
         tester,

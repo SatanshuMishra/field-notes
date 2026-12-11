@@ -1,3 +1,4 @@
+import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
@@ -8,7 +9,6 @@ import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/typography.dart';
 import 'package:field_notes/features/garden/model/meadow_focus.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
-import 'package:field_notes/features/garden/widgets/meadow_header.dart';
 
 const String meadowFocusCloseLabel = 'Back to the year';
 const double meadowFocusSwipe = 40;
@@ -231,7 +231,12 @@ class _RoundButton extends StatelessWidget {
             child: SizedBox.square(
               dimension: extent,
               child: Center(
-                child: MeadowGlyph(path: path, size: glyph, stroke: 2.4),
+                child: MeadowGlyph(
+                  color: meadowCream,
+                  path: path,
+                  size: glyph,
+                  stroke: 2.4,
+                ),
               ),
             ),
           ),

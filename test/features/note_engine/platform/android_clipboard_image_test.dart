@@ -3,10 +3,25 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:field_notes/features/garden/platform/meadow_picture_out.dart';
 import 'package:field_notes/features/note_engine/platform/android_clipboard_image.dart';
 import 'package:field_notes/features/note_engine/platform/image_pasteboard.dart';
 
 const MethodChannel _channel = MethodChannel(androidClipboardImageChannelName);
+
+const MethodChannel _saver = MethodChannel(pictureSaverChannelName);
+
+final Uint8List _png = Uint8List.fromList(<int>[
+  0x89,
+  0x50,
+  0x4E,
+  0x47,
+  0x0D,
+  0x0A,
+  0x1A,
+  0x0A,
+  0x00,
+]);
 
 const String _kotlinFolder =
     'android/app/src/main/kotlin/dev/satanshumishra/field_notes';
@@ -21,6 +36,20 @@ List<MethodCall> _mockChannel(Object? Function(MethodCall) answer) {
   addTearDown(
     () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, null),
+  );
+  return calls;
+}
+
+List<MethodCall> _mockSaver(Object? Function(MethodCall) answer) {
+  final List<MethodCall> calls = <MethodCall>[];
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(_saver, (MethodCall call) async {
+        calls.add(call);
+        return answer(call);
+      });
+  addTearDown(
+    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_saver, null),
   );
   return calls;
 }
@@ -146,12 +175,10 @@ void main() {
   });
 
   group('Android clipboard image bridge source', () {
-    final String bridge = File(
-      '$_kotlinFolder/ClipboardImageBridge.kt',
-    ).readAsStringSync();
-    final String activity = File(
-      '$_kotlinFolder/MainActivity.kt',
-    ).readAsStringSync();
+    final String bridge = File('$_kotlinFolder/ClipboardImageBridge.kt')
+        .readAsStringSync();
+    final String activity = File('$_kotlinFolder/MainActivity.kt')
+        .readAsStringSync();
 
     test('the bridge declares its package, channel and methods', () {
       expect(bridge, contains('package dev.satanshumishra.field_notes'));
@@ -185,9 +212,8 @@ void main() {
 
     test('every bridge shares one reader thread', () {
       final int companion = bridge.indexOf('companion object');
-      final Iterable<RegExpMatch> executors = RegExp(
-        r'Executors\.new\w+\(',
-      ).allMatches(bridge);
+      final Iterable<RegExpMatch> executors = RegExp(r'Executors\.new\w+\(')
+          .allMatches(bridge);
 
       expect(companion, isNot(-1));
       expect(executors, hasLength(1));
@@ -195,9 +221,8 @@ void main() {
     });
 
     test('the dart channel name equals the kotlin channel', () {
-      final RegExpMatch? match = RegExp(
-        r'const val CHANNEL = "([^"]+)"',
-      ).firstMatch(bridge);
+      final RegExpMatch? match = RegExp(r'const val CHANNEL = "([^"]+)"')
+          .firstMatch(bridge);
       expect(match, isNotNull);
       expect(match!.group(1), androidClipboardImageChannelName);
     });
@@ -215,6 +240,147 @@ void main() {
       final int bridgeCall = activity.indexOf('ClipboardImageBridge(');
       expect(superCall, isNot(-1));
       expect(bridgeCall, greaterThan(superCall));
+    });
+  });
+
+  group('the meadow picture on Android', () {
+    const PlatformMeadowPictureOut out = PlatformMeadowPictureOut(
+      platform: TargetPlatform.android,
+    );
+
+    test('copying hands the clipboard bridge the PNG', () async {
+      final List<MethodCall> calls = _mockChannel((MethodCall call) => true);
+
+      expect(await out.copyPng(_png), isTrue);
+
+      expect(_methods(calls), <String>[writePngMethod]);
+      expect(calls.single.arguments, <String, Object?>{
+        pictureBytesArgument: _png,
+      });
+    });
+
+    test('saving hands the picture saver the PNG and its name', () async {
+      bool answer = true;
+      final List<MethodCall> calls = _mockSaver((MethodCall call) => answer);
+
+      expect(
+        await out.savePng(_png, 'Field Notes meadow 2026.png'),
+        PictureSaveOutcome.saved,
+      );
+      answer = false;
+      expect(
+        await out.savePng(_png, 'Field Notes meadow 2026.png'),
+        PictureSaveOutcome.failed,
+      );
+
+      expect(calls, hasLength(2));
+      expect(calls.first.method, savePictureMethod);
+      expect(calls.first.arguments, <String, Object?>{
+        pictureBytesArgument: _png,
+        pictureNameArgument: 'Field Notes meadow 2026.png',
+      });
+    });
+
+    test('a refused save reaches the caller as a platform error', () async {
+      _mockSaver(
+        (MethodCall call) =>
+            throw PlatformException(code: 'unwritable', message: 'full'),
+      );
+
+      await expectLater(
+        out.savePng(_png, 'Field Notes meadow 2026.png'),
+        throwsA(
+          isA<PlatformException>().having(
+            (PlatformException error) => error.code,
+            'code',
+            'unwritable',
+          ),
+        ),
+      );
+    });
+  });
+
+  group('Android picture sources', () {
+    final String bridge = File('$_kotlinFolder/ClipboardImageBridge.kt')
+        .readAsStringSync();
+    final String saver = File('$_kotlinFolder/PictureSaver.kt')
+        .readAsStringSync();
+    final String activity = File('$_kotlinFolder/MainActivity.kt')
+        .readAsStringSync();
+    final String manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    final String paths = File('android/app/src/main/res/xml/picture_paths.xml')
+        .readAsStringSync();
+
+    test('the clipboard bridge shares the PNG through its file provider', () {
+      for (final String fragment in <String>[
+        '"$writePngMethod" -> answerWritePng(call, result)',
+        'call.argument<ByteArray>("$pictureBytesArgument")',
+        'class PictureFileProvider : FileProvider()',
+        'FileProvider.getUriForFile(',
+        'ClipData.newUri(context.contentResolver, PICTURE_LABEL, uri)',
+        'reader.execute { writePng(png, result) }',
+      ]) {
+        expect(bridge, contains(fragment));
+      }
+      final RegExpMatch? suffix = RegExp(
+        r'const val PICTURE_AUTHORITY_SUFFIX = "([^"]+)"',
+      ).firstMatch(bridge);
+      final RegExpMatch? folder = RegExp(
+        r'const val PICTURE_FOLDER = "([^"]+)"',
+      ).firstMatch(bridge);
+      expect(suffix, isNotNull);
+      expect(folder, isNotNull);
+      final RegExpMatch? provider = RegExp(
+        r'<provider\b([^>]*)>(.*?)</provider>',
+        dotAll: true,
+      ).firstMatch(manifest);
+      expect(provider, isNotNull, reason: 'the file provider is declared');
+      expect(
+        provider!.group(1),
+        contains('android:name=".PictureFileProvider"'),
+      );
+      expect(
+        provider.group(1),
+        contains('android:authorities="\${applicationId}${suffix!.group(1)}"'),
+      );
+      expect(provider.group(1), contains('android:exported="false"'));
+      expect(provider.group(1), contains('android:grantUriPermissions="true"'));
+      expect(
+        provider.group(2),
+        contains('android:resource="@xml/picture_paths"'),
+      );
+      expect(
+        paths,
+        contains('<cache-path name="pictures" path="${folder!.group(1)}/" />'),
+      );
+    });
+
+    test('the picture saver writes the PNG into Pictures/Field Notes', () {
+      expect(saver, contains('const val CHANNEL = "$pictureSaverChannelName"'));
+      expect(
+        saver,
+        contains('private const val SAVE_PICTURE = "$savePictureMethod"'),
+      );
+      for (final String fragment in <String>[
+        'call.argument<ByteArray>("$pictureBytesArgument")',
+        'call.argument<String>("$pictureNameArgument")',
+        'MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)',
+        'MediaStore.Images.Media.RELATIVE_PATH, PICTURE_FOLDER',
+        r'"${Environment.DIRECTORY_PICTURES}${File.separator}Field Notes"',
+        'MediaStore.Images.Media.IS_PENDING, 1',
+        'MediaStore.Images.Media.IS_PENDING, 0',
+        'writer.execute { save(png, name, result) }',
+      ]) {
+        expect(saver, contains(fragment));
+      }
+      expect(manifest, isNot(contains('WRITE_EXTERNAL_STORAGE')));
+      expect(
+        activity,
+        contains(
+          'PictureSaver(applicationContext).register(flutterEngine.dartExecutor.binaryMessenger)',
+        ),
+      );
     });
   });
 }

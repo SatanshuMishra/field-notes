@@ -67,8 +67,10 @@ class JournalDeleteAllService implements DeleteAllService {
     var deleted = 0;
     final blobsDir = Directory(p.join(_mediaRoot.path, blobsSubdir));
     if (await blobsDir.exists()) {
-      await for (final entity
-          in blobsDir.list(recursive: true, followLinks: false)) {
+      await for (final entity in blobsDir.list(
+        recursive: true,
+        followLinks: false,
+      )) {
         if (entity is File) {
           deleted++;
         }
@@ -89,7 +91,7 @@ class JournalDeleteAllService implements DeleteAllService {
     if (temporaryDirectory == null) {
       return 0;
     }
-    return sweepCaptureTemp(await temporaryDirectory());
+    return (await sweepCaptureTemp(await temporaryDirectory())).files;
   }
 
   Future<void> _wipeDrafts() async {

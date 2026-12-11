@@ -1,6 +1,5 @@
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/interaction/hover_style.dart';
-import 'package:field_notes/domain/platform/desktop_platform.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
@@ -39,6 +38,7 @@ class Pressable extends StatefulWidget {
     this.behavior = HitTestBehavior.opaque,
     this.ringsFace = false,
     this.includeFocusSemantics = true,
+    this.liveRegion,
   }) : assert(
          (child == null) != (builder == null),
          'Give exactly one of child and builder.',
@@ -68,6 +68,7 @@ class Pressable extends StatefulWidget {
   final HitTestBehavior behavior;
   final bool ringsFace;
   final bool includeFocusSemantics;
+  final bool? liveRegion;
 
   bool get enabled => onPressed != null || onPressedAt != null;
 
@@ -92,12 +93,10 @@ class _PressableState extends State<Pressable> {
   }
 
   String? _tooltipMessage() {
-    if (!widget.iconOnly) {
-      return widget.tooltip;
-    }
-    return isDesktopPlatform(Theme.of(context).platform)
+    final String? message = widget.iconOnly
         ? widget.tooltip ?? widget.label
-        : null;
+        : widget.tooltip;
+    return Overlay.maybeOf(context) == null ? null : message;
   }
 
   void _pressAtCentre() {
@@ -165,6 +164,7 @@ class _PressableState extends State<Pressable> {
       toggled: widget.toggled,
       checked: widget.checked,
       inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup,
+      liveRegion: widget.liveRegion,
       onTap: enabled ? _pressAtCentre : null,
       child: tooltip == null
           ? pressable

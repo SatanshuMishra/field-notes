@@ -1,3 +1,4 @@
+import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:flutter/widgets.dart';
 
 enum NavGlyph { home, calendar, garden, search, plus }
@@ -56,7 +57,7 @@ class NavIconPainter extends CustomPainter {
       case NavGlyph.calendar:
         canvas.drawPath(_calendar(), _stroke());
       case NavGlyph.garden:
-        canvas.drawPath(_garden(), _stroke());
+        canvas.drawPath(meadowBloomOnHillGlyph(), _stroke());
       case NavGlyph.search:
         canvas.drawPath(_search(), _stroke());
       case NavGlyph.plus:
@@ -113,13 +114,6 @@ class NavIconPainter extends CustomPainter {
     ..lineTo(9, 7)
     ..moveTo(15, 3)
     ..lineTo(15, 7);
-
-  Path _garden() => Path()
-    ..addOval(Rect.fromCircle(center: const Offset(12, 9), radius: 3))
-    ..addOval(Rect.fromCircle(center: const Offset(8, 13), radius: 3))
-    ..addOval(Rect.fromCircle(center: const Offset(16, 13), radius: 3))
-    ..moveTo(12, 12)
-    ..lineTo(12, 21);
 
   Path _search() => Path()
     ..addOval(Rect.fromCircle(center: const Offset(11, 11), radius: 7))

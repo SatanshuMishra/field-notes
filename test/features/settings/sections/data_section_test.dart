@@ -5,6 +5,7 @@ import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/design/settings_fields/settings_fields.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
+import 'package:field_notes/features/settings/journal_data_controller.dart';
 import 'package:field_notes/features/settings/sections/data_section.dart';
 import 'package:field_notes/features/settings/settings_data_controller.dart';
 import 'package:field_notes/features/settings/settings_providers.dart';
@@ -53,7 +54,13 @@ Future<void> _pumpSection(
 }
 
 double _top(WidgetTester tester, String text) =>
-    tester.getTopLeft(find.text(text)).dy;
+    tester.getTopLeft(find.text(text).first).dy;
+
+final Finder _exportButton = find.widgetWithText(
+  SettingsActionButton,
+  'Export',
+);
+final Finder _resetButton = find.widgetWithText(SettingsActionButton, 'Reset');
 
 void main() {
   testWidgets('desktop data rows sit in your journal and erase groups', (
@@ -74,10 +81,10 @@ void main() {
     final List<String> order = <String>[
       'your journal',
       'Export',
-      reclaimSpaceLabel,
+      freeUpSpaceLabel,
       privacyPolicyLabel,
       'erase',
-      'Delete all',
+      'Reset application',
     ];
     for (final String text in order) {
       expect(find.text(text), findsWidgets, reason: text);
@@ -85,10 +92,10 @@ void main() {
     final List<double> tops = <double>[
       _top(tester, 'your journal'),
       _top(tester, 'Export'),
-      tester.getTopLeft(find.text(reclaimSpaceLabel).first).dy,
+      tester.getTopLeft(find.text(freeUpSpaceLabel).first).dy,
       _top(tester, privacyPolicyLabel),
       _top(tester, 'erase'),
-      _top(tester, 'Delete all'),
+      _top(tester, 'Reset application'),
     ];
     for (int index = 1; index < tops.length; index++) {
       expect(tops[index], greaterThan(tops[index - 1]), reason: order[index]);
@@ -105,55 +112,36 @@ void main() {
       isNot(context.colors.dangerInk.toARGB32()),
     );
     expect(
-      tester
-          .widget<SettingsActionButton>(
-            find.widgetWithText(SettingsActionButton, 'Delete all…'),
-          )
-          .tone,
+      tester.widget<SettingsActionButton>(_resetButton).tone,
       SettingsActionTone.danger,
     );
+    expect(_exportButton, findsOneWidget);
     expect(
-      find.widgetWithText(SettingsActionButton, 'Export…'),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.widgetWithText(SettingsActionButton, 'Delete all…'),
-        matching: find.byType(StickerButton),
-      ),
+      find.descendant(of: _resetButton, matching: find.byType(StickerButton)),
       findsOneWidget,
     );
     expect(find.byType(StickerButton), findsOneWidget);
 
-    await tester.tap(find.text('Export…'));
+    await tester.tap(_exportButton);
     await tester.pump();
     expect(
-      tester
-          .widget<SettingsActionButton>(
-            find.widgetWithText(SettingsActionButton, 'Export…'),
-          )
-          .onPressed,
+      tester.widget<SettingsActionButton>(_exportButton).onPressed,
       isNull,
     );
     gate.complete();
     await tester.pumpAndSettle();
     expect(
-      tester
-          .widget<SettingsActionButton>(
-            find.widgetWithText(SettingsActionButton, 'Export…'),
-          )
-          .onPressed,
+      tester.widget<SettingsActionButton>(_exportButton).onPressed,
       isNotNull,
     );
   });
 
-  testWidgets('desktop delete-all button goes busy while running', (
+  testWidgets('desktop reset button goes busy while running', (
     WidgetTester tester,
   ) async {
     final Completer<void> gate = Completer<void>();
     final FakeSettingsDataController controller = FakeSettingsDataController(
-      deleteResult: const DataActionSucceeded('Deleted.'),
-      reclaimResult: const DataActionSucceeded('Reclaimed.'),
+      reclaimResult: const DataActionSucceeded('Freed.'),
       gate: gate,
     );
     await _pumpSection(
@@ -163,17 +151,10 @@ void main() {
       platform: TargetPlatform.macOS,
     );
 
-    await tester.tap(find.text('Delete all…'));
+    await tester.tap(_resetButton);
     await tester.pump();
     await tester.pump();
-    expect(
-      tester
-          .widget<SettingsActionButton>(
-            find.widgetWithText(SettingsActionButton, 'Delete all…'),
-          )
-          .onPressed,
-      isNull,
-    );
+    expect(tester.widget<SettingsActionButton>(_resetButton).onPressed, isNull);
     gate.complete();
     await tester.pumpAndSettle();
   });
@@ -193,13 +174,13 @@ void main() {
       expect(find.text(label), findsNothing, reason: label);
     }
     for (final String row in <String>[
-      'Export',
       privacyPolicyLabel,
-      'Delete all',
+      'Reset application',
     ]) {
       expect(find.text(row), findsOneWidget, reason: row);
     }
-    expect(find.text(reclaimSpaceLabel), findsWidgets);
+    expect(find.text('Export'), findsWidgets);
+    expect(find.text(freeUpSpaceLabel), findsWidgets);
   });
 
   testWidgets('renders the data actions with the right emphasis', (
@@ -214,15 +195,13 @@ void main() {
     expect(find.text('Data'), findsNothing);
     expect(
       tester
-          .widget<StickerButton>(find.widgetWithText(StickerButton, 'Export…'))
+          .widget<StickerButton>(find.widgetWithText(StickerButton, 'Export'))
           .variant,
       StickerButtonVariant.secondary,
     );
     expect(
       tester
-          .widget<StickerButton>(
-            find.widgetWithText(StickerButton, 'Delete all…'),
-          )
+          .widget<StickerButton>(find.widgetWithText(StickerButton, 'Reset'))
           .variant,
       StickerButtonVariant.danger,
     );
@@ -237,7 +216,7 @@ void main() {
     );
     await _pumpSection(tester, controller: controller, messages: messages);
 
-    await tester.tap(find.text('Export…'));
+    await tester.tap(_exportButton);
     await tester.pumpAndSettle();
 
     expect(controller.exportCalls, 1);
@@ -252,7 +231,7 @@ void main() {
       messages: messages,
     );
 
-    await tester.tap(find.text('Export…'));
+    await tester.tap(_exportButton);
     await tester.pumpAndSettle();
 
     expect(messages, isEmpty);
@@ -270,29 +249,42 @@ void main() {
       messages: messages,
     );
 
-    await tester.tap(find.text('Export…'));
+    await tester.tap(_exportButton);
     await tester.pumpAndSettle();
 
     expect(messages, <String>['Export failed.']);
   });
 
-  testWidgets('delete-all runs only after confirmation', (
+  testWidgets('reset runs only after confirmation', (
+    WidgetTester tester,
+  ) async {
+    final List<String> messages = <String>[];
+    final FakeSettingsDataController controller = FakeSettingsDataController();
+    await _pumpSection(tester, controller: controller, messages: messages);
+
+    await tester.tap(_resetButton);
+    await tester.pumpAndSettle();
+
+    expect(controller.resetChoices, <ResetChoice>[ResetChoice.thisDevice]);
+    expect(messages, isEmpty);
+  });
+
+  testWidgets('a failed reset reports the failure', (
     WidgetTester tester,
   ) async {
     final List<String> messages = <String>[];
     final FakeSettingsDataController controller = FakeSettingsDataController(
-      deleteResult: const DataActionSucceeded('Deleted 1 day and 2 entries.'),
+      resetResult: const DataActionFailed(resetFailedMessage),
     );
     await _pumpSection(tester, controller: controller, messages: messages);
 
-    await tester.tap(find.text('Delete all…'));
+    await tester.tap(_resetButton);
     await tester.pumpAndSettle();
 
-    expect(controller.deleteCalls, 1);
-    expect(messages, <String>['Deleted 1 day and 2 entries.']);
+    expect(messages, <String>[resetFailedMessage]);
   });
 
-  testWidgets('declining the confirmation deletes nothing', (
+  testWidgets('declining the confirmation resets nothing', (
     WidgetTester tester,
   ) async {
     final List<String> messages = <String>[];
@@ -304,10 +296,10 @@ void main() {
       confirmDelete: false,
     );
 
-    await tester.tap(find.text('Delete all…'));
+    await tester.tap(_resetButton);
     await tester.pumpAndSettle();
 
-    expect(controller.deleteCalls, 0);
+    expect(controller.resetChoices, isEmpty);
     expect(messages, isEmpty);
   });
 
@@ -322,9 +314,9 @@ void main() {
     );
     await _pumpSection(tester, controller: controller, messages: messages);
 
-    await tester.tap(find.text('Export…'));
+    await tester.tap(_exportButton);
     await tester.pump();
-    await tester.tap(find.text('Export…'), warnIfMissed: false);
+    await tester.tap(_exportButton, warnIfMissed: false);
     await tester.pump();
 
     expect(controller.exportCalls, 1);
@@ -347,7 +339,7 @@ void main() {
     );
     await _pumpSection(tester, controller: controller, messages: messages);
 
-    await tester.tap(find.text('Export…'));
+    await tester.tap(_exportButton);
     await tester.pump();
 
     await tester.pumpWidget(
@@ -367,7 +359,7 @@ void main() {
     expect(messages, isEmpty);
   });
 
-  testWidgets('offers a manual Reclaim space action', (
+  testWidgets('offers a manual Free up space action', (
     WidgetTester tester,
   ) async {
     await _pumpSection(
@@ -376,31 +368,33 @@ void main() {
       messages: <String>[],
     );
 
-    expect(find.text(reclaimSpaceLabel), findsWidgets);
+    expect(find.text(freeUpSpaceLabel), findsWidgets);
     expect(
       tester
           .widget<StickerButton>(
-            find.widgetWithText(StickerButton, reclaimSpaceLabel),
+            find.widgetWithText(StickerButton, freeUpSpaceLabel),
           )
           .variant,
       StickerButtonVariant.secondary,
     );
   });
 
-  testWidgets('tapping Reclaim space sweeps once and reports the result', (
+  testWidgets('tapping Free up space sweeps once and reports the result', (
     WidgetTester tester,
   ) async {
     final List<String> messages = <String>[];
     final FakeSettingsDataController controller = FakeSettingsDataController(
-      reclaimResult: const DataActionSucceeded('Reclaimed 2 unused files.'),
+      reclaimResult: const DataActionSucceeded(
+        'Freed 14 MB: 9 leftover files deleted',
+      ),
     );
     await _pumpSection(tester, controller: controller, messages: messages);
 
-    await tester.tap(find.widgetWithText(StickerButton, reclaimSpaceLabel));
+    await tester.tap(find.widgetWithText(StickerButton, freeUpSpaceLabel));
     await tester.pumpAndSettle();
 
     expect(controller.reclaimCalls, 1);
-    expect(messages, <String>['Reclaimed 2 unused files.']);
+    expect(messages, <String>['Freed 14 MB: 9 leftover files deleted']);
   });
 
   testWidgets('a failed sweep reports the failure', (
@@ -410,15 +404,15 @@ void main() {
     await _pumpSection(
       tester,
       controller: FakeSettingsDataController(
-        reclaimResult: const DataActionFailed(reclaimSpaceFailedMessage),
+        reclaimResult: const DataActionFailed(freeUpSpaceFailedMessage),
       ),
       messages: messages,
     );
 
-    await tester.tap(find.widgetWithText(StickerButton, reclaimSpaceLabel));
+    await tester.tap(find.widgetWithText(StickerButton, freeUpSpaceLabel));
     await tester.pumpAndSettle();
 
-    expect(messages, <String>[reclaimSpaceFailedMessage]);
+    expect(messages, <String>[freeUpSpaceFailedMessage]);
   });
 
   testWidgets('a second tap while a sweep is in flight starts nothing new', (
@@ -427,24 +421,26 @@ void main() {
     final Completer<void> gate = Completer<void>();
     final List<String> messages = <String>[];
     final FakeSettingsDataController controller = FakeSettingsDataController(
-      reclaimResult: const DataActionSucceeded('Reclaimed 2 unused files.'),
+      reclaimResult: const DataActionSucceeded(
+        'Freed 14 MB: 9 leftover files deleted',
+      ),
       gate: gate,
     );
     await _pumpSection(tester, controller: controller, messages: messages);
 
-    await tester.tap(find.widgetWithText(StickerButton, reclaimSpaceLabel));
+    await tester.tap(find.widgetWithText(StickerButton, freeUpSpaceLabel));
     await tester.pump();
     expect(
       tester
           .widget<StickerButton>(
-            find.widgetWithText(StickerButton, reclaimSpaceLabel),
+            find.widgetWithText(StickerButton, freeUpSpaceLabel),
           )
           .onPressed,
       isNull,
     );
 
     await tester.tap(
-      find.widgetWithText(StickerButton, reclaimSpaceLabel),
+      find.widgetWithText(StickerButton, freeUpSpaceLabel),
       warnIfMissed: false,
     );
     await tester.pump();
@@ -455,7 +451,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.reclaimCalls, 1);
-    expect(messages, <String>['Reclaimed 2 unused files.']);
+    expect(messages, <String>['Freed 14 MB: 9 leftover files deleted']);
   });
 
   testWidgets('a sweep never runs without a tap', (WidgetTester tester) async {

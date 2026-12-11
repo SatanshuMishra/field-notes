@@ -8,6 +8,7 @@ import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/domain/mood/mood.dart';
 import 'package:field_notes/domain/settings/appearance.dart';
 import 'package:field_notes/domain/settings/week_start.dart';
+import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/onboarding/chapters/day_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/month_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/opening_chapter.dart';
@@ -173,6 +174,10 @@ List<Override> _overrides() {
     ),
     reminderSchedulerProvider.overrideWithValue(RecordingReminderScheduler()),
     onboardingCountryCodeProvider.overrideWithValue('US'),
+    skyClockProvider.overrideWithValue(() => DateTime(2026, 6, 10, 12)),
+    journalSettingChangesProvider.overrideWith(
+      (Ref ref) => Stream<Map<String, String>>.value(const <String, String>{}),
+    ),
   ];
 }
 
@@ -244,6 +249,9 @@ Future<void> _walkTo(WidgetTester tester, OnboardingChapter target) async {
 }
 
 Future<void> _untilYearShown(WidgetTester tester) async {
+  expect(find.byKey(meadowPickingKey), findsOneWidget);
+  _controller(tester).next();
+  await _settle(tester);
   for (
     int frame = 0;
     frame < 6000 && find.byKey(yearSliderKey).evaluate().isEmpty;

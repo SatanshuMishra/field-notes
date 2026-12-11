@@ -82,28 +82,36 @@ final class UpdateAvailable extends UpdateStatus {
       'lastFailure: $lastFailure)';
 }
 
+enum DownloadStage { preparing, downloading, verifying }
+
 final class UpdateDownloading extends UpdateStatus {
-  const UpdateDownloading(this.release, this.fraction)
-    : assert(
-        fraction == null || (fraction >= 0 && fraction <= 1),
-        'fraction must be in 0..1',
-      );
+  const UpdateDownloading(
+    this.release,
+    this.fraction, {
+    this.stage = DownloadStage.downloading,
+  }) : assert(
+         fraction == null || (fraction >= 0 && fraction <= 1),
+         'fraction must be in 0..1',
+       );
 
   final ReleaseInfo release;
   final double? fraction;
+  final DownloadStage stage;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is UpdateDownloading &&
           release == other.release &&
-          fraction == other.fraction;
+          fraction == other.fraction &&
+          stage == other.stage;
 
   @override
-  int get hashCode => Object.hash(UpdateDownloading, release, fraction);
+  int get hashCode => Object.hash(UpdateDownloading, release, fraction, stage);
 
   @override
-  String toString() => 'UpdateDownloading(${release.version}, $fraction)';
+  String toString() =>
+      'UpdateDownloading(${release.version}, $fraction, stage: ${stage.name})';
 }
 
 final class UpdateRestarting extends UpdateStatus {

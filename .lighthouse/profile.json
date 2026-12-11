@@ -39,12 +39,13 @@
     "third_party/video_player_android/pubspec.yaml",
     "third_party/video_player_avfoundation/darwin/video_player_avfoundation/Package.swift",
     "third_party/video_player_avfoundation/pubspec.yaml",
-    "third_party/video_player_win/pubspec.yaml"
+    "third_party/video_player_win/pubspec.yaml",
+    "third_party/camera_android_camerax/android/build.gradle.kts",
+    "third_party/camera_android_camerax/pubspec.yaml"
   ],
   "suite": {
     "command": "flutter pub get && dart run build_runner build --delete-conflicting-outputs && flutter test",
     "junit": null,
-    "timeout_minutes": null,
     "rerun": "flutter test --name {names_regex}",
     "isolated": true
   },
@@ -73,7 +74,8 @@
         "command": null
       },
       "credentials": [],
-      "trials": 1
+      "trials": 1,
+      "reach": "vmlab capabilities --json"
     },
     {
       "name": "Video recorder",
@@ -81,7 +83,8 @@
       "paths": [
         "lib/features/capture/video",
         "packages",
-        "third_party"
+        "third_party",
+        "third_party/camera_android_camerax"
       ],
       "driver": "VM lab (lab skill) as for the voice recorder; only the Android emulator has a camera, the macOS and Windows guests do not",
       "available": true,
@@ -90,7 +93,8 @@
         "command": null
       },
       "credentials": [],
-      "trials": 1
+      "trials": 1,
+      "reach": "vmlab capabilities --json"
     },
     {
       "name": "Voice and video playback on cards and in the log viewer",
@@ -110,7 +114,8 @@
         "command": null
       },
       "credentials": [],
-      "trials": 1
+      "trials": 1,
+      "reach": "vmlab capabilities --json"
     },
     {
       "name": "Past-day pop-up and Android day sheet",
@@ -126,7 +131,8 @@
         "command": null
       },
       "credentials": [],
-      "trials": 1
+      "trials": 1,
+      "reach": "vmlab capabilities --json"
     },
     {
       "name": "Settings, Voice section (input and output)",
@@ -144,7 +150,8 @@
         "command": null
       },
       "credentials": [],
-      "trials": 1
+      "trials": 1,
+      "reach": "vmlab capabilities --json"
     },
     {
       "name": "Today screen and text notes",
@@ -163,7 +170,8 @@
         "command": null
       },
       "credentials": [],
-      "trials": 1
+      "trials": 1,
+      "reach": "vmlab capabilities --json"
     },
     {
       "name": "Garden and Meadow",
@@ -179,7 +187,8 @@
         "command": null
       },
       "credentials": [],
-      "trials": 1
+      "trials": 1,
+      "reach": "vmlab capabilities --json"
     },
     {
       "name": "Search, reminders, onboarding, data export and updates",
@@ -198,7 +207,8 @@
         "command": null
       },
       "credentials": [],
-      "trials": 1
+      "trials": 1,
+      "reach": "vmlab capabilities --json"
     },
     {
       "name": "Device sync relay",
@@ -208,13 +218,14 @@
         "server"
       ],
       "driver": "the server's own tests under server/test; the production relay is never driven",
-      "available": false,
+      "available": true,
       "sign_in": {
         "method": "none",
         "command": null
       },
       "credentials": [],
-      "trials": 1
+      "trials": 1,
+      "reach": "dart --version"
     }
   ],
   "credentials": {
@@ -251,5 +262,51 @@
     "Touching the installed Field Notes app or its data on this Mac or the owner's PC",
     "Releasing lab instances with lab down --all"
   ],
-  "test_data": "No backend. A fresh install starts empty; seeded installs and integration_test/fixtures supply realistic journals and media, and the smoke entry point seeds through ext.smoke.seed; all test data is disposable."
+  "test_data": "No backend. A fresh install starts empty; seeded installs and integration_test/fixtures supply realistic journals and media, and the smoke entry point seeds through ext.smoke.seed; all test data is disposable.",
+  "measured": {
+    "commit": "cc49bba4c2bc667513b24013a6c6d47fa618c981",
+    "measured_at": "2026-12-10T17:15:23.699Z",
+    "setup_seconds": 40.251,
+    "build_seconds": 82.54,
+    "start_seconds": null,
+    "ready": null,
+    "drivers": {
+      "Voice recorder": {
+        "seconds": 2.039,
+        "exit": 0
+      },
+      "Video recorder": {
+        "seconds": 0.823,
+        "exit": 0
+      },
+      "Voice and video playback on cards and in the log viewer": {
+        "seconds": 1.039,
+        "exit": 0
+      },
+      "Past-day pop-up and Android day sheet": {
+        "seconds": 1.06,
+        "exit": 0
+      },
+      "Settings, Voice section (input and output)": {
+        "seconds": 0.862,
+        "exit": 0
+      },
+      "Today screen and text notes": {
+        "seconds": 0.652,
+        "exit": 0
+      },
+      "Garden and Meadow": {
+        "seconds": 0.607,
+        "exit": 0
+      },
+      "Search, reminders, onboarding, data export and updates": {
+        "seconds": 0.604,
+        "exit": 0
+      },
+      "Device sync relay": {
+        "seconds": 0.128,
+        "exit": 0
+      }
+    }
+  }
 }
