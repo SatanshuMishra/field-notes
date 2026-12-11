@@ -6,6 +6,31 @@ Write the entries in plain English for the people who use Field Notes: say clear
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-11
+
+This release lets you choose where each year's flowers grow and save your meadow as a picture, and makes setting up, updating and resetting Field Notes clearer.
+
+### New
+
+- When you set up Field Notes, you now pick the land your meadow grows on before your year grows. Look through meadows with the round arrows, press Shuffle for a random one, and press Next to keep the one you like.
+- From December 25, a 2027 label at the top of the meadow opens the picker for next year. Choose a land and press Keep for 2027, and Field Notes confirms "Kept for 2027". You can change it any time until 11 pm on December 31. Your meadows lists the meadow you picked, and 2026 and earlier years keep the land they grow on now.
+- In the first week of January, if you picked next year's meadow, a replay button over last year's meadow plays back how it grew, until you use it or the week ends. If you didn't pick, a coral dot on the Meadow tab opens the picker, and your new meadow starts with January's flowers already in place.
+- In full screen, Save a picture lets you copy your meadow as an image or save it as a large PNG, on Mac, Windows and Android. Full screen now shows only the meadow and the buttons to play the day, save a picture and leave.
+
+### Improved
+
+- The Meadow tab has a new icon: a flower on a hill.
+- On phones, the tab bar shows its icons only, a little larger and centred. Press and hold an icon to see its name. Screen readers still read every name.
+- Buttons that show only an icon are now round, and they show their name when you point at them or press and hold.
+- Setting up on a phone no longer has a bar at the bottom. A round back button sits on the left and a round forward button on the right, and you can tap it or keep swiping. A short line tells you what each page is waiting for, such as "Write a line or two", and the last page ends with a Start journaling button.
+- The update window responds as soon as you press Update. It shows "Getting ready", then how much has downloaded and how big the download is, then "Checking the download". If something goes wrong, it says why and offers Try again. You can use it fully with a keyboard or a screen reader.
+- Settings results, such as a finished export, now appear as a message at the bottom of the screen instead of a banner at the top, and the Settings buttons no longer end in "…".
+- Reclaim space is now Free up space. It deletes the photo, video and voice files left behind by entries you deleted, leaves the entries you keep alone, and tells you what it freed, such as "Freed 14 MB: 9 leftover files deleted".
+
+### Fixed
+
+- Delete all is now Reset application, and it erases everything on this device: entries, photos, moods, settings, reminders and your meadow choices. Field Notes then opens on its first setup page, as if newly installed. With sync on, you can still choose to reset only this device or to delete everywhere first.
+
 ## [1.12.0] - 2026-12-05
 
 This release names your recordings as you keep them, adds real sounds, and redraws the mountains and waterfalls in every meadow.
