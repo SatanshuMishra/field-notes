@@ -849,17 +849,20 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
       right: row ? 0 : metrics.controls.right,
       bottom: row ? _macRowBottom : gesture + metrics.controls.bottom,
       child: OnboardingSwipeLayer(
-        child: Center(
-          child: Column(
-            key: meadowPickingControlsKey,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (!locked) ...<Widget>[
-                _PickHint(phone: phone, lead: widget.hintLead),
-                SizedBox(height: phone ? 12 : 14),
+        child: GlassSamplingRegion(
+          enabled: !locked,
+          child: Center(
+            child: Column(
+              key: meadowPickingControlsKey,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (!locked) ...<Widget>[
+                  _PickHint(phone: phone, lead: widget.hintLead),
+                  SizedBox(height: phone ? 12 : 14),
+                ],
+                group,
               ],
-              group,
-            ],
+            ),
           ),
         ),
       ),
@@ -1200,79 +1203,83 @@ class _Controls extends StatelessWidget {
           right: metrics.controls.right,
           bottom: gesture + metrics.controls.bottom,
           child: OnboardingSwipeLayer(
-            child: switch (layout) {
-              ShellLayout.sidebar => Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  ...hint,
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: <Widget>[
-                      Flexible(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: _boxMaxWidth,
-                          ),
-                          child: _GlassBox(metrics: metrics, child: scene),
-                        ),
-                      ),
-                      const SizedBox(width: _rowGap),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: _captionLift),
-                          child: Align(
-                            alignment: Alignment.bottomRight,
-                            child: shownCaption ?? const SizedBox.shrink(),
+            child: GlassSamplingRegion(
+              child: switch (layout) {
+                ShellLayout.sidebar => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    ...hint,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: <Widget>[
+                        Flexible(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: _boxMaxWidth,
+                            ),
+                            child: _GlassBox(metrics: metrics, child: scene),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: _rowGap),
-                      _ReplayButton(
-                        key: yearReplayKey,
-                        layout: layout,
-                        onPressed: onReplay,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              ShellLayout.bottomBar => Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  if (shownCaption != null) ...<Widget>[
-                    Center(child: shownCaption),
-                    const SizedBox(height: _stackGap),
+                        const SizedBox(width: _rowGap),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: _captionLift,
+                            ),
+                            child: Align(
+                              alignment: Alignment.bottomRight,
+                              child: shownCaption ?? const SizedBox.shrink(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: _rowGap),
+                        _ReplayButton(
+                          key: yearReplayKey,
+                          layout: layout,
+                          onPressed: onReplay,
+                        ),
+                      ],
+                    ),
                   ],
-                  ...hint,
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: <Widget>[
-                      Expanded(
-                        child: GlassSurface(
-                          tone: GlassTone.scene,
-                          tint: _glassFill,
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(metrics.boxRadius),
-                          ),
-                          padding:
-                              metrics.boxPadding +
-                              const EdgeInsets.all(glassBorderWidth),
-                          child: scene,
-                        ),
-                      ),
-                      const SizedBox(width: _stackGap),
-                      _ReplayButton(
-                        key: yearReplayKey,
-                        layout: layout,
-                        onPressed: onReplay,
-                      ),
+                ),
+                ShellLayout.bottomBar => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (shownCaption != null) ...<Widget>[
+                      Center(child: shownCaption),
+                      const SizedBox(height: _stackGap),
                     ],
-                  ),
-                ],
-              ),
-            },
+                    ...hint,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: <Widget>[
+                        Expanded(
+                          child: GlassSurface(
+                            tone: GlassTone.scene,
+                            tint: _glassFill,
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(metrics.boxRadius),
+                            ),
+                            padding:
+                                metrics.boxPadding +
+                                const EdgeInsets.all(glassBorderWidth),
+                            child: scene,
+                          ),
+                        ),
+                        const SizedBox(width: _stackGap),
+                        _ReplayButton(
+                          key: yearReplayKey,
+                          layout: layout,
+                          onPressed: onReplay,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              },
+            ),
           ),
         ),
       ],

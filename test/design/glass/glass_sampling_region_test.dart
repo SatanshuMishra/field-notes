@@ -1,0 +1,120 @@
+import 'package:field_notes/design/glass/glass.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const double _gridTolerance = 1e-6;
+const Key _boxKey = ValueKey<String>('sampled-box');
+const EdgeInsets _outerPadding = EdgeInsets.only(left: 20, top: 50);
+
+bool _onGrid(double edge, double devicePixelRatio) {
+  final double physical = edge * devicePixelRatio;
+  final double nearest =
+      (physical / glassSamplingGrid).roundToDouble() * glassSamplingGrid;
+  return (physical - nearest).abs() <= _gridTolerance;
+}
+
+void _expectOnGrid(Rect region, double devicePixelRatio) {
+  for (final double edge in <double>[
+    region.left,
+    region.top,
+    region.right,
+    region.bottom,
+  ]) {
+    expect(
+      _onGrid(edge, devicePixelRatio),
+      isTrue,
+      reason: '$edge x $devicePixelRatio is off the grid',
+    );
+  }
+}
+
+Widget _placedRegion(Offset windowTopLeft) {
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: Padding(
+      padding: _outerPadding,
+      child: Stack(
+        children: <Widget>[
+          Positioned(
+            left: windowTopLeft.dx - _outerPadding.left,
+            top: windowTopLeft.dy - _outerPadding.top,
+            child: const GlassSamplingRegion(
+              child: SizedBox(key: _boxKey, width: 50, height: 40),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Iterable<ClipRectLayer> _clipsAboveBackdrops(WidgetTester tester) => tester
+    .layers
+    .whereType<ClipRectLayer>()
+    .where((ClipRectLayer clip) => clip.firstChild is BackdropFilterLayer);
+
+void main() {
+  test('a sampling region grows the cluster by its reach and snaps each edge outward to the 32 pixel grid', () {
+    const double ratio = 2.625;
+    const Rect area = Rect.fromLTWH(37.3, 101.7, 50, 40);
+    final Rect grown = area.inflate(70);
+
+    final Rect region = glassSamplingBounds(area, devicePixelRatio: ratio);
+
+    _expectOnGrid(region, ratio);
+    expect(region.left, lessThanOrEqualTo(grown.left));
+    expect(region.top, lessThanOrEqualTo(grown.top));
+    expect(region.right, greaterThanOrEqualTo(grown.right));
+    expect(region.bottom, greaterThanOrEqualTo(grown.bottom));
+    expect((grown.left - region.left) * ratio, lessThan(glassSamplingGrid));
+    expect((grown.top - region.top) * ratio, lessThan(glassSamplingGrid));
+    expect((region.right - grown.right) * ratio, lessThan(glassSamplingGrid));
+    expect((region.bottom - grown.bottom) * ratio, lessThan(glassSamplingGrid));
+  });
+
+  test('an area already on the grid grows by exactly its reach', () {
+    final Rect region = glassSamplingBounds(
+      const Rect.fromLTRB(86, 86, 202, 218),
+      devicePixelRatio: 2,
+    );
+
+    expect(region, const Rect.fromLTRB(16, 16, 272, 288));
+  });
+
+  testWidgets(
+    'a sampling region paints its clip on the window grid wherever it sits',
+    (WidgetTester tester) async {
+      const double ratio = 2.625;
+      tester.view.devicePixelRatio = ratio;
+      tester.view.physicalSize = const Size(400 * ratio, 600 * ratio);
+      addTearDown(tester.view.reset);
+
+      for (final Offset topLeft in const <Offset>[
+        Offset(37.3, 101.7),
+        Offset(61.9, 230.05),
+      ]) {
+        await tester.pumpWidget(_placedRegion(topLeft));
+
+        final Rect box = tester.getRect(find.byKey(_boxKey));
+        expect(box.topLeft.dx, moreOrLessEquals(topLeft.dx));
+        expect(box.topLeft.dy, moreOrLessEquals(topLeft.dy));
+        final RenderGlassSamplingRegion region = tester
+            .renderObject<RenderGlassSamplingRegion>(
+              find.byType(GlassSamplingRegion),
+            );
+        final Rect? painted = region.lastPaintedRegion;
+        expect(painted, glassSamplingBounds(box, devicePixelRatio: ratio));
+        _expectOnGrid(painted!, ratio);
+        expect(
+          _clipsAboveBackdrops(tester).map(
+            (ClipRectLayer clip) =>
+                ((clip.clipRect!.size - painted.size) as Offset).distance <
+                _gridTolerance,
+          ),
+          contains(true),
+        );
+      }
+    },
+  );
+}

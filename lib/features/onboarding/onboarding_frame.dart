@@ -669,74 +669,90 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
   }) {
     final double status = _statusInset;
     final bool last = chapter == OnboardingChapter.tour;
+    final double progressTop =
+        status + _phoneTopGap - (_target - _phoneTopRow) / 2;
+    final double skipTop =
+        status + _phoneTopGap - (_target - _phoneSkipHeight) / 2;
     return <Widget>[
-      Positioned(
-        left: 0,
-        right: 0,
-        top: status + _phoneTopGap - (_target - _phoneTopRow) / 2,
-        height: _target,
-        child: Center(child: _InOrder(_Region.progress, child: progress)),
-      ),
-      if (chapter.isStory)
-        Positioned(
-          top: status + _phoneTopGap - (_target - _phoneSkipHeight) / 2,
-          right: _phoneSkipRight,
-          height: _target,
-          child: _InOrder(
-            _Region.skip,
-            child: _PhoneSkip(
-              ink: look.dark || look.meadow ? _cream : context.colors.ink,
-              onScene: look.meadow,
-              hoverSurface: look.dark || look.meadow
-                  ? FocusRingSurface.dark
-                  : FocusRingSurface.light,
-              onPressed: _controller.skipToSetup,
+      _topChrome(
+        bottom: <double>[
+          progressTop + _target,
+          if (chapter.isStory) skipTop + _target,
+          status + _phoneToggle,
+        ].reduce(math.max),
+        children: <Widget>[
+          Positioned(
+            left: 0,
+            right: 0,
+            top: progressTop,
+            height: _target,
+            child: Center(child: _InOrder(_Region.progress, child: progress)),
+          ),
+          if (chapter.isStory)
+            Positioned(
+              top: skipTop,
+              right: _phoneSkipRight,
+              height: _target,
+              child: _InOrder(
+                _Region.skip,
+                child: _PhoneSkip(
+                  ink: look.dark || look.meadow ? _cream : context.colors.ink,
+                  onScene: look.meadow,
+                  hoverSurface: look.dark || look.meadow
+                      ? FocusRingSurface.dark
+                      : FocusRingSurface.light,
+                  onPressed: _controller.skipToSetup,
+                ),
+              ),
+            ),
+          Positioned(
+            top: status,
+            left: _phoneToggleLeft,
+            width: _phoneToggle,
+            height: _phoneToggle,
+            child: _InOrder(
+              _Region.toggle,
+              child: _GlassToggle(
+                key: onboardingToggleKey,
+                tone: look.glass,
+                face: _phoneToggle,
+                ink: look.meadow ? _cream : null,
+                onScene: look.sceneAbove,
+              ),
             ),
           ),
-        ),
-      Positioned(
-        top: status,
-        left: _phoneToggleLeft,
-        width: _phoneToggle,
-        height: _phoneToggle,
-        child: _InOrder(
-          _Region.toggle,
-          child: _GlassToggle(
-            key: onboardingToggleKey,
-            tone: look.glass,
-            face: _phoneToggle,
-            ink: look.meadow ? _cream : null,
-            onScene: look.sceneAbove,
-          ),
-        ),
+        ],
       ),
       Positioned(
         key: onboardingControlBarKey,
         left: _barSide,
         right: _barSide,
         bottom: _bottomInset + _barLift,
-        child: _SwipeableRow(
-          child: _PhoneControls(
-            look: look,
-            back: chapter == OnboardingChapter.opening
-                ? null
-                : _InOrder(
-                    _Region.back,
-                    child: _PhoneBack(look: look, onPressed: _back),
-                  ),
-            waiting: OnboardingWaitingLine(
-              key: onboardingCueKey,
-              text: ready ? '' : _waitingCue(chapter, draft),
-              cream: look.cream,
-            ),
-            forward: _InOrder(
-              _Region.action,
-              child: OnboardingForwardButton(
-                key: ValueKey<OnboardingChapter>(chapter),
-                backdrop: look.backdrop,
-                ready: ready,
-                label: last && ready ? onboardingStartLabelSidebar : null,
-                onPressed: ready ? _forward : null,
+        child: GlassSamplingRegion(
+          enabled: look.glassCircles && chapter != OnboardingChapter.opening,
+          child: _SwipeableRow(
+            child: _PhoneControls(
+              look: look,
+              back: chapter == OnboardingChapter.opening
+                  ? null
+                  : _InOrder(
+                      _Region.back,
+                      child: _PhoneBack(look: look, onPressed: _back),
+                    ),
+              waiting: OnboardingWaitingLine(
+                key: onboardingCueKey,
+                text: ready ? '' : _waitingCue(chapter, draft),
+                cream: look.cream,
+              ),
+              forward: _InOrder(
+                _Region.action,
+                child: OnboardingForwardButton(
+                  key: ValueKey<OnboardingChapter>(chapter),
+                  backdrop: look.backdrop,
+                  ready: ready,
+                  label: last && ready ? onboardingStartLabelSidebar : null,
+                  onPressed: ready ? _forward : null,
+                ),
               ),
             ),
           ),
@@ -745,48 +761,73 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
     ];
   }
 
+  Widget _topChrome({required double bottom, required List<Widget> children}) {
+    return Positioned(
+      left: 0,
+      top: 0,
+      right: 0,
+      height: bottom,
+      child: GlassSamplingRegion(
+        child: Stack(clipBehavior: Clip.none, children: children),
+      ),
+    );
+  }
+
   List<Widget> _sidebarChrome(
     OnboardingChapter chapter,
     _Look look,
     Widget progress, {
     required bool ready,
   }) {
+    final double progressTop =
+        _macTop - (_target - _sidebarMarks.pillHeight) / 2;
+    const double skipTop = _macTop - (_target - _macSkipHeight) / 2;
+    const double toggleTop = _macTop - (_macToggleTarget - _macToggle) / 2;
     return <Widget>[
-      Positioned(
-        left: 0,
-        right: 0,
-        top: _macTop - (_target - _sidebarMarks.pillHeight) / 2,
-        child: Center(child: _InOrder(_Region.progress, child: progress)),
-      ),
-      if (chapter.isStory)
-        Positioned(
-          top: _macTop - (_target - _macSkipHeight) / 2,
-          right: _macSkipRight,
-          child: _InOrder(
-            _Region.skip,
-            child: _GlassSkip(
-              tone: look.glass,
-              ink: look.dark || look.meadow ? _cream : context.colors.ink,
-              ring: look.ringAbove,
-              onPressed: _controller.skipToSetup,
+      _topChrome(
+        bottom: <double>[
+          progressTop + _target,
+          if (chapter.isStory) skipTop + _target,
+          toggleTop + _macToggleTarget,
+        ].reduce(math.max),
+        children: <Widget>[
+          Positioned(
+            left: 0,
+            right: 0,
+            top: progressTop,
+            child: Center(child: _InOrder(_Region.progress, child: progress)),
+          ),
+          if (chapter.isStory)
+            Positioned(
+              top: skipTop,
+              right: _macSkipRight,
+              child: _InOrder(
+                _Region.skip,
+                child: _GlassSkip(
+                  tone: look.glass,
+                  ink: look.dark || look.meadow ? _cream : context.colors.ink,
+                  ring: look.ringAbove,
+                  onPressed: _controller.skipToSetup,
+                ),
+              ),
+            ),
+          Positioned(
+            top: toggleTop,
+            left: _macToggleLeft - (_macToggleTarget - _macToggle) / 2,
+            width: _macToggleTarget,
+            height: _macToggleTarget,
+            child: _InOrder(
+              _Region.toggle,
+              child: _GlassToggle(
+                key: onboardingToggleKey,
+                tone: look.glass,
+                face: _macToggle,
+                ink: look.meadow ? _cream : null,
+                onScene: look.sceneAbove,
+              ),
             ),
           ),
-        ),
-      Positioned(
-        top: _macTop - (_macToggleTarget - _macToggle) / 2,
-        left: _macToggleLeft - (_macToggleTarget - _macToggle) / 2,
-        width: _macToggleTarget,
-        height: _macToggleTarget,
-        child: _InOrder(
-          _Region.toggle,
-          child: _GlassToggle(
-            key: onboardingToggleKey,
-            tone: look.glass,
-            face: _macToggle,
-            ink: look.meadow ? _cream : null,
-            onScene: look.sceneAbove,
-          ),
-        ),
+        ],
       ),
       if (chapter != OnboardingChapter.opening)
         Positioned(
