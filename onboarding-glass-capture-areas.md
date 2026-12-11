@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: active
-Updated: 2026-12-11T22:24:08.033Z
+Updated: 2026-12-11T22:37:13.678Z
 Next ids: c5 D2 R1 S1
 
 ## Goal
@@ -20,7 +20,7 @@ The pipeline drive holds the run on branch feat/onboarding-glass-capture-areas (
 
 ## Next step
 
-When the drive wait returns, copy the branch's glass_sampling_region.dart, glass.dart, onboarding_frame.dart and year_chapter.dart into the bench copy with a region on/off bench flag, then stress-test regions on and off on the Note10+, the Mac and the Windows PC.
+The drive entered review and runs it next.
 
 ## Decisions in force
 
