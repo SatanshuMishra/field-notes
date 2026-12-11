@@ -387,6 +387,70 @@ void main() {
     await expectSameImages(layers, colouredLayers(midnight), 'midnight');
   });
 
+  List<Color> lakeColours(MeadowPalette palette) => <Color>[
+    palette.lk1,
+    palette.lk2,
+    palette.lkHi,
+    palette.st2,
+    palette.wDeep,
+    palette.wSh,
+  ];
+
+  test('a sky change that only moves the mountains keeps the lake tiles that '
+      'do not reflect them', () async {
+    final MeadowPalette later = meadowPixelsPaletteAt(
+      meadowPixelsNoon.add(const Duration(minutes: 30)),
+      year,
+    );
+    expect(later.litL, isNot(noon.litL), reason: 'the mountains change');
+    expect(
+      lakeColours(later),
+      lakeColours(noon),
+      reason: 'the lake keeps its colours',
+    );
+    final MeadowLayers layers = colouredLayers(noon);
+    final List<Image> lake = <Image>[
+      for (final MeadowImage tile in layers.water) tile.image,
+    ];
+
+    layers
+      ..recolour(later)
+      ..buildAll();
+
+    final List<int> kept = <int>[
+      for (int i = 0; i < lake.length; i++)
+        if (identical(lake[i], layers.water[i].image)) i,
+    ];
+    expect(
+      kept,
+      isNotEmpty,
+      reason: 'tiles without the reflection keep theirs',
+    );
+    expect(
+      kept.length,
+      lessThan(lake.length),
+      reason: 'tiles with the reflection follow the mountains',
+    );
+    await expectSameImages(layers, colouredLayers(later), 'mountains moved');
+  });
+
+  test('a sky change too small for a screen to show redraws nothing', () async {
+    final MeadowPalette later = meadowPixelsPaletteAt(
+      meadowPixelsNoon.add(const Duration(seconds: 1)),
+      year,
+    );
+    expect(later.litL, isNot(noon.litL), reason: 'the colours do change');
+    final MeadowLayers layers = colouredLayers(noon);
+    final List<Image> before = _pieces(layers);
+
+    layers.recolour(later);
+
+    expect(layers.isRecolouring, isFalse);
+    layers.buildAll();
+    expect(_redrawn(before, _pieces(layers)), isEmpty);
+    await expectSameImages(layers, colouredLayers(later), 'below one shade');
+  });
+
   test(
     'every layer step renders at most one image, building and recolouring',
     () {

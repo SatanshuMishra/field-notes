@@ -27,18 +27,23 @@ MeadowYear meadowPixelsLeapYear() => MeadowYear.build(
   today: DateTime(meadowPixelsYear + 1, 3, 1),
 );
 
+final DateTime meadowPixelsNoon = DateTime.utc(meadowPixelsYear, 6, 21, 19, 30);
+
+MeadowPalette meadowPixelsPaletteAt(DateTime instant, MeadowYear year) =>
+    MeadowPalette.from(
+      sky: skySceneAt(instant, _latitude, _longitude),
+      morning: false,
+      heavyShare: year.heavyShare,
+    );
+
 Map<String, MeadowPalette> meadowPixelsPalettes(MeadowYear year) =>
     <String, MeadowPalette>{
       for (final MapEntry<String, DateTime> entry in <String, DateTime>{
-        'noon': DateTime.utc(meadowPixelsYear, 6, 21, 19, 30),
+        'noon': meadowPixelsNoon,
         'dusk': DateTime.utc(meadowPixelsYear, 6, 22, 4, 10),
         'midnight': DateTime.utc(meadowPixelsYear, 1, 15, 7),
       }.entries)
-        entry.key: MeadowPalette.from(
-          sky: skySceneAt(entry.value, _latitude, _longitude),
-          morning: false,
-          heavyShare: year.heavyShare,
-        ),
+        entry.key: meadowPixelsPaletteAt(entry.value, year),
     };
 
 Future<Uint8List> rgbaOf(Image image) async {
