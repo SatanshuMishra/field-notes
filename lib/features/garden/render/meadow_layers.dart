@@ -32,6 +32,7 @@ const double _reflectionBlurY = 0.8;
 const double _reflectionOpacity = 0.72;
 const double _reflectionLift = 3;
 const double _reflectionFade = 80;
+const double _screenShades = 255;
 const double _fresnelReach = 70;
 const double _waterStopShare = 0.7;
 const double _deepOpacity = 0.32;
@@ -498,7 +499,7 @@ class MeadowLayers {
     for (int i = 0; i < _pieces.length; i++) {
       final List<Object>? drawn = _drawn[i];
       if (drawn != null &&
-          !listEquals(drawn, _colours(_pieces[i].$1, palette))) {
+          !_sameOnScreen(drawn, _colours(_pieces[i].$1, palette))) {
         _stale[i] = true;
       }
     }
@@ -1286,7 +1287,8 @@ class MeadowLayers {
     }
     _mountainImage = next;
     for (int i = 0; i < _pieces.length; i++) {
-      if (_pieces[i].$1 == _Piece.water) {
+      final (_Piece kind, int index) = _pieces[i];
+      if (kind == _Piece.water && _reflectsMountains(_frames.water[index])) {
         _stale[i] = true;
       }
     }
@@ -1444,6 +1446,9 @@ class MeadowLayers {
       ..restore();
   }
 
+  bool _reflectsMountains(_Frame frame) =>
+      frame.origin.dy < _terrain.water.lakeNearY + _reflectionFade;
+
   Image _composeWater(int index, MeadowPalette palette, Image shape) {
     final MeadowWater water = _terrain.water;
     final _Frame frame = _frames.water[index];
@@ -1467,7 +1472,7 @@ class MeadowLayers {
               <double>[0, stop, 1],
             ),
         );
-      if (frame.origin.dy < near + _reflectionFade) {
+      if (_reflectsMountains(frame)) {
         _composeReflection(canvas, frame, far, near);
       }
       canvas
@@ -2932,3 +2937,16 @@ _SpriteSheet _spriteSheet(List<_SpritePlan> sprites, double density) {
     sprites: List<MeadowSprite>.unmodifiable(placed),
   );
 }
+
+bool _sameOnScreen(List<Object> drawn, List<Object> next) =>
+    listEquals(_screenShadesOf(drawn), _screenShadesOf(next));
+
+List<int> _screenShadesOf(List<Object> inputs) => <int>[
+  for (final Object input in inputs)
+    for (final double channel in switch (input) {
+      final Color colour => <double>[colour.r, colour.g, colour.b, colour.a],
+      final double amount => <double>[amount],
+      _ => throw ArgumentError.value(input, 'input', 'not a colour input'),
+    })
+      (channel * _screenShades).round(),
+];
