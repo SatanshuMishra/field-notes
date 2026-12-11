@@ -1,0 +1,34 @@
+# onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
+Status: active
+Updated: 2026-12-11T22:02:46.480Z
+Next ids: c5 D1 R1 S1
+
+## Goal
+
+Make every onboarding glass panel blur only a grid-snapped strip around its cluster instead of copying the whole screen, so the onboarding meadow renders faster on every device with no visible change, proven by a pixel test and by stress tests on the Note10+, the owner's Mac and the owner's Windows PC.
+
+## Done when
+
+- [ ] c1 Onboarding glass clusters on every layout sit in shared capture areas snapped to a 32 device-pixel grid
+- [ ] c2 An Impeller pixel test shows glass with and without capture areas differs only inside the glass, by a bounded amount
+- [ ] c3 Stress tests on the Note10+, Mac and Windows PC report frame rate with and without capture areas
+- [ ] c4 A pull request is open for the owner to merge
+
+## Where things stand
+
+Not started.
+
+## Next step
+
+Run interphase:feature in the standard lane (Work autonomously) to write the brief, then pipeline setup and drive start.
+
+## Decisions in force
+
+## Open risks
+
+## Settled, do not reopen
+
+## Where the details live
+
+- Bench copy and kit: /private/tmp/claude-501/s/982830675798/scratchpad/fnbench (src, kit, results)
+- Research and phone evidence: memory file meadow-recolour-root-cause.md
