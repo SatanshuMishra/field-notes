@@ -1,6 +1,6 @@
 # year-meadow-chooser: Build the approved year's-meadow mock-ups (v2-v7), the Update pop-up and Reset application
 Status: parked
-Updated: 2026-12-11T06:02:31.529Z
+Updated: 2026-12-11T06:03:11.728Z
 Next ids: c1 D16 R1 S2
 
 ## Goal
@@ -15,7 +15,7 @@ The spec has 27 criteria (5.15 and 5.22 unproven, VM lab only) and 13 Steps in t
 
 ## Next step
 
-The drive entered clean-up and runs it next.
+The drive entered ready-pr and the run has ended. The project's version was left alone: release tag v1.12.0 on origin is ahead of 1.0.0, the highest version the version files hold.
 
 ## Decisions in force
 
