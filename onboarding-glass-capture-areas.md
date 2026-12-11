@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: active
-Updated: 2026-12-11T22:24:01.682Z
+Updated: 2026-12-11T22:24:08.033Z
 Next ids: c5 D2 R1 S1
 
 ## Goal
@@ -16,11 +16,11 @@ Make every onboarding glass panel blur only a grid-snapped strip around its clus
 
 ## Where things stand
 
-The spec, record and Steps are written in docs/specs/onboarding-glass-capture-areas.* and pass every check; one spec review is running.
+The pipeline drive holds the run on branch feat/onboarding-glass-capture-areas (run home ~/.mitosis/fireplace/onboarding-glass-capture-areas); the spec in docs/specs/onboarding-glass-capture-areas.* is handed off.
 
 ## Next step
 
-The drive entered build and runs it next.
+When the drive wait returns, copy the branch's glass_sampling_region.dart, glass.dart, onboarding_frame.dart and year_chapter.dart into the bench copy with a region on/off bench flag, then stress-test regions on and off on the Note10+, the Mac and the Windows PC.
 
 ## Decisions in force
 
