@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: active
-Updated: 2026-12-11T22:13:21.376Z
+Updated: 2026-12-11T22:13:57.485Z
 Next ids: c5 D1 R1 S1
 
 ## Goal
@@ -20,7 +20,7 @@ The spec, record and Steps are written in docs/specs/onboarding-glass-capture-ar
 
 ## Next step
 
-Fix what the spec reviewer reports in docs/specs/onboarding-glass-capture-areas.*, rerender and recheck, hand off (Phase 10), then write facts.json and run pipeline setup and drive start.
+When the spec review returns, fix its real issues, rerender and recheck the spec, hand off, then run pipeline setup and drive start; the stress tests reuse the bench kit in /private/tmp/claude-501/s/982830675798/scratchpad/fnbench/kit with the feature branch's four changed files copied into the bench copy.
 
 ## Decisions in force
 
