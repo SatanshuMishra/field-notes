@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: active
-Updated: 2026-12-12T03:03:50.331Z
+Updated: 2026-12-12T03:12:05.429Z
 Next ids: c5 D4 R1 S1
 
 ## Goal
@@ -16,11 +16,11 @@ Make every onboarding glass panel blur only a grid-snapped strip around its clus
 
 ## Where things stand
 
-The pipeline drive holds the run on branch feat/onboarding-glass-capture-areas (run home ~/.mitosis/fireplace/onboarding-glass-capture-areas); the spec in docs/specs/onboarding-glass-capture-areas.* is handed off.
+The drive rests in awaiting-merge: MSP PR #415 (mitosis/onboarding-glass at 28281f0f, into feat/onboarding-glass-capture-areas) is open after two review rounds; the run lead fixed the backdrop blending over itself, the missing half-window cap, and regions stepping aside inside offscreen ancestors. Stress tests run from a bench export of 28281f0f plus PRs #413 and #414 at fnbench/src2 with a noRegions bench flag and a regions probe; on the Note10+ all three regions draw (top chrome 3 panels, bottom bar 2, year controls 2).
 
 ## Next step
 
-The drive entered awaiting-merge: pull requests are ready to merge; it resumes on pipeline drive event --name merged.
+Finish the stress tests: read the Note10+ A/B run (fnbench/results/r415/android, compare with kit/compare.py), take the frozen-noon screencap pairs on the Note10+ and compare with kit/region_compare.py, run kit/ab_mac.zsh on the Mac bench app (bundle dev.satanshumishra.fieldNotesBench415, default and full windows), launch the Windows bench (C:\Users\satan\claude-remote\meadow-bench, build via win_build.ps1) and run the same A/B through an ssh forward to port 47301; then report and park the thread for the owner to merge #415.
 
 ## Decisions in force
 
