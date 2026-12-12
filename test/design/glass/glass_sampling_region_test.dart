@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const double _gridTolerance = 1e-6;
 const Key _boxKey = ValueKey<String>('sampled-box');
+const Size _boxSize = Size(50, 40);
 const EdgeInsets _outerPadding = EdgeInsets.only(left: 20, top: 50);
 
 bool _onGrid(double edge, double devicePixelRatio) {
@@ -129,6 +130,7 @@ void main() {
       tester.view.physicalSize = const Size(600 * ratio, 300 * ratio);
       await tester.pumpWidget(_placedRegion(topLeft));
       final Rect box = tester.getRect(find.byKey(_boxKey));
+      expect(box, rectMoreOrLessEquals(topLeft & _boxSize));
       final Rect wouldPaint = glassSamplingBounds(box, devicePixelRatio: ratio);
       expect(wouldPaint.height, greaterThan(300 / 2));
       final RenderGlassSamplingRegion region = tester
@@ -138,12 +140,63 @@ void main() {
       expect(region.enabled, isTrue);
       expect(region.lastPaintedRegion, isNull);
       expect(_clipsAboveBackdrops(tester), isEmpty);
-      expect(tester.getRect(find.byKey(_boxKey)), box);
 
       tester.view.physicalSize = const Size(400 * ratio, 600 * ratio);
       await tester.pump();
+      expect(
+        tester.getRect(find.byKey(_boxKey)),
+        rectMoreOrLessEquals(topLeft & _boxSize),
+      );
       expect(region.lastPaintedRegion, wouldPaint);
       expect(_clipsAboveBackdrops(tester), isNotEmpty);
+    },
+  );
+
+  testWidgets(
+    'a sampling region inside a translucent layer draws nothing until the layer turns opaque',
+    (WidgetTester tester) async {
+      const double ratio = 2.625;
+      const Offset topLeft = Offset(37.3, 101.7);
+      tester.view.devicePixelRatio = ratio;
+      tester.view.physicalSize = const Size(400 * ratio, 600 * ratio);
+      addTearDown(tester.view.reset);
+      final AnimationController fade = AnimationController(
+        vsync: const TestVSync(),
+        value: 1,
+      );
+      addTearDown(fade.dispose);
+
+      Widget faded(double opacity) => Opacity(
+        opacity: opacity,
+        child: FadeTransition(opacity: fade, child: _placedRegion(topLeft)),
+      );
+
+      await tester.pumpWidget(faded(1));
+      final RenderGlassSamplingRegion region = tester
+          .renderObject<RenderGlassSamplingRegion>(
+            find.byType(GlassSamplingRegion),
+          );
+      final Rect drawn = glassSamplingBounds(
+        topLeft & _boxSize,
+        devicePixelRatio: ratio,
+      );
+      expect(region.lastPaintedRegion, rectMoreOrLessEquals(drawn));
+
+      for (final (double opacity, double fadeValue) translucent
+          in const <(double, double)>[(0.5, 1), (1, 0.25)]) {
+        fade.value = translucent.$2;
+        await tester.pumpWidget(faded(translucent.$1));
+        expect(region.lastPaintedRegion, isNull);
+        expect(_clipsAboveBackdrops(tester), isNotEmpty);
+
+        fade.value = 1;
+        await tester.pumpWidget(faded(1));
+        expect(region.lastPaintedRegion, rectMoreOrLessEquals(drawn));
+      }
+      expect(
+        tester.getRect(find.byKey(_boxKey)),
+        rectMoreOrLessEquals(topLeft & _boxSize),
+      );
     },
   );
 }

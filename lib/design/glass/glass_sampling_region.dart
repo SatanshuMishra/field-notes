@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -119,9 +121,12 @@ class RenderGlassSamplingRegion extends RenderProxyBox {
   final LayerHandle<BackdropFilterLayer> _backdrop =
       LayerHandle<BackdropFilterLayer>();
 
-  Rect? _lastPaintedRegion;
+  Rect? _plannedRegion;
 
-  Rect? get lastPaintedRegion => _lastPaintedRegion;
+  Rect? get lastPaintedRegion {
+    final _SamplingClipLayer? clipLayer = layer as _SamplingClipLayer?;
+    return clipLayer != null && clipLayer.drewRegion ? _plannedRegion : null;
+  }
 
   double get reach => _reach;
   double _reach;
@@ -177,17 +182,22 @@ class RenderGlassSamplingRegion extends RenderProxyBox {
     if (region == null || !_fitsHalfTheWindow(region.window)) {
       layer = null;
       _backdrop.layer = null;
-      _lastPaintedRegion = null;
+      _plannedRegion = null;
       super.paint(context, offset);
       return;
     }
-    _lastPaintedRegion = region.window;
-    layer = context.pushClipRect(
-      needsCompositing,
-      offset,
-      region.local,
+    _plannedRegion = region.window;
+    final Rect clip = region.local.shift(offset);
+    final _SamplingClipLayer? previous = layer as _SamplingClipLayer?;
+    final _SamplingClipLayer clipLayer = previous?.clipRect == clip
+        ? previous!
+        : _SamplingClipLayer(clip);
+    layer = clipLayer;
+    context.pushLayer(
+      clipLayer,
       _paintBehindBackdrop,
-      oldLayer: layer as ClipRectLayer?,
+      offset,
+      childPaintBounds: clip,
     );
   }
 
@@ -209,10 +219,7 @@ class RenderGlassSamplingRegion extends RenderProxyBox {
 
   void _paintBehindBackdrop(PaintingContext context, Offset offset) {
     final BackdropFilterLayer backdrop =
-        _backdrop.layer ?? BackdropFilterLayer();
-    backdrop
-      ..filter = _identityBackdrop
-      ..blendMode = BlendMode.src;
+        _backdrop.layer ?? _SamplingBackdropLayer();
     _backdrop.layer = backdrop;
     context.pushLayer(backdrop, super.paint, offset);
   }
@@ -231,8 +238,57 @@ class RenderGlassSamplingRegion extends RenderProxyBox {
       ..add(FlagProperty('enabled', value: _enabled, ifFalse: 'disabled'))
       ..add(DoubleProperty('devicePixelRatio', _devicePixelRatio))
       ..add(DoubleProperty('windowHeight', _windowHeight))
-      ..add(
-        DiagnosticsProperty<Rect?>('lastPaintedRegion', _lastPaintedRegion),
-      );
+      ..add(DiagnosticsProperty<Rect?>('lastPaintedRegion', lastPaintedRegion));
   }
+}
+
+bool _composesThroughOffscreen(ContainerLayer layer) => switch (layer) {
+  OpacityLayer(:final int? alpha) => alpha != null && alpha < 255,
+  ColorFilterLayer() ||
+  ImageFilterLayer() ||
+  ShaderMaskLayer() ||
+  BackdropFilterLayer() => true,
+  _ => false,
+};
+
+class _SamplingClipLayer extends ClipRectLayer {
+  _SamplingClipLayer(Rect region) : super(clipRect: region);
+
+  bool _drewRegion = false;
+
+  bool get drewRegion => _drewRegion;
+
+  @override
+  bool get alwaysNeedsAddToScene => true;
+
+  bool get _insideOffscreen {
+    for (ContainerLayer? node = parent; node != null; node = node.parent) {
+      if (_composesThroughOffscreen(node)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    _drewRegion = !_insideOffscreen;
+    if (_drewRegion) {
+      super.addToScene(builder);
+      return;
+    }
+    engineLayer = null;
+    final Layer? backdrop = firstChild;
+    if (backdrop is ContainerLayer) {
+      backdrop.addChildrenToScene(builder);
+    }
+  }
+}
+
+class _SamplingBackdropLayer extends BackdropFilterLayer {
+  _SamplingBackdropLayer()
+    : super(filter: _identityBackdrop, blendMode: BlendMode.src);
+
+  @override
+  bool get alwaysNeedsAddToScene => true;
 }

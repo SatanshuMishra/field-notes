@@ -8,8 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 const double _ratio = 2.625;
 const Size _window = Size(400, 640);
-const Color _translucentShade = Color(0x8C10261A);
 const double _halfFaded = 0.5;
+const double _opaque = 1;
+const double _shadeTop = 120;
+const LinearGradient _translucentShade = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: <Color>[Color(0x0014100A), Color(0x9914100A)],
+);
 const Key _boundaryKey = ValueKey<String>('sampling-boundary');
 const Key _regionKey = ValueKey<String>('sampling-region');
 const int _acceptedChannelDelta = 6;
@@ -113,8 +119,16 @@ Widget _scene({
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: <Widget>[
-                        const Positioned.fill(
-                          child: ColoredBox(color: _translucentShade),
+                        const Positioned(
+                          left: 0,
+                          top: _shadeTop,
+                          right: 0,
+                          bottom: 0,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: _translucentShade,
+                            ),
+                          ),
                         ),
                         placedCluster,
                       ],
@@ -158,6 +172,18 @@ Future<Uint8List> _render(WidgetTester tester, Widget scene) async {
     throw StateError('rendering the glass scene did not finish');
   }
   return pixels;
+}
+
+int _changedPixels(Uint8List a, Uint8List b) {
+  int changed = 0;
+  for (int row = 0; row < _rows; row++) {
+    for (int column = 0; column < _columns; column++) {
+      if (_worstDelta(a, b, column, row) > 0) {
+        changed++;
+      }
+    }
+  }
+  return changed;
 }
 
 int get _columns => (_window.width * _ratio).ceil();
@@ -268,7 +294,28 @@ void main() {
     'glass in a sampling region inside a fading layer leaves the translucent content around the panels unchanged',
     (WidgetTester tester) async {
       _useWindow(tester);
-      await _expectRegionKeepsThePixels(tester, fade: _halfFaded);
+      final Uint8List withRegion = await _render(
+        tester,
+        _scene(
+          panels: _shippedPanels,
+          reach: glassSamplingReach,
+          fade: _halfFaded,
+        ),
+      );
+      expect(
+        tester
+            .renderObject<RenderGlassSamplingRegion>(find.byKey(_regionKey))
+            .lastPaintedRegion,
+        isNull,
+        reason: 'a region inside a translucent layer widens its offscreen',
+      );
+      final Uint8List withoutRegion = await _render(
+        tester,
+        _scene(panels: _shippedPanels, reach: null, fade: _halfFaded),
+      );
+      expect(_changedPixels(withRegion, withoutRegion), 0);
+
+      await _expectRegionKeepsThePixels(tester, fade: _opaque);
     },
   );
 }
