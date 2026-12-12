@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: active
-Updated: 2026-12-12T00:57:17.267Z
+Updated: 2026-12-12T01:09:11.328Z
 Next ids: c5 D2 R1 S1
 
 ## Goal
@@ -20,7 +20,7 @@ The pipeline drive holds the run on branch feat/onboarding-glass-capture-areas (
 
 ## Next step
 
-The drive entered lead and runs it next.
+The drive entered review and runs it next.
 
 ## Decisions in force
 
