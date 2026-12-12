@@ -1,7 +1,7 @@
 # glass-blur-last: Blur last in the frosted glass filter so each panel blurs only its own patch
 Status: active
-Updated: 2026-12-12T21:37:26.450Z
-Next ids: c4 D1 R1 S1
+Updated: 2026-12-12T21:44:37.702Z
+Next ids: c4 D2 R1 S1
 
 ## Goal
 
@@ -22,6 +22,8 @@ Not started.
 Invoke interphase:feature with the blur-last request and Work autonomously, then run pipeline setup and drive start for the slug it chooses.
 
 ## Decisions in force
+
+- D1 hand-off: build blur-last glass through the standard lane: Build it through the standard lane now from main, as the owner asked; the run opens its own pull requests for the owner to merge.
 
 ## Open risks
 
