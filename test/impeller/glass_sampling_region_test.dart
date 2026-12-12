@@ -7,7 +7,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const double _ratio = 2.625;
-const Size _window = Size(400, 320);
+const Size _window = Size(400, 640);
+const Color _translucentShade = Color(0x8C10261A);
+const double _halfFaded = 0.5;
 const Key _boundaryKey = ValueKey<String>('sampling-boundary');
 const Key _regionKey = ValueKey<String>('sampling-region');
 const int _acceptedChannelDelta = 6;
@@ -68,15 +70,20 @@ Widget _scene({
   required List<_Panel> panels,
   required double? reach,
   Rect? block,
+  double? fade,
 }) {
   final Rect cluster = panels
       .map((_Panel panel) => panel.rect)
       .reduce((Rect a, Rect b) => a.expandToInclude(b));
-  final Widget clusterPanels = Stack(
-    clipBehavior: Clip.none,
-    children: <Widget>[
-      for (final _Panel panel in panels) _glass(panel, cluster.topLeft),
-    ],
+  final Widget placedCluster = Positioned.fromRect(
+    rect: cluster,
+    child: reach == null
+        ? _clusterPanels(panels, cluster)
+        : GlassSamplingRegion(
+            key: _regionKey,
+            reach: reach,
+            child: _clusterPanels(panels, cluster),
+          ),
   );
   return Directionality(
     textDirection: TextDirection.ltr,
@@ -97,21 +104,37 @@ Widget _scene({
                   rect: block,
                   child: const ColoredBox(color: Color(0xFFFFFFFF)),
                 ),
-              Positioned.fromRect(
-                rect: cluster,
-                child: reach == null
-                    ? clusterPanels
-                    : GlassSamplingRegion(
-                        key: _regionKey,
-                        reach: reach,
-                        child: clusterPanels,
-                      ),
-              ),
+              if (fade == null)
+                placedCluster
+              else
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: fade,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: <Widget>[
+                        const Positioned.fill(
+                          child: ColoredBox(color: _translucentShade),
+                        ),
+                        placedCluster,
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
       ),
     ),
+  );
+}
+
+Widget _clusterPanels(List<_Panel> panels, Rect cluster) {
+  return Stack(
+    clipBehavior: Clip.none,
+    children: <Widget>[
+      for (final _Panel panel in panels) _glass(panel, cluster.topLeft),
+    ],
   );
 }
 
@@ -237,41 +260,63 @@ void main() {
     'glass in a shipped sampling region matches glass without one outside the panels and within 6 of 255 inside',
     (WidgetTester tester) async {
       _useWindow(tester);
-      const List<_Panel> panels = <_Panel>[
-        _Panel(Rect.fromLTWH(24.3, 151.7, 180, 48), 24),
-        _Panel(Rect.fromLTWH(260.1, 151.7, 48, 48), 24),
-      ];
-
-      final Uint8List withRegion = await _render(
-        tester,
-        _scene(panels: panels, reach: glassSamplingReach),
-      );
-      final Uint8List withoutRegion = await _render(
-        tester,
-        _scene(panels: panels, reach: null),
-      );
-
-      expect(withRegion.length, withoutRegion.length);
-      int changedOutside = 0;
-      int worst = 0;
-      for (int row = 0; row < _rows; row++) {
-        for (int column = 0; column < _columns; column++) {
-          final int delta = _worstDelta(withRegion, withoutRegion, column, row);
-          if (delta > worst) {
-            worst = delta;
-          }
-          final Offset centre = _centreOf(column, row);
-          final bool nearPanel = panels.any(
-            (_Panel panel) => panel.rect.inflate(1).contains(centre),
-          );
-          if (!nearPanel && delta > 0) {
-            changedOutside++;
-          }
-        }
-      }
-      printOnFailure('changed outside $changedOutside, worst $worst');
-      expect(changedOutside, 0);
-      expect(worst, lessThanOrEqualTo(_acceptedChannelDelta));
+      await _expectRegionKeepsThePixels(tester, fade: null);
     },
   );
+
+  testWidgets(
+    'glass in a sampling region inside a fading layer leaves the translucent content around the panels unchanged',
+    (WidgetTester tester) async {
+      _useWindow(tester);
+      await _expectRegionKeepsThePixels(tester, fade: _halfFaded);
+    },
+  );
+}
+
+const List<_Panel> _shippedPanels = <_Panel>[
+  _Panel(Rect.fromLTWH(24.3, 151.7, 180, 48), 24),
+  _Panel(Rect.fromLTWH(260.1, 151.7, 48, 48), 24),
+];
+
+Future<void> _expectRegionKeepsThePixels(
+  WidgetTester tester, {
+  required double? fade,
+}) async {
+  final Uint8List withRegion = await _render(
+    tester,
+    _scene(panels: _shippedPanels, reach: glassSamplingReach, fade: fade),
+  );
+  expect(
+    tester
+        .renderObject<RenderGlassSamplingRegion>(find.byKey(_regionKey))
+        .lastPaintedRegion,
+    isNotNull,
+    reason: 'the region drew nothing to compare',
+  );
+  final Uint8List withoutRegion = await _render(
+    tester,
+    _scene(panels: _shippedPanels, reach: null, fade: fade),
+  );
+
+  expect(withRegion.length, withoutRegion.length);
+  int changedOutside = 0;
+  int worst = 0;
+  for (int row = 0; row < _rows; row++) {
+    for (int column = 0; column < _columns; column++) {
+      final int delta = _worstDelta(withRegion, withoutRegion, column, row);
+      if (delta > worst) {
+        worst = delta;
+      }
+      final Offset centre = _centreOf(column, row);
+      final bool nearPanel = _shippedPanels.any(
+        (_Panel panel) => panel.rect.inflate(1).contains(centre),
+      );
+      if (!nearPanel && delta > 0) {
+        changedOutside++;
+      }
+    }
+  }
+  printOnFailure('changed outside $changedOutside, worst $worst');
+  expect(changedOutside, 0);
+  expect(worst, lessThanOrEqualTo(_acceptedChannelDelta));
 }

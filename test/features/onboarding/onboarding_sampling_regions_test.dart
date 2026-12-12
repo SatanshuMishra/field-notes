@@ -28,6 +28,7 @@ import '../settings/support/fake_settings_repository.dart';
 
 const Size _sidebarWindow = Size(1280, 800);
 const Size _bottomBarWindow = Size(360, 740);
+const Size _landscapePhoneWindow = Size(740, 360);
 const int _readyFrames = 6000;
 const Duration _overlayFade = Duration(seconds: 2);
 
@@ -57,8 +58,9 @@ Future<db.AppDatabase> _pump(
   required OnboardingChapter chapter,
   required Widget home,
   bool yearPicking = true,
+  Size? window,
 }) async {
-  tester.view.physicalSize = _windowOf(layout);
+  tester.view.physicalSize = window ?? _windowOf(layout);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final db.AppDatabase database = newTestDatabase();
@@ -194,6 +196,21 @@ void _expectSmallRegions(WidgetTester tester, ShellLayout layout) {
   }
 }
 
+void _expectNoDrawnRegionTallerThanHalf(WidgetTester tester, Size window) {
+  final List<RenderGlassSamplingRegion> regions = _enabledRegions(tester);
+  expect(regions, isNotEmpty);
+  for (final RenderGlassSamplingRegion region in regions) {
+    final Rect? painted = region.lastPaintedRegion;
+    if (painted != null) {
+      expect(
+        painted.height,
+        lessThanOrEqualTo(window.height / 2),
+        reason: 'landscape region $painted',
+      );
+    }
+  }
+}
+
 void _expectTopChromeInRegion(ShellLayout layout) {
   _expectInEnabledRegion(
     find.byKey(onboardingProgressKey),
@@ -318,6 +335,47 @@ void main() {
         );
         _expectTopChromeInRegion(ShellLayout.sidebar);
         await _close(tester, database);
+      });
+    },
+  );
+
+  testWidgets(
+    'on a landscape phone no drawn sampling region is taller than half the window',
+    (WidgetTester tester) async {
+      await _onLayout(ShellLayout.bottomBar, () async {
+        final db.AppDatabase grown = await _pump(
+          tester,
+          ShellLayout.bottomBar,
+          chapter: OnboardingChapter.year,
+          yearPicking: false,
+          window: _landscapePhoneWindow,
+          home: const YearChapter(layout: ShellLayout.bottomBar),
+        );
+        await _untilMeadowReady(tester);
+        expect(find.text('A whole year'), findsOneWidget);
+        _expectNoDrawnRegionTallerThanHalf(tester, _landscapePhoneWindow);
+        await _close(tester, grown);
+
+        final db.AppDatabase picking = await _pump(
+          tester,
+          ShellLayout.bottomBar,
+          chapter: OnboardingChapter.year,
+          window: _landscapePhoneWindow,
+          home: const YearChapter(layout: ShellLayout.bottomBar),
+        );
+        expect(find.byType(MeadowPickingStage), findsOneWidget);
+        _expectNoDrawnRegionTallerThanHalf(tester, _landscapePhoneWindow);
+        await _close(tester, picking);
+
+        final db.AppDatabase frame = await _pump(
+          tester,
+          ShellLayout.bottomBar,
+          chapter: OnboardingChapter.day,
+          window: _landscapePhoneWindow,
+          home: const OnboardingFrame(layout: ShellLayout.bottomBar),
+        );
+        _expectNoDrawnRegionTallerThanHalf(tester, _landscapePhoneWindow);
+        await _close(tester, frame);
       });
     },
   );

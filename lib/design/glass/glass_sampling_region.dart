@@ -82,6 +82,7 @@ class GlassSamplingRegion extends SingleChildRenderObjectWidget {
       reach: reach,
       enabled: enabled,
       devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      windowHeight: MediaQuery.sizeOf(context).height,
     );
   }
 
@@ -93,7 +94,8 @@ class GlassSamplingRegion extends SingleChildRenderObjectWidget {
     renderObject
       ..reach = reach
       ..enabled = enabled
-      ..devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+      ..devicePixelRatio = MediaQuery.devicePixelRatioOf(context)
+      ..windowHeight = MediaQuery.sizeOf(context).height;
   }
 
   @override
@@ -110,6 +112,7 @@ class RenderGlassSamplingRegion extends RenderProxyBox {
     required this._reach,
     required this._enabled,
     required this._devicePixelRatio,
+    required this._windowHeight,
     RenderBox? child,
   }) : super(child);
 
@@ -151,19 +154,33 @@ class RenderGlassSamplingRegion extends RenderProxyBox {
     markNeedsPaint();
   }
 
+  double get windowHeight => _windowHeight;
+  double _windowHeight;
+  set windowHeight(double value) {
+    if (value == _windowHeight) {
+      return;
+    }
+    _windowHeight = value;
+    markNeedsPaint();
+  }
+
   @override
   bool get alwaysNeedsCompositing => _enabled;
 
+  bool _fitsHalfTheWindow(Rect region) => region.height <= _windowHeight / 2;
+
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (!_enabled) {
+    final ({Rect local, Rect window})? region = _enabled
+        ? _regionFromWindow()
+        : null;
+    if (region == null || !_fitsHalfTheWindow(region.window)) {
       layer = null;
       _backdrop.layer = null;
       _lastPaintedRegion = null;
       super.paint(context, offset);
       return;
     }
-    final ({Rect local, Rect window}) region = _regionFromWindow();
     _lastPaintedRegion = region.window;
     layer = context.pushClipRect(
       needsCompositing,
@@ -193,7 +210,9 @@ class RenderGlassSamplingRegion extends RenderProxyBox {
   void _paintBehindBackdrop(PaintingContext context, Offset offset) {
     final BackdropFilterLayer backdrop =
         _backdrop.layer ?? BackdropFilterLayer();
-    backdrop.filter = _identityBackdrop;
+    backdrop
+      ..filter = _identityBackdrop
+      ..blendMode = BlendMode.src;
     _backdrop.layer = backdrop;
     context.pushLayer(backdrop, super.paint, offset);
   }
@@ -211,6 +230,7 @@ class RenderGlassSamplingRegion extends RenderProxyBox {
       ..add(DoubleProperty('reach', _reach))
       ..add(FlagProperty('enabled', value: _enabled, ifFalse: 'disabled'))
       ..add(DoubleProperty('devicePixelRatio', _devicePixelRatio))
+      ..add(DoubleProperty('windowHeight', _windowHeight))
       ..add(
         DiagnosticsProperty<Rect?>('lastPaintedRegion', _lastPaintedRegion),
       );

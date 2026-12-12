@@ -117,4 +117,33 @@ void main() {
       }
     },
   );
+
+  testWidgets(
+    'a sampling region that would be taller than half the window draws nothing until the window grows',
+    (WidgetTester tester) async {
+      const double ratio = 2.625;
+      const Offset topLeft = Offset(37.3, 101.7);
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+
+      tester.view.physicalSize = const Size(600 * ratio, 300 * ratio);
+      await tester.pumpWidget(_placedRegion(topLeft));
+      final Rect box = tester.getRect(find.byKey(_boxKey));
+      final Rect wouldPaint = glassSamplingBounds(box, devicePixelRatio: ratio);
+      expect(wouldPaint.height, greaterThan(300 / 2));
+      final RenderGlassSamplingRegion region = tester
+          .renderObject<RenderGlassSamplingRegion>(
+            find.byType(GlassSamplingRegion),
+          );
+      expect(region.enabled, isTrue);
+      expect(region.lastPaintedRegion, isNull);
+      expect(_clipsAboveBackdrops(tester), isEmpty);
+      expect(tester.getRect(find.byKey(_boxKey)), box);
+
+      tester.view.physicalSize = const Size(400 * ratio, 600 * ratio);
+      await tester.pump();
+      expect(region.lastPaintedRegion, wouldPaint);
+      expect(_clipsAboveBackdrops(tester), isNotEmpty);
+    },
+  );
 }
