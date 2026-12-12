@@ -1,6 +1,6 @@
 # glass-blur-last: Blur last in the frosted glass filter so each panel blurs only its own patch
 Status: active
-Updated: 2026-12-12T21:44:37.702Z
+Updated: 2026-12-12T21:44:59.789Z
 Next ids: c4 D2 R1 S1
 
 ## Goal
@@ -19,7 +19,9 @@ Not started.
 
 ## Next step
 
-Invoke interphase:feature with the blur-last request and Work autonomously, then run pipeline setup and drive start for the slug it chooses.
+The drive holds run glass-blur-last (home /Users/satanshumishra/.mitosis/fireplace/glass-blur-last, FEATURE branch feat/glass-blur-last); wait for pipeline drive wait to return, then relay its next sentence and park the thread for the owner's merge.
+
+Needs: D1.
 
 ## Decisions in force
 
