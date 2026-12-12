@@ -1,7 +1,7 @@
 # glass-blur-last: Blur last in the frosted glass filter so each panel blurs only its own patch
 Status: active
-Updated: 2026-12-12T23:58:40.021Z
-Next ids: c4 D3 R1 S1
+Updated: 2026-12-12T23:58:40.284Z
+Next ids: c4 D4 R1 S1
 
 ## Goal
 
@@ -25,6 +25,7 @@ The drive entered review and runs it next.
 
 - D1 hand-off: build blur-last glass through the standard lane: Build it through the standard lane now from main, as the owner asked; the run opens its own pull requests for the owner to merge.
 - D2 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
+- D3 lead: review hang: retry: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
