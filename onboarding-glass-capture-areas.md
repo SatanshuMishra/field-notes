@@ -1,7 +1,7 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: active
-Updated: 2026-12-12T02:13:54.142Z
-Next ids: c5 D3 R1 S1
+Updated: 2026-12-12T02:13:54.402Z
+Next ids: c5 D4 R1 S1
 
 ## Goal
 
@@ -26,6 +26,7 @@ The drive entered review and runs it next.
 
 - D1 hand-off: build the snapped glass sampling regions through the pipeline: Hand the spec to the pipeline drive now; the stress tests on the Note10+, the Mac and the Windows PC run on the built branch before the owner merges.
 - D2 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
+- D3 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
