@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: active
-Updated: 2026-12-12T00:27:40.725Z
+Updated: 2026-12-12T00:32:41.581Z
 Next ids: c5 D2 R1 S1
 
 ## Goal
@@ -20,7 +20,7 @@ The pipeline drive holds the run on branch feat/onboarding-glass-capture-areas (
 
 ## Next step
 
-The drive parked at review on condition usage-limit: code-reviewer agent hit a usage limit; it rechecks the condition and resumes review when it clears.
+The drive entered review and runs it next.
 
 ## Decisions in force
 
