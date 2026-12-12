@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
-Status: active
-Updated: 2026-12-12T04:14:41.583Z
+Status: parked
+Updated: 2026-12-12T04:14:44.979Z
 Next ids: c5 D4 R3 S1
 
 ## Goal
@@ -20,7 +20,7 @@ The drive rests in awaiting-merge on MSP PR #415; the stress tests are done and 
 
 ## Next step
 
-When the soak tests end, read fnbench/results/r415-win-soak-off.log and r415-win-soak-on.log; if only the regions-on soak crashes, recommend turning regions off on Windows in #415, otherwise record the crash as pre-existing; then stop the Windows bench with finish.ps1, close the ssh forward on port 47301, tick c3, report, and park the thread for the owner to merge #415.
+Owner merges MSP PR #415 (https://github.com/SatanshuMishra/field-notes/pull/415) into feat/onboarding-glass-capture-areas; then resume this thread, sync, and run pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug onboarding-glass-capture-areas --name merged so the drive opens the FEATURE pull request.
 
 ## Decisions in force
 
