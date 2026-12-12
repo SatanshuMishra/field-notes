@@ -1,7 +1,7 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: active
-Updated: 2026-12-12T03:35:48.854Z
-Next ids: c5 D4 R2 S1
+Updated: 2026-12-12T03:53:57.673Z
+Next ids: c5 D4 R3 S1
 
 ## Goal
 
@@ -16,11 +16,11 @@ Make every onboarding glass panel blur only a grid-snapped strip around its clus
 
 ## Where things stand
 
-The drive rests in awaiting-merge on MSP PR #415. Stress results so far, regions on vs off: Note10+ still 41 to 55 fps, replay 30 to 36.4, rapid 31.2 to 36.6, raster p50 down about 6 ms, no throttling; frozen-noon screenshots differ in 11,642 px all inside the glass, max 5/255, none outside. Mac default window holds 120 fps both ways but raster p50 rises 0.8 to 1.6 ms; Mac full screen still 116 to 120 fps, raster p50 down 1.1 to 1.8 ms. Windows default window shows no difference at about 58 fps; its still screen draws no frames in either arm. Windows maximized at 4K runs at about 5 fps in both arms with 5.5 to 7 GB of process memory against about 330 MB in the default window; the PC has an RTX 5070 Ti and an AMD Radeon integrated GPU, and which one renders is unverified. The bench app is uninstalled from the Note10+.
+The drive rests in awaiting-merge on MSP PR #415. Stress results so far, regions on vs off: Note10+ still 41 to 55 fps, replay 30 to 36.4, rapid 31.2 to 36.6, raster p50 down about 6 ms, no throttling; frozen-noon screenshots differ in 11,642 px all inside the glass, max 5/255, none outside. Mac default window holds 120 fps both ways but raster p50 rises 0.8 to 1.6 ms; Mac full screen still 116 to 120 fps, raster p50 down 1.1 to 1.8 ms. Windows default window shows no difference at about 58 fps; its still screen draws no frames in either arm. On Windows the bench renders with Impeller OpenGL ES on the RTX 5070 Ti. Maximized on the secondary 4K monitor it runs at 48 to 52 fps in both arms with about 850 MB; maximized on the primary monitor it runs at about 5 fps in both arms, holds 5 to 7 GB of graphics memory, and crashed once in the regions-on arm with a framebuffer creation failure. A regions-off-then-on rerun on the primary monitor is running. The bench app is uninstalled from the Note10+.
 
 ## Next step
 
-When the Windows 4K pass ends, summarise fnbench/results/r415/win/max4k with kit/compare.py, run one replay maximized on the 1440p monitor (maximize_task.ps1 -Show 3 -MoveX 4000, then kit/ab_win.zsh) to separate pixel count from GPU, stop the Windows bench with finish.ps1, close the ssh forward on port 47301, tick c3, report, and park the thread for the owner to merge #415.
+When the primary-monitor rerun ends, read fnbench/results/r415/win/primary and the app's r415b.err.txt for a crash and in which arm, stop the Windows bench with finish.ps1, close the ssh forward on port 47301, tick c3, report, and park the thread for the owner to merge #415.
 
 ## Decisions in force
 
@@ -30,7 +30,7 @@ When the Windows 4K pass ends, summarise fnbench/results/r415/win/max4k with kit
 
 ## Open risks
 
-- R1 Onboarding on the owner's Windows PC maximized at 4K runs at about 5 fps with 5.5 to 7 GB of memory whether regions are on or off; cause unverified, possibly the integrated Radeon GPU running out of video memory. Bears on c3.
+- R2 Onboarding maximized on the owner's primary Windows monitor runs at about 5 fps with 5 to 7 GB of graphics memory in both arms and crashed once (Impeller GLES could not create a framebuffer); the secondary 4K monitor at the same size is fine; cause unverified, possibly cross-adapter presentation. Bears on c3.
 
 ## Settled, do not reopen
 
