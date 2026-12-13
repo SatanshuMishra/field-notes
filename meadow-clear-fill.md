@@ -1,6 +1,6 @@
 # meadow-clear-fill: Stop the meadow painting fully transparent pixels in the vignette and water-mark layer
-Status: active
-Updated: 2026-12-13T23:34:34.411Z
+Status: parked
+Updated: 2026-12-13T23:36:13.792Z
 Next ids: c3 D4 R1 S1
 
 ## Goal
@@ -18,7 +18,9 @@ Not started.
 
 ## Next step
 
-The drive parked at lead for the owner: The run's frozen plan still holds Step vignette-gap, which the 2026-12-13 amendment withdrew: host Impeller's gradient dither makes the vignette's transparent centre change bytes, so no trim keeps I4. The drive restores the original items.json before every build and refuses a new plan id, and mitosis cannot drop a Step from a planned run. Lane 0 therefore fails on every build, the MSP stays blocked, and every route ends back at build. The water-mark work is committed on mitosis/meadow-clear-fill (99903ef1, acf42165). To continue, start a fresh run from the amended spec record, which plans only water-mark-bounds, and rewrite the run's pull request subject and why lines, which still describe the vignette.; it resumes on pipeline drive event --name resume.
+Owner decides whether the vignette trim may drop the dither speckle (up to 2/255 on about a third of the clear centre's pixels in host Impeller, confirmed by a probe in the bench worktree). If yes, start a fresh run with both trims and a criterion allowing only that speckle; if no, start a fresh run from the amended record with water-mark-bounds alone. Either way stop the parked run with pipeline drive stop first.
+
+Needs: D1.
 
 ## Decisions in force
 
