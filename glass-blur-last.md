@@ -1,6 +1,6 @@
 # glass-blur-last: Blur last in the frosted glass filter so each panel blurs only its own patch
 Status: active
-Updated: 2026-12-13T00:26:38.974Z
+Updated: 2026-12-13T00:28:38.330Z
 Next ids: c4 D4 R1 S1
 
 ## Goal
@@ -9,9 +9,9 @@ Swap glassBackdropFilterAt (lib/design/glass/glass_surface.dart) to compose the 
 
 ## Done when
 
-- [ ] c1 glassBackdropFilterAt composes the blur outer and the saturation inner, and the existing composition test pins that order
-- [ ] c2 An Impeller pixel test shows no pixel outside the glass changes and glass interiors stay within a small bound of the previous order over meadow colours
-- [ ] c3 A pull request is open for the owner to merge
+- [x] c1 glassBackdropFilterAt composes the blur outer and the saturation inner, and the existing composition test pins that order evidence: PR #416 swaps glassBackdropFilterAt to compose(outer: blur, inner: saturation matrix); glass_surface_test's _expectedBackdrop expects the new order and the acceptance tests pass
+- [x] c2 An Impeller pixel test shows no pixel outside the glass changes and glass interiors stay within a small bound of the previous order over meadow colours evidence: test/impeller/glass_blur_last_test.dart passes under flutter test --enable-impeller on the PR branch (run 2026-12-12 on a scratch worktree); it fails at 30/255 with a quarter-strength blur and at 18/255 with no saturation; the six regenerated meadow goldens change only in the bottom glass band, worst 1 to 6 of 255
+- [x] c3 A pull request is open for the owner to merge evidence: PR #416 is open on mitosis/glass-blur-last, not a draft
 
 ## Where things stand
 
