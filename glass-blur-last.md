@@ -1,6 +1,6 @@
 # glass-blur-last: Blur last in the frosted glass filter so each panel blurs only its own patch
 Status: parked
-Updated: 2026-12-13T00:28:41.131Z
+Updated: 2026-12-13T00:31:42.372Z
 Next ids: c4 D4 R1 S1
 
 ## Goal
@@ -19,7 +19,7 @@ Not started.
 
 ## Next step
 
-The owner merges PR #416 (feat(glass): blur last so each glass panel blurs only its own patch); then resume_thread glass-blur-last, sync, and run pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug glass-blur-last --name merged.
+The drive entered ci-fix and runs it next.
 
 ## Decisions in force
 
