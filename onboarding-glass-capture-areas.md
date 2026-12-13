@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: parked
-Updated: 2026-12-13T06:00:07.490Z
+Updated: 2026-12-13T06:04:08.597Z
 Next ids: c5 D5 R3 S1
 
 ## Goal
@@ -20,7 +20,7 @@ The drive rests in awaiting-merge on MSP PR #415; the stress tests are done and 
 
 ## Next step
 
-The drive entered lead and runs it next.
+The drive entered review and runs it next.
 
 ## Decisions in force
 
