@@ -1,6 +1,6 @@
 # glass-blur-last: Blur last in the frosted glass filter so each panel blurs only its own patch
 Status: parked
-Updated: 2026-12-13T18:04:17.194Z
+Updated: 2026-12-13T18:04:26.887Z
 Next ids: c4 D5 R1 S1
 
 ## Goal
@@ -19,7 +19,7 @@ Not started.
 
 ## Next step
 
-The drive entered clean-up and runs it next.
+The drive entered ready-pr and the run has ended. The project's version was left alone: release tag v1.13.0 on origin is ahead of 1.0.0, the highest version the version files hold.
 
 ## Decisions in force
 
