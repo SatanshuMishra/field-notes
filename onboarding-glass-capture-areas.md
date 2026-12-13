@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: parked
-Updated: 2026-12-13T18:04:23.079Z
+Updated: 2026-12-13T18:04:31.511Z
 Next ids: c5 D7 R3 S1
 
 ## Goal
@@ -16,11 +16,11 @@ Make every onboarding glass panel blur only a grid-snapped strip around its clus
 
 ## Where things stand
 
-The drive rests in awaiting-merge on MSP PR #415; the stress tests are done and the benches are shut down (Note10+ bench uninstalled, Windows bench stopped with its folder kept).
+FEATURE PR #418 is merged into main and the drive is running clean-up; the benches are shut down (Note10+ bench uninstalled, Windows bench stopped with its folder kept).
 
 ## Next step
 
-The drive entered clean-up and runs it next.
+When pipeline drive wait returns the run in ready-pr after clean-up, report it to the owner and close the thread.
 
 ## Decisions in force
 
