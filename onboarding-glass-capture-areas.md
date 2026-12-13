@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: parked
-Updated: 2026-12-13T18:04:31.511Z
+Updated: 2026-12-13T18:04:33.118Z
 Next ids: c5 D7 R3 S1
 
 ## Goal
@@ -20,7 +20,7 @@ FEATURE PR #418 is merged into main and the drive is running clean-up; the bench
 
 ## Next step
 
-When pipeline drive wait returns the run in ready-pr after clean-up, report it to the owner and close the thread.
+The drive entered ready-pr and the run has ended. The project's version was left alone: release tag v1.13.0 on origin is ahead of 1.0.0, the highest version the version files hold.
 
 ## Decisions in force
 
