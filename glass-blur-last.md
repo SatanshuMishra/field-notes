@@ -1,6 +1,6 @@
 # glass-blur-last: Blur last in the frosted glass filter so each panel blurs only its own patch
 Status: parked
-Updated: 2026-12-13T00:31:42.372Z
+Updated: 2026-12-13T00:32:09.517Z
 Next ids: c4 D4 R1 S1
 
 ## Goal
@@ -19,7 +19,7 @@ Not started.
 
 ## Next step
 
-The drive entered ci-fix and runs it next.
+The drive entered awaiting-merge: pull requests are ready to merge: Android job failed before compiling: Maven Central returned HTTP 429 Too Many Requests on every Kotlin package Gradle needed, including after Gradle's retry. This is a CI network fault that no code change can fix, so rerun the job.; it resumes on pipeline drive event --name merged.
 
 ## Decisions in force
 
