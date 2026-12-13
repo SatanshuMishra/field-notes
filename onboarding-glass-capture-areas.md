@@ -1,6 +1,6 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
-Status: parked
-Updated: 2026-12-13T18:04:33.118Z
+Status: done
+Updated: 2026-12-13T18:04:48.981Z
 Next ids: c5 D7 R3 S1
 
 ## Goal
