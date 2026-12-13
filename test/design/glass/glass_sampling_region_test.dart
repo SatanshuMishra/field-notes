@@ -199,4 +199,82 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'a sampling region grows only what its child paints, not the box that places it',
+    (WidgetTester tester) async {
+      const double ratio = 2;
+      const Key leftPanel = ValueKey<String>('left-panel');
+      const Key movedPanel = ValueKey<String>('moved-panel');
+      tester.view.devicePixelRatio = ratio;
+      tester.view.physicalSize = const Size(800 * ratio, 600 * ratio);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: <Widget>[
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 100,
+                height: 120,
+                child: GlassSamplingRegion(
+                  child: Stack(
+                    children: <Widget>[
+                      const Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 104,
+                        height: 8,
+                        child: SizedBox(),
+                      ),
+                      const Positioned(
+                        left: 40,
+                        top: 10,
+                        width: 48,
+                        height: 48,
+                        child: Center(
+                          child: ColoredBox(
+                            key: leftPanel,
+                            color: Color(0xFF336699),
+                            child: SizedBox.expand(),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 300,
+                        top: 40,
+                        child: Transform.translate(
+                          offset: const Offset(10, 20),
+                          child: const ColoredBox(
+                            key: movedPanel,
+                            color: Color(0xFF993366),
+                            child: SizedBox(width: 60, height: 30),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      final RenderGlassSamplingRegion region = tester
+          .renderObject<RenderGlassSamplingRegion>(
+            find.byType(GlassSamplingRegion),
+          );
+      final Rect painted = tester
+          .getRect(find.byKey(leftPanel))
+          .expandToInclude(tester.getRect(find.byKey(movedPanel)));
+      expect(painted, const Rect.fromLTRB(40, 110, 370, 190));
+      expect(
+        region.lastPaintedRegion,
+        glassSamplingBounds(painted, devicePixelRatio: ratio),
+      );
+    },
+  );
 }

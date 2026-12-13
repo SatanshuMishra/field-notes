@@ -201,20 +201,31 @@ class RenderGlassSamplingRegion extends RenderProxyBox {
     );
   }
 
-  ({Rect local, Rect window}) _regionFromWindow() {
-    final Rect bounds = Offset.zero & size;
+  ({Rect local, Rect window})? _regionFromWindow() {
+    final Rect? held = _heldArea();
+    if (held == null) {
+      return null;
+    }
     final Matrix4 toWindow = getTransformTo(null);
     final Offset? translation = MatrixUtils.getAsTranslation(toWindow);
     if (translation == null) {
-      final Rect grown = bounds.inflate(_reach);
+      final Rect grown = held.inflate(_reach);
       return (local: grown, window: MatrixUtils.transformRect(toWindow, grown));
     }
     final Rect window = glassSamplingBounds(
-      bounds.shift(translation),
+      held.shift(translation),
       devicePixelRatio: _devicePixelRatio,
       reach: _reach,
     );
     return (local: window.shift(-translation), window: window);
+  }
+
+  Rect? _heldArea() {
+    final RenderBox? held = child;
+    if (held == null || !held.hasSize) {
+      return null;
+    }
+    return _paintedAreaOf(held, Matrix4.identity()) ?? Offset.zero & held.size;
   }
 
   void _paintBehindBackdrop(PaintingContext context, Offset offset) {
@@ -241,6 +252,50 @@ class RenderGlassSamplingRegion extends RenderProxyBox {
       ..add(DiagnosticsProperty<Rect?>('lastPaintedRegion', lastPaintedRegion));
   }
 }
+
+Rect? _paintedAreaOf(RenderBox box, Matrix4 toRegion) {
+  if (!_onlyPlacesChildren(box)) {
+    return MatrixUtils.transformRect(toRegion, Offset.zero & box.size);
+  }
+  Rect? area;
+  box.visitChildren((RenderObject child) {
+    if (child is! RenderBox || !child.hasSize) {
+      return;
+    }
+    final Matrix4 toChild = toRegion.clone();
+    box.applyPaintTransform(child, toChild);
+    final Rect? childArea = _paintedAreaOf(child, toChild);
+    if (childArea != null) {
+      area = area?.expandToInclude(childArea) ?? childArea;
+    }
+  });
+  return area;
+}
+
+bool _onlyPlacesChildren(RenderBox box) =>
+    !box.isRepaintBoundary &&
+    switch (box) {
+      RenderStack() ||
+      RenderFlex() ||
+      RenderPadding() ||
+      RenderPositionedBox() ||
+      RenderConstrainedBox() ||
+      RenderLimitedBox() ||
+      RenderTransform() ||
+      RenderFractionalTranslation() ||
+      RenderMouseRegion() ||
+      RenderPointerListener() ||
+      RenderSemanticsAnnotations() ||
+      RenderMetaData() ||
+      RenderIgnorePointer() ||
+      RenderAbsorbPointer() ||
+      RenderExcludeSemantics() ||
+      RenderBlockSemantics() ||
+      RenderMergeSemantics() ||
+      RenderIndexedSemantics() ||
+      RenderGlassSamplingRegion() => true,
+      _ => false,
+    };
 
 bool _composesThroughOffscreen(ContainerLayer layer) => switch (layer) {
   OpacityLayer(:final int? alpha) => alpha != null && alpha < 255,

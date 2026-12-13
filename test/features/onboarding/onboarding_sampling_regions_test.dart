@@ -18,6 +18,7 @@ import 'package:field_notes/features/onboarding/onboarding_frame.dart';
 import 'package:field_notes/state/repository_providers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -225,6 +226,70 @@ void _expectRegionHugsCluster(WidgetTester tester, Finder cluster) {
   );
 }
 
+Rect _windowRectOf(RenderBox box) =>
+    MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
+
+List<RenderBox> _paintedBelow(
+  RenderObject root,
+  bool Function(RenderBox box) paints,
+) {
+  final List<RenderBox> found = <RenderBox>[];
+  void visit(RenderObject node) {
+    if (node is RenderBox && paints(node)) {
+      found.add(node);
+      return;
+    }
+    node.visitChildren(visit);
+  }
+
+  root.visitChildren(visit);
+  return found;
+}
+
+bool _paintsContent(RenderBox box) =>
+    box is RenderBackdropFilter ||
+    box is RenderParagraph ||
+    box is RenderDecoratedBox ||
+    box is RenderCustomPaint ||
+    box is RenderImage;
+
+void _expectDrawnRegionsHugWhatTheyHold(WidgetTester tester, String where) {
+  final double ratio = tester.view.devicePixelRatio;
+  final Rect window = Offset.zero & tester.view.physicalSize / ratio;
+  for (final RenderGlassSamplingRegion region in _enabledRegions(tester)) {
+    final Rect? painted = region.lastPaintedRegion;
+    if (painted == null) {
+      continue;
+    }
+    final List<RenderBox> glass = _paintedBelow(
+      region,
+      (RenderBox box) => box is RenderBackdropFilter,
+    );
+    final List<RenderBox> text = _paintedBelow(
+      region,
+      (RenderBox box) => box is RenderBackdropFilter || box is RenderParagraph,
+    ).whereType<RenderParagraph>().toList();
+    expect(glass.length, greaterThanOrEqualTo(2), reason: '$where $painted');
+    final Rect held = <RenderBox>[
+      ...glass,
+      ...text,
+    ].map(_windowRectOf).reduce((Rect a, Rect b) => a.expandToInclude(b));
+    expect(
+      painted.intersect(window),
+      glassSamplingBounds(held, devicePixelRatio: ratio).intersect(window),
+      reason: '$where region grows more than the glass and text it holds',
+    );
+    for (final RenderBox content in _paintedBelow(region, _paintsContent)) {
+      final Rect drawn = _windowRectOf(content);
+      expect(
+        painted.intersect(drawn),
+        drawn,
+        reason: '$where region clips ${content.runtimeType} at $drawn',
+      );
+    }
+  }
+}
+
 void _expectTopChromeInRegion(ShellLayout layout) {
   _expectInEnabledRegion(
     find.byKey(onboardingProgressKey),
@@ -395,6 +460,49 @@ void main() {
         _expectNoDrawnRegionTallerThanHalf(tester, _landscapePhoneWindow);
         await _close(tester, frame);
       });
+    },
+  );
+
+  testWidgets(
+    'every drawn sampling region hugs the glass and text it holds on every chapter and both layouts',
+    (WidgetTester tester) async {
+      for (final ShellLayout layout in ShellLayout.values) {
+        await _onLayout(layout, () async {
+          for (final OnboardingChapter chapter in OnboardingChapter.values) {
+            if (chapter == OnboardingChapter.year) {
+              continue;
+            }
+            final db.AppDatabase database = await _pump(
+              tester,
+              layout,
+              chapter: chapter,
+              home: OnboardingFrame(layout: layout),
+            );
+            _expectDrawnRegionsHugWhatTheyHold(tester, '$layout $chapter');
+            await _close(tester, database);
+          }
+
+          final db.AppDatabase grown = await _pump(
+            tester,
+            layout,
+            chapter: OnboardingChapter.year,
+            yearPicking: false,
+            home: YearChapter(layout: layout),
+          );
+          await _untilMeadowReady(tester);
+          _expectDrawnRegionsHugWhatTheyHold(tester, '$layout grown year');
+          await _close(tester, grown);
+
+          final db.AppDatabase picking = await _pump(
+            tester,
+            layout,
+            chapter: OnboardingChapter.year,
+            home: YearChapter(layout: layout),
+          );
+          _expectDrawnRegionsHugWhatTheyHold(tester, '$layout picking');
+          await _close(tester, picking);
+        });
+      }
     },
   );
 }
