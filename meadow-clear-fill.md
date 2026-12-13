@@ -1,6 +1,6 @@
 # meadow-clear-fill: Stop the meadow painting fully transparent pixels in the vignette and water-mark layer
 Status: active
-Updated: 2026-12-13T23:14:13.326Z
+Updated: 2026-12-13T23:14:16.667Z
 Next ids: c3 D2 R1 S1
 
 ## Goal
@@ -18,7 +18,9 @@ Not started.
 
 ## Next step
 
-Invoke pipeline:run in the standard lane and have interphase write the brief with Work autonomously.
+Write ~/.mitosis/fireplace/meadow-clear-fill/facts.json, run pipeline setup with slug meadow-clear-fill, then pipeline drive start and one background pipeline drive wait.
+
+Needs: D1.
 
 ## Decisions in force
 
