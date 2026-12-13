@@ -1,7 +1,7 @@
 # meadow-clear-fill: Stop the meadow painting fully transparent pixels in the vignette and water-mark layer
 Status: active
-Updated: 2026-12-13T23:32:07.895Z
-Next ids: c3 D2 R1 S1
+Updated: 2026-12-13T23:32:08.259Z
+Next ids: c3 D3 R1 S1
 
 ## Goal
 
@@ -23,6 +23,7 @@ The drive entered review and runs it next.
 ## Decisions in force
 
 - D1 hand-off: build the vignette gap and water-mark layer bounds through the standard lane: Build the vignette gap and the water-mark layer bounds as one pull request through the standard lane, driven unattended from the handed-off brief.
+- D2 lead: build fail: review: Vignette trim cannot be byte-identical on host Impeller (dither in its clear centre), so the spec withdraws it; the water-mark bounds now keep the water's bottom to match the painted layer; reviewers judge commit acf42165.
 
 ## Open risks
 
