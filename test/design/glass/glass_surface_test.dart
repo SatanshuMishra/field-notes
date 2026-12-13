@@ -90,7 +90,8 @@ void _expectNear(Color actual, Color expected, String reason) {
 
 ui.ImageFilter _expectedBackdrop({double s = 1.6}) {
   return ui.ImageFilter.compose(
-    outer: ColorFilter.matrix(<double>[
+    outer: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+    inner: ColorFilter.matrix(<double>[
       0.213 + 0.787 * s,
       0.715 - 0.715 * s,
       0.072 - 0.072 * s,
@@ -112,7 +113,6 @@ ui.ImageFilter _expectedBackdrop({double s = 1.6}) {
       1,
       0,
     ]),
-    inner: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
   );
 }
 

@@ -183,10 +183,10 @@ ui.ImageFilter glassBackdropFilterAt(
 }) {
   final double sigma = glassBlurSigma * strength;
   return ui.ImageFilter.compose(
-    outer: ColorFilter.matrix(
+    outer: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+    inner: ColorFilter.matrix(
       _saturationMatrix(1 + (saturation - 1) * strength),
     ),
-    inner: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
   );
 }
 
