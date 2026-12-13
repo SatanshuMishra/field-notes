@@ -1,7 +1,7 @@
 # meadow-clear-fill: Stop the meadow painting fully transparent pixels in the vignette and water-mark layer
 Status: active
-Updated: 2026-12-13T23:04:33.794Z
-Next ids: c3 D1 R1 S1
+Updated: 2026-12-13T23:14:13.326Z
+Next ids: c3 D2 R1 S1
 
 ## Goal
 
@@ -21,6 +21,8 @@ Not started.
 Invoke pipeline:run in the standard lane and have interphase write the brief with Work autonomously.
 
 ## Decisions in force
+
+- D1 hand-off: build the vignette gap and water-mark layer bounds through the standard lane: Build the vignette gap and the water-mark layer bounds as one pull request through the standard lane, driven unattended from the handed-off brief.
 
 ## Open risks
 
