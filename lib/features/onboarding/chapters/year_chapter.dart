@@ -849,9 +849,9 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
       right: row ? 0 : metrics.controls.right,
       bottom: row ? _macRowBottom : gesture + metrics.controls.bottom,
       child: OnboardingSwipeLayer(
-        child: GlassSamplingRegion(
-          enabled: !locked,
-          child: Center(
+        child: Center(
+          child: GlassSamplingRegion(
+            enabled: !locked,
             child: Column(
               key: meadowPickingControlsKey,
               mainAxisSize: MainAxisSize.min,

@@ -211,6 +211,20 @@ void _expectNoDrawnRegionTallerThanHalf(WidgetTester tester, Size window) {
   }
 }
 
+void _expectRegionHugsCluster(WidgetTester tester, Finder cluster) {
+  final RenderGlassSamplingRegion region = tester
+      .renderObject<RenderGlassSamplingRegion>(
+        find.ancestor(of: cluster, matching: find.byType(GlassSamplingRegion)),
+      );
+  expect(
+    region.lastPaintedRegion,
+    glassSamplingBounds(
+      tester.getRect(cluster),
+      devicePixelRatio: tester.view.devicePixelRatio,
+    ),
+  );
+}
+
 void _expectTopChromeInRegion(ShellLayout layout) {
   _expectInEnabledRegion(
     find.byKey(onboardingProgressKey),
@@ -297,6 +311,10 @@ void main() {
             _expectInEnabledRegion(find.byKey(key), '$layout $circle');
           }
           _expectSmallRegions(tester, layout);
+          _expectRegionHugsCluster(
+            tester,
+            find.byKey(meadowPickingControlsKey),
+          );
           await _close(tester, picking);
         });
       }
