@@ -1,7 +1,7 @@
 # onboarding-glass-capture-areas: Onboarding glass reads snapped shared capture areas instead of the whole screen
 Status: parked
-Updated: 2026-12-13T06:04:08.597Z
-Next ids: c5 D5 R3 S1
+Updated: 2026-12-13T06:04:08.879Z
+Next ids: c5 D6 R3 S1
 
 ## Goal
 
@@ -28,6 +28,7 @@ The drive entered review and runs it next.
 - D2 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D3 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D4 lead: review fail: retry: the lead reason stays in the run home for a review-loop failure
+- D5 lead: validate feature-lead: review: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
