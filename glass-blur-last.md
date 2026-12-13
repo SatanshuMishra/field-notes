@@ -1,6 +1,6 @@
 # glass-blur-last: Blur last in the frosted glass filter so each panel blurs only its own patch
 Status: active
-Updated: 2026-12-13T00:22:58.426Z
+Updated: 2026-12-13T00:24:20.918Z
 Next ids: c4 D4 R1 S1
 
 ## Goal
@@ -19,7 +19,7 @@ Not started.
 
 ## Next step
 
-The drive entered validate and runs it next.
+The drive entered ship-check and runs it next.
 
 ## Decisions in force
 
