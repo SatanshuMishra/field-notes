@@ -6,6 +6,19 @@ Write the entries in plain English for the people who use Field Notes: say clear
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-14
+
+This release makes setting up Field Notes smoother on older phones and on Windows. Your meadow looks the same as before.
+
+### Improved
+
+- On older phones such as the Galaxy Note10+, setting up Field Notes is smoother: once your year has grown, the meadow moves smoothly instead of stuttering, and replaying the year stutters less.
+- On Windows, the year that grows during setup and its replay now play smoothly in a normal-sized window.
+
+### Fixed
+
+- On Windows, replaying your year during setup several times in a row no longer closes Field Notes in a normal-sized window. With the window maximized on a 4K screen, it can still close.
+
 ## [1.13.0] - 2026-12-11
 
 This release lets you choose where each year's flowers grow and save your meadow as a picture, and makes setting up, updating and resetting Field Notes clearer.
