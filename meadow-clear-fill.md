@@ -1,6 +1,6 @@
 # meadow-clear-fill: Stop the meadow painting fully transparent pixels in the vignette and water-mark layer
 Status: parked
-Updated: 2026-12-14T06:40:03.838Z
+Updated: 2026-12-14T06:41:23.623Z
 Next ids: c3 D6 R1 S1
 
 ## Goal
@@ -14,11 +14,13 @@ Cut the meadow's GPU fill without changing a single pixel: draw the vignette onl
 
 ## Where things stand
 
-Run meadow-clear-trim is set up on FEATURE branch feat/meadow-clear-trim; the drive builds it.
+Run meadow-clear-trim is in awaiting-merge: PR #419 (mitosis/meadow-clear-trim into feat/meadow-clear-trim) is open and ready; its Impeller pixel tests pass locally (7 of 7) and its macos, windows and android CI jobs were still running when parked.
 
 ## Next step
 
-The drive entered awaiting-merge: pull requests are ready to merge; it resumes on pipeline drive event --name merged.
+Owner merges PR #419 into feat/meadow-clear-trim; then resume this thread and send pipeline drive event --name merged for slug meadow-clear-trim.
+
+Needs: D4.
 
 ## Decisions in force
 
