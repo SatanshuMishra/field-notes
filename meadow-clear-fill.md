@@ -1,6 +1,6 @@
 # meadow-clear-fill: Stop the meadow painting fully transparent pixels in the vignette and water-mark layer
 Status: parked
-Updated: 2026-12-14T06:50:17.267Z
+Updated: 2026-12-14T06:50:27.378Z
 Next ids: c3 D6 R1 S1
 
 ## Goal
@@ -25,7 +25,6 @@ Needs: D4.
 ## Decisions in force
 
 - D4 hand-off: build both trims as run meadow-clear-trim through the standard lane: Build both trims as one pull request through the standard lane from docs/specs/meadow-clear-trim, driven unattended; the vignette's pixel test is byte-exact outside its gap and at most 2/255 inside it, and the water-mark layer trims only its right edge.
-- D5 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
