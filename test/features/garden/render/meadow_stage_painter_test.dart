@@ -138,6 +138,14 @@ bool _masksWithDstIn(_Call call) =>
     call.name == 'drawImageRect' &&
     (call.arguments[3]! as Paint).blendMode == BlendMode.dstIn;
 
+Rect _drawnOvalBounds(_Call call) {
+  final Rect oval = call.arguments[0]! as Rect;
+  final Paint paint = call.arguments[1]! as Paint;
+  return paint.style == PaintingStyle.stroke
+      ? oval.inflate(paint.strokeWidth / 2)
+      : oval;
+}
+
 class _Sprite {
   const _Sprite({
     required this.image,
@@ -760,7 +768,18 @@ void main() {
       ];
       expect(holding, hasLength(1));
       final (int open, int close) = holding.single;
-      expect(frame.calls[open].arguments[0], water);
+      final Rect reach = <Rect>[
+        for (final int mark in marks) _drawnOvalBounds(frame.calls[mark]),
+      ].reduce((Rect a, Rect b) => a.expandToInclude(b)).inflate(1);
+      expect(
+        frame.calls[open].arguments[0],
+        Rect.fromLTRB(
+          water.left,
+          water.top,
+          math.min(water.right, reach.right),
+          water.bottom,
+        ),
+      );
       for (final int mark in marks) {
         final Paint paint = frame.calls[mark].arguments[1]! as Paint;
         expect(paint.shader, isNull, reason: 'drawOval $mark');
