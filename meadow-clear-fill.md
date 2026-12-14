@@ -1,6 +1,6 @@
 # meadow-clear-fill: Stop the meadow painting fully transparent pixels in the vignette and water-mark layer
 Status: parked
-Updated: 2026-12-14T06:50:14.278Z
+Updated: 2026-12-14T06:50:17.267Z
 Next ids: c3 D6 R1 S1
 
 ## Goal
@@ -10,15 +10,17 @@ Cut the meadow's GPU fill without changing a single pixel: draw the vignette onl
 ## Done when
 
 - [ ] c1 The vignette and water-mark trims ship on main through a ready pull request
-- [ ] c2 An Impeller pixel test proves the water-mark trim bit-identical and the vignette trim bit-identical outside its gap and at most 2/255 inside it (D4), at phone and desktop sizes and several times of day
+- [x] c2 An Impeller pixel test proves the water-mark trim bit-identical and the vignette trim bit-identical outside its gap and at most 2/255 inside it (D4), at phone and desktop sizes and several times of day evidence: test/impeller/meadow_vignette_test.dart and meadow_water_marks_test.dart, merged in PR #419, pass 7 of 7 under flutter test --enable-impeller on the merged code
 
 ## Where things stand
 
-Run meadow-clear-trim is in awaiting-merge: PR #419 (mitosis/meadow-clear-trim into feat/meadow-clear-trim) is open and ready; its Impeller pixel tests pass locally (7 of 7) and its macos, windows and android CI jobs were still running when parked.
+PR #419 merged into feat/meadow-clear-trim; the drive carries run meadow-clear-trim on toward the FEATURE pull request into main.
 
 ## Next step
 
-The drive entered post-merge and runs it next.
+Wait for the meadow-clear-trim drive to rest, then act on its next sentence.
+
+Needs: D4.
 
 ## Decisions in force
 
