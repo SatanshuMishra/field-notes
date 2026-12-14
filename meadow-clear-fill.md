@@ -1,6 +1,6 @@
 # meadow-clear-fill: Stop the meadow painting fully transparent pixels in the vignette and water-mark layer
 Status: parked
-Updated: 2026-12-14T05:53:29.065Z
+Updated: 2026-12-14T05:53:38.545Z
 Next ids: c3 D5 R1 S1
 
 ## Goal
@@ -18,9 +18,9 @@ Not started.
 
 ## Next step
 
-Owner decides whether the vignette trim may drop the dither speckle (up to 2/255 on about a third of the clear centre's pixels in host Impeller, confirmed by a probe in the bench worktree). If yes, start a fresh run with both trims and a criterion allowing only that speckle; if no, start a fresh run from the amended record with water-mark-bounds alone. Either way stop the parked run with pipeline drive stop first.
+Run pipeline setup and pipeline drive start for slug meadow-clear-trim from docs/specs/meadow-clear-trim, then wait for the drive to rest.
 
-Needs: D1.
+Needs: D4.
 
 ## Decisions in force
 
