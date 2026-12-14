@@ -1,6 +1,6 @@
 # meadow-clear-fill: Stop the meadow painting fully transparent pixels in the vignette and water-mark layer
 Status: parked
-Updated: 2026-12-14T14:14:35.221Z
+Updated: 2026-12-14T14:14:55.613Z
 Next ids: c3 D6 R1 S1
 
 ## Goal
@@ -9,16 +9,16 @@ Cut the meadow's GPU fill without changing a single pixel: draw the vignette onl
 
 ## Done when
 
-- [ ] c1 The vignette and water-mark trims ship on main through a ready pull request
+- [x] c1 The vignette and water-mark trims ship on main through a ready pull request evidence: ready FEATURE PR #420 merged into main at 2093ddbc; the drive ended run meadow-clear-trim in ready-pr after clean-up
 - [x] c2 An Impeller pixel test proves the water-mark trim bit-identical and the vignette trim bit-identical outside its gap and at most 2/255 inside it (D4), at phone and desktop sizes and several times of day evidence: test/impeller/meadow_vignette_test.dart and meadow_water_marks_test.dart, merged in PR #419, pass 7 of 7 under flutter test --enable-impeller on the merged code
 
 ## Where things stand
 
-FEATURE PR #420 merged into main at 2093ddbc, and the user checkout's main is fast-forwarded to it; the drive runs clean-up for run meadow-clear-trim while this session waits on it.
+Both trims are on main; run meadow-clear-trim ended in ready-pr. The stopped run meadow-clear-fill still leaves branch feat/meadow-clear-fill (local and origin) and a worktree on mitosis/meadow-clear-fill, all superseded.
 
 ## Next step
 
-Wait for the meadow-clear-trim drive to finish clean-up, then tick c1 and close the thread.
+The work is done and the thread can close.
 
 ## Decisions in force
 
