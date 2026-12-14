@@ -23,6 +23,9 @@ import 'package:flutter/rendering.dart';
 
 const double meadowDimmedOpacity = 0.2;
 const double meadowSpotRadius = 26;
+const Offset meadowVignetteCentre = Offset(700, 268.8);
+const Size meadowVignetteRadii = Size(1120, 576);
+const double meadowVignetteClearStop = 0.62;
 
 const Rect _world = Rect.fromLTWH(0, 0, meadowWorldWidth, meadowWorldHeight);
 const double _faint = 0.004;
@@ -47,8 +50,7 @@ const Offset _shootingLength = Offset(45, 1);
 const double _shootingTilt = -24 * _degrees;
 const Rect _shootingTrail = Rect.fromLTWH(-45, -1, 90, 2);
 const double _spotReach = meadowSpotRadius * math.sqrt2;
-const Offset _vignetteCentre = Offset(700, 268.8);
-const Size _vignetteRadii = Size(1120, 576);
+const double _vignetteGapStop = 0.58;
 const double _pocketStop = 0.68;
 const double _fallStop = 0.7;
 const Offset _lakeMistCentre = Offset(0.5, 0.55);
@@ -93,6 +95,64 @@ String? meadowStageCaption({
     return null;
   }
   return growthPoint >= daysInYear ? '$year' : '$year · still growing';
+}
+
+Rect? meadowVignetteGap(Rect visible) {
+  final double a = _vignetteGapStop * meadowVignetteRadii.width;
+  final double b = _vignetteGapStop * meadowVignetteRadii.height;
+  final double dx = math.max(
+    (visible.left - meadowVignetteCentre.dx).abs(),
+    (visible.right - meadowVignetteCentre.dx).abs(),
+  );
+  if (visible.isEmpty || dx >= a) {
+    return null;
+  }
+  final double h = b * math.sqrt(1 - (dx / a) * (dx / a));
+  return Rect.fromLTRB(
+    visible.left,
+    meadowVignetteCentre.dy - h,
+    visible.right,
+    meadowVignetteCentre.dy + h,
+  );
+}
+
+void paintMeadowVignette(
+  Canvas canvas, {
+  required MeadowViewport viewport,
+  required Size size,
+}) {
+  final Rect visible = Rect.fromPoints(
+    viewport.toWorld(Offset.zero),
+    viewport.toWorld(size.bottomRight(Offset.zero)),
+  ).intersect(_world);
+  final Rect? gap = meadowVignetteGap(visible);
+  final Paint paint = Paint()..shader = meadowVignetteShader;
+  void draw() => meadowDrawUnit(
+    canvas,
+    box: _world,
+    centre: meadowVignetteCentre,
+    radii: meadowVignetteRadii,
+    paint: paint,
+  );
+  if (gap == null) {
+    draw();
+    return;
+  }
+  final List<Rect> parts = <Rect>[
+    Rect.fromLTRB(_world.left, _world.top, _world.right, gap.top),
+    Rect.fromLTRB(_world.left, gap.bottom, _world.right, _world.bottom),
+    Rect.fromLTRB(_world.left, gap.top, gap.left, gap.bottom),
+    Rect.fromLTRB(gap.right, gap.top, _world.right, gap.bottom),
+  ];
+  for (final Rect part in parts) {
+    if (part.width > 0 && part.height > 0) {
+      canvas
+        ..save()
+        ..clipRect(part, doAntiAlias: false);
+      draw();
+      canvas.restore();
+    }
+  }
 }
 
 class MeadowStagePainter extends CustomPainter {
@@ -185,7 +245,7 @@ class MeadowStagePainter extends CustomPainter {
     _paintRays(canvas);
     creatures.paintFireflies(canvas, fireflies);
     _paintSpot(canvas);
-    _paintVignette(canvas);
+    paintMeadowVignette(canvas, viewport: viewport, size: size);
     _paintCaption(canvas);
     canvas.restore();
   }
@@ -789,16 +849,6 @@ class MeadowStagePainter extends CustomPainter {
       ..restore();
   }
 
-  void _paintVignette(Canvas canvas) {
-    meadowDrawUnit(
-      canvas,
-      box: _world,
-      centre: _vignetteCentre,
-      radii: _vignetteRadii,
-      paint: Paint()..shader = _vignette,
-    );
-  }
-
   void _paintCaption(Canvas canvas) {
     final String? text = caption;
     if (mode == MeadowSceneMode.full || text == null || text.isEmpty) {
@@ -1117,11 +1167,11 @@ final ui.Gradient _spotGlow = ui.Gradient.radial(
   <double>[0, 0.7],
 );
 
-final ui.Gradient _vignette = ui.Gradient.radial(
+final ui.Gradient meadowVignetteShader = ui.Gradient.radial(
   Offset.zero,
   1,
   <Color>[_clear(_vignetteShade), _clear(_vignetteShade), _vignetteShade],
-  <double>[0, 0.62, 1],
+  <double>[0, meadowVignetteClearStop, 1],
 );
 
 double _normal(double x) {
