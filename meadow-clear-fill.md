@@ -1,6 +1,6 @@
 # meadow-clear-fill: Stop the meadow painting fully transparent pixels in the vignette and water-mark layer
-Status: parked
-Updated: 2026-12-14T14:14:55.613Z
+Status: done
+Updated: 2026-12-14T14:14:57.555Z
 Next ids: c3 D6 R1 S1
 
 ## Goal
