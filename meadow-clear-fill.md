@@ -1,6 +1,6 @@
 # meadow-clear-fill: Stop the meadow painting fully transparent pixels in the vignette and water-mark layer
 Status: parked
-Updated: 2026-12-14T06:38:58.683Z
+Updated: 2026-12-14T06:40:03.838Z
 Next ids: c3 D6 R1 S1
 
 ## Goal
@@ -18,7 +18,7 @@ Run meadow-clear-trim is set up on FEATURE branch feat/meadow-clear-trim; the dr
 
 ## Next step
 
-The drive entered ship and runs it next.
+The drive entered awaiting-merge: pull requests are ready to merge; it resumes on pipeline drive event --name merged.
 
 ## Decisions in force
 
