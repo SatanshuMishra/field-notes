@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:field_notes/features/garden/render/meadow_layers.dart';
@@ -23,21 +24,40 @@ class MeadowWaterMark {
   }
 }
 
+Rect _unionOf(Iterable<Rect> rects) =>
+    rects.reduce((Rect a, Rect b) => a.expandToInclude(b));
+
+Rect? meadowWaterMarkLayerBounds(
+  List<MeadowWaterMark> marks,
+  List<MeadowImage> water,
+) {
+  if (marks.isEmpty || water.isEmpty) {
+    return null;
+  }
+  final Rect wet = _unionOf(water.map((MeadowImage tile) => tile.rect));
+  final Rect reach = _unionOf(marks.map((MeadowWaterMark mark) => mark.bounds))
+      .inflate(1);
+  if (!reach.overlaps(wet)) {
+    return null;
+  }
+  return Rect.fromLTRB(
+    wet.left,
+    wet.top,
+    math.min(wet.right, reach.right),
+    wet.bottom,
+  );
+}
+
 void paintMeadowWaterMarks(
   Canvas canvas, {
   required List<MeadowWaterMark> marks,
   required MeadowLayers layers,
 }) {
-  final List<MeadowImage> water = layers.water;
-  if (marks.isEmpty || water.isEmpty) {
+  final Rect? bounds = meadowWaterMarkLayerBounds(marks, layers.water);
+  if (bounds == null) {
     return;
   }
-  canvas.saveLayer(
-    water
-        .map((MeadowImage tile) => tile.rect)
-        .reduce((Rect a, Rect b) => a.expandToInclude(b)),
-    Paint(),
-  );
+  canvas.saveLayer(bounds, Paint());
   for (final MeadowWaterMark mark in marks) {
     final double? stroke = mark.stroke;
     canvas.drawOval(
