@@ -4,22 +4,21 @@ import 'package:flutter/widgets.dart';
 
 import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
-import 'package:field_notes/design/icons/capture_icons.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
+import 'package:field_notes/design/log_drawings/log_drawing.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/capture/core/capture_route.dart';
 
-import 'capture_scraps.dart';
-
-const String captureChooserSubtitle = 'how do you want to plant today?';
-
 const Key captureChooserTapeKey = ValueKey<String>('capture-chooser-tape');
 
 Key captureChooserRowKey(EntryType type) =>
     ValueKey<String>('capture-chooser-row-${type.id}');
+
+Key captureChooserDrawingKey(EntryType type) =>
+    ValueKey<String>('capture-chooser-drawing-${type.id}');
 
 const double _pageMaxWidth = 572;
 const double _pageMargin = 16;
@@ -27,9 +26,6 @@ const double _pagePaddingTop = 26;
 const double _pagePaddingHorizontal = 32;
 const double _pagePaddingBottom = 35;
 const double _pageTiltDegrees = -0.6;
-const double _pageFirstRule = 31;
-const double _pageRulePeriod = 32;
-const double _pageRuleAlpha = 0.15;
 
 const double _tapeOverhang = 12;
 const Size _tapeSize = Size(104, 24);
@@ -37,40 +33,48 @@ const double _tapeTiltDegrees = -2.5;
 const double _tapeAlpha = 0.9;
 const double _tapeNotch = 0.03;
 
-const double _subtitleSize = 20;
-const double _subtitleLineHeight = 1.2;
-const double _subtitleGap = 2;
-const double _scrapsGap = 22;
+const double _drawingsGap = 24;
+const double _drawingWidth = 150;
+const double _drawingLabelGap = 6;
+const double _drawingLabelSize = 24;
+const double _drawingCaptionSize = 17;
+const double _drawingLineHeight = 1.1;
+const double _choiceGap = 4;
+const double _choiceRunGap = 20;
+const EdgeInsets _choicePadding = EdgeInsets.all(8);
+const double _unavailableDrawingOpacity = 0.45;
+const double _textProbe = 1;
 
 const double _sheetPaddingTop = 10;
 const double _sheetPaddingHorizontal = 16;
 const double _sheetPaddingBottom = 22;
-const double _sheetSubtitleSize = 12;
-const double _sheetSubtitleGap = 1;
-const double _sheetRowsGap = 15;
+const double _sheetRowsGap = 14;
 
 const double _rowGap = 9;
 const double _rowBorderWidth = 1.5;
-const double _rowIconGap = 12;
-const double _rowPaddingVertical = 13;
+const double _rowDrawingGap = 10;
+const double _rowDrawingHeight = 28;
+const double _rowPaddingVertical = 10;
 const double _rowPaddingHorizontal = 15;
-const double _rowIconSize = 20;
 const double _rowCaptionLineHeight = 1.1;
 
 const BorderRadius _rowRadius = BorderRadius.all(
   Radius.circular(Shapes.radiusMd),
 );
 
-CaptureGlyph _glyphFor(EntryType type) {
-  switch (type) {
-    case EntryType.text:
-      return CaptureGlyph.pencil;
-    case EntryType.voice:
-      return CaptureGlyph.mic;
-    case EntryType.video:
-      return CaptureGlyph.video;
-  }
-}
+bool _textEnlarged(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(_textProbe) > _textProbe;
+
+LogDrawingKind _drawingKindFor(EntryType type) => switch (type) {
+  EntryType.text => LogDrawingKind.note,
+  EntryType.voice => LogDrawingKind.voice,
+  EntryType.video => LogDrawingKind.video,
+};
+
+String _semanticsLabel(CaptureOption option, String? unavailableLine) =>
+    unavailableLine == null
+    ? option.label
+    : '${option.label}\n$unavailableLine';
 
 class CaptureChooserSheet extends StatelessWidget {
   const CaptureChooserSheet({
@@ -97,11 +101,8 @@ class CaptureChooserSheet extends StatelessWidget {
     return _isSheet ? _buildSheet(context) : _buildPanel(context);
   }
 
-  Color _ruleColor(BuildContext context) =>
-      context.colors.ink.withValues(alpha: _pageRuleAlpha);
-
   Widget _buildPanel(BuildContext context) {
-    final bool textEnlarged = captureTextEnlarged(context);
+    final bool textEnlarged = _textEnlarged(context);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
@@ -117,21 +118,14 @@ class CaptureChooserSheet extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: <Widget>[
-                RuledPaper(
-                  color: _ruleColor(context),
-                  firstRule: _pageFirstRule,
-                  period: _pageRulePeriod,
-                  inset: Shapes.outlineWidth,
-                  cornerRadius: Shapes.radiusLg,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      _pagePaddingHorizontal,
-                      _pagePaddingTop,
-                      _pagePaddingHorizontal,
-                      _pagePaddingBottom,
-                    ),
-                    child: _buildPageBody(context),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    _pagePaddingHorizontal,
+                    _pagePaddingTop,
+                    _pagePaddingHorizontal,
+                    _pagePaddingBottom,
                   ),
+                  child: _buildPageBody(context),
                 ),
                 Positioned(
                   top: -_tapeOverhang,
@@ -165,49 +159,45 @@ class CaptureChooserSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildPageBody(BuildContext context) {
-    final FieldNotesTextStyles textStyles = context.textStyles;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Text(title, style: textStyles.title, textAlign: TextAlign.center),
-        const SizedBox(height: _subtitleGap),
-        Text(
-          captureChooserSubtitle,
-          style: textStyles.accent.copyWith(
-            fontSize: _subtitleSize,
-            height: _subtitleLineHeight,
-          ),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: _scrapsGap),
-        CaptureScraps(
-          availableTypes: availableTypes,
-          unavailableLabel: unavailableLabel,
-          onSelected: onOptionSelected,
-        ),
-      ],
-    );
-  }
+  String? _unavailableLineFor(CaptureOption option) =>
+      availableTypes.contains(option.type) ? null : unavailableLabel;
 
-  Widget _buildSheetBody(BuildContext context) {
-    final FieldNotesTextStyles textStyles = context.textStyles;
+  Widget _buildPageBody(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Text(
           title,
-          style: textStyles.sectionSerif,
+          style: context.textStyles.title,
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: _sheetSubtitleGap),
+        const SizedBox(height: _drawingsGap),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: _choiceGap,
+          runSpacing: _choiceRunGap,
+          children: <Widget>[
+            for (final CaptureOption option in captureOptions)
+              _CaptureDrawingChoice(
+                option: option,
+                unavailableLine: _unavailableLineFor(option),
+                onSelected: onOptionSelected,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSheetBody(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
         Text(
-          captureChooserSubtitle,
-          style: textStyles.subtitleAccent.copyWith(
-            fontSize: _sheetSubtitleSize,
-          ),
+          title,
+          style: context.textStyles.sectionSerif,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: _sheetRowsGap),
@@ -216,8 +206,7 @@ class CaptureChooserSheet extends StatelessWidget {
           if (index > 0) const SizedBox(height: _rowGap),
           _CaptureOptionRow(
             option: option,
-            isAvailable: availableTypes.contains(option.type),
-            unavailableLabel: unavailableLabel,
+            unavailableLine: _unavailableLineFor(option),
             onSelected: onOptionSelected,
           ),
         ],
@@ -226,17 +215,83 @@ class CaptureChooserSheet extends StatelessWidget {
   }
 }
 
-class _CaptureOptionRow extends StatelessWidget {
-  const _CaptureOptionRow({
+class _CaptureDrawingChoice extends StatelessWidget {
+  const _CaptureDrawingChoice({
     required this.option,
-    required this.isAvailable,
-    required this.unavailableLabel,
+    required this.unavailableLine,
     required this.onSelected,
   });
 
   final CaptureOption option;
-  final bool isAvailable;
-  final String unavailableLabel;
+  final String? unavailableLine;
+  final ValueChanged<EntryType> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final FieldNotesColors colors = context.colors;
+    final TextStyle hand = context.textStyles.accent.copyWith(
+      height: _drawingLineHeight,
+    );
+    final String? reason = unavailableLine;
+    final bool available = reason == null;
+    return Pressable(
+      key: captureChooserRowKey(option.type),
+      label: _semanticsLabel(option, reason),
+      onPressed: available ? () => onSelected(option.type) : null,
+      borderRadius: _rowRadius,
+      child: Padding(
+        padding: _choicePadding,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: _drawingWidth),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Opacity(
+                opacity: available ? 1 : _unavailableDrawingOpacity,
+                child: LogDrawing(
+                  key: captureChooserDrawingKey(option.type),
+                  kind: _drawingKindFor(option.type),
+                  cut: LogDrawingCut.large,
+                  width: _drawingWidth,
+                ),
+              ),
+              const SizedBox(height: _drawingLabelGap),
+              Text(
+                option.label,
+                textAlign: TextAlign.center,
+                style: hand.copyWith(
+                  fontSize: _drawingLabelSize,
+                  fontWeight: FontWeight.w700,
+                  color: available ? colors.ink : colors.muted,
+                ),
+              ),
+              if (reason != null)
+                Text(
+                  reason,
+                  textAlign: TextAlign.center,
+                  style: hand.copyWith(
+                    fontSize: _drawingCaptionSize,
+                    fontWeight: FontWeight.w500,
+                    color: colors.muted,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CaptureOptionRow extends StatelessWidget {
+  const _CaptureOptionRow({
+    required this.option,
+    required this.unavailableLine,
+    required this.onSelected,
+  });
+
+  final CaptureOption option;
+  final String? unavailableLine;
   final ValueChanged<EntryType> onSelected;
 
   bool get _isPrimary => option.type == EntryType.text;
@@ -246,18 +301,16 @@ class _CaptureOptionRow extends StatelessWidget {
     final FieldNotesColors colors = context.colors;
     final FieldNotesTextStyles textStyles = context.textStyles;
     final FieldNotesShadows shadows = context.shadows;
+    final String? reason = unavailableLine;
+    final bool available = reason == null;
     final Color foreground = _isPrimary ? Palette.onAccent : colors.ink;
-    final VoidCallback? select = isAvailable
-        ? () => onSelected(option.type)
-        : null;
-    final String caption = isAvailable ? option.description : unavailableLabel;
-    final TextStyle captionStyle = textStyles.subtitleAccent.copyWith(
+    final TextStyle reasonStyle = textStyles.subtitleAccent.copyWith(
       height: _rowCaptionLineHeight,
     );
     return Pressable(
       key: captureChooserRowKey(option.type),
-      label: '${option.label}\n$caption',
-      onPressed: select,
+      label: _semanticsLabel(option, reason),
+      onPressed: available ? () => onSelected(option.type) : null,
       borderRadius: _rowRadius,
       paintsHover: false,
       builder: (BuildContext context, bool hovered) => HoverFill(
@@ -276,14 +329,21 @@ class _CaptureOptionRow extends StatelessWidget {
             horizontal: _rowPaddingHorizontal,
           ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              CaptureIcon(
-                glyph: _glyphFor(option.type),
-                color: foreground,
-                size: _rowIconSize,
+              Opacity(
+                opacity: available ? 1 : _unavailableDrawingOpacity,
+                child: LogDrawing(
+                  key: captureChooserDrawingKey(option.type),
+                  kind: _drawingKindFor(option.type),
+                  cut: _isPrimary
+                      ? LogDrawingCut.smallOnRose
+                      : LogDrawingCut.small,
+                  height: _rowDrawingHeight,
+                ),
               ),
-              const SizedBox(width: _rowIconGap),
-              Expanded(
+              const SizedBox(width: _rowDrawingGap),
+              Flexible(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,15 +352,16 @@ class _CaptureOptionRow extends StatelessWidget {
                       option.label,
                       style: textStyles.labelSans.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: foreground,
+                        color: available ? foreground : colors.muted,
                       ),
                     ),
-                    Text(
-                      caption,
-                      style: _isPrimary
-                          ? captionStyle.copyWith(color: Palette.onAccent)
-                          : captionStyle,
-                    ),
+                    if (reason != null)
+                      Text(
+                        reason,
+                        style: _isPrimary
+                            ? reasonStyle.copyWith(color: Palette.onAccent)
+                            : reasonStyle,
+                      ),
                   ],
                 ),
               ),
