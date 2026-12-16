@@ -1,7 +1,7 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T18:03:35.704Z
-Next ids: c9 D9 R3 S2
+Updated: 2026-12-16T18:03:36.097Z
+Next ids: c9 D10 R3 S2
 
 ## Goal
 
@@ -35,6 +35,7 @@ The drive parked at lead for the owner: The Android failure on PR 424 was a Mave
 - D5 lead: ship fail: review: Moved the lead-added first-log region test out of meadow-arrows' file into a new file on hand-drawn-flowers, which clears the exit 7 crossing; the changed tests go to review.
 - D7 lead: ship fail: retry: The owner rewrote mitosis/hand-drawn-flowers with identical content and reset its ship record. Its history no longer touches the baselines or the meadow-arrows test, and every remaining undeclared path is excused, so ship can succeed.
 - D8 lead: ci-fix unfixable: park: The android check on PR 424 failed on a Maven Central 429 before compiling, which is a runner network fault. The failed job was rerun, and on the same head 2ebfc5c0 android, macos and windows now all pass. The drive will not retry ci-fix for this failure, and no code change is correct, so the run waits for the owner to resume it from ci-fix (or awaiting-merge) now that the checks are green.
+- D9 lead: ci-fix unfixable: park: The Android failure on PR 424 was a Maven Central 429 rate limit on the CI runner, outside anything this run can change. The failed job was rerun, and android, macos and windows all pass on head 2ebfc5c0. The owner has since merged all four part PRs (422, 423, 424, 425) into feat/ship-1-14-canvas, and no FEATURE PR is open yet. The drive will not retry ci-fix for this failure and no code change is correct, so the run waits for the owner to resume it from post-merge.
 
 ## Open risks
 
