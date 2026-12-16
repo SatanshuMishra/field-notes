@@ -1,7 +1,7 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T23:08:30.404Z
-Next ids: c9 D14 R3 S3
+Updated: 2026-12-16T23:08:30.710Z
+Next ids: c9 D15 R3 S3
 
 ## Goal
 
@@ -38,6 +38,7 @@ The drive entered review and runs it next.
 - D11 lead: validate feature-lead: review: the lead reason stays in the run home for a review-loop failure
 - D12 lead: validate feature-lead: review: the lead reason stays in the run home for a review-loop failure
 - D13 lead: validate feature-lead: validate: the lead reason stays in the run home for a review-loop failure
+- D14 lead: validate feature-lead: review: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
