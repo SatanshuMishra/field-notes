@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:field_notes/app/theme/app_theme.dart';
-import 'package:field_notes/features/garden/model/meadow_land.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage.dart';
 import 'package:field_notes/features/garden/sky/sky_location.dart';
@@ -148,16 +147,16 @@ void main() {
     await _onPhone(() async {
       final FakeSettingsRepository settings = FakeSettingsRepository();
       final int land = meadowSeed(_meadowKey, 2027);
-      final int next = candidateLand(start: land, index: 1);
       final _Opened opened = await _openPicker(
         tester,
         now: DateTime(2026, 12, 26, 10),
         settings: settings,
       );
       expect(_sceneSeed(tester), land);
-      await tester.tap(find.byTooltip('Next meadow'));
+      await tester.tap(find.byTooltip('A random meadow'));
       await _settle(tester);
-      expect(_sceneSeed(tester), next);
+      final int next = _sceneSeed(tester);
+      expect(next, isNot(land));
       await tester.tap(find.byKey(meadowPickerKeepKey));
       await _settle(tester);
       expect(await settings.yearLands(), <int, int>{2027: next});
@@ -173,17 +172,14 @@ void main() {
   ) async {
     await _onPhone(() async {
       final _SlowKeep settings = _SlowKeep();
-      final int next = candidateLand(
-        start: meadowSeed(_meadowKey, 2027),
-        index: 1,
-      );
       final _Opened opened = await _openPicker(
         tester,
         now: DateTime(2026, 12, 26, 10),
         settings: settings,
       );
-      await tester.tap(find.byTooltip('Next meadow'));
+      await tester.tap(find.byTooltip('A random meadow'));
       await _settle(tester);
+      final int next = _sceneSeed(tester);
       await tester.tap(find.byKey(meadowPickerKeepKey));
       await tester.pump();
 
@@ -228,7 +224,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Keep for 2027'), findsNothing);
-      await tester.tap(find.byTooltip('Next meadow'));
+      await tester.tap(find.byTooltip('A random meadow'));
       await _settle(tester);
       expect(find.text('Keep for 2027'), findsOneWidget);
       expect(find.text('Kept for 2027'), findsNothing);

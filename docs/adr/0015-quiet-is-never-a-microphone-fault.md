@@ -1,0 +1,5 @@
+# Quiet is never a microphone fault
+
+Status: accepted
+
+The recorder used to treat two seconds of digital silence as "can't hear you", refused to start a take and brought its controls back, which interrupted people who paused to think and fired on microphones whose noise suppression outputs exact zeros. Now quiet of any length and level is a normal state: a recorder warns only when sound stops arriving (lost), the chosen input disappears from the input list (unplugged), or the operating system reports the input muted (muted), each within about a second, plus a neutral hint when a take has heard nothing for 15 seconds and a note at the naming step when a whole take heard nothing. Telling muted from quiet needs the system's own mute state, so the live audio channel gained an inputMuted call answered natively on macOS, Windows and Android and asked only during exact silence; inferring mute from silence was rejected because it is the same guess that misfired. The microphone still opens with the recorder as before; only its refusal to start on silence is gone.
