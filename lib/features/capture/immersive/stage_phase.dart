@@ -5,7 +5,6 @@ import 'package:field_notes/app/shell/shell_layout.dart';
 const Duration stageBreathDuration = Duration(seconds: 3);
 
 const String stageIdleStatus = 'Tap when you’re ready.';
-const String stageIdleSidebarTail = ' There’s no wrong way to say it.';
 const String stageCountdownWords = 'Breathe in… recording starts in';
 const String stageRecordingStatus = 'I’m listening. Take your time.';
 const String stagePausedStatus = 'Paused. Nothing’s lost.';
@@ -32,12 +31,9 @@ enum StagePhase {
 
   bool get holdsDeviceAwake => this != idle && this != kept;
 
-  String statusText({required ShellLayout layout, String? savingText}) {
+  String statusText({String? savingText}) {
     return switch (this) {
-      StagePhase.idle =>
-        layout == ShellLayout.sidebar
-            ? '$stageIdleStatus$stageIdleSidebarTail'
-            : stageIdleStatus,
+      StagePhase.idle => stageIdleStatus,
       StagePhase.breathing => stageCountdownWords,
       StagePhase.recording => stageRecordingStatus,
       StagePhase.paused => stagePausedStatus,

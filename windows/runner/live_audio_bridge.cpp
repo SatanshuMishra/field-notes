@@ -1,9 +1,12 @@
 #include "live_audio_bridge.h"
 
+#include <endpointvolume.h>
 #include <flutter/standard_method_codec.h>
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
+#include <mmdeviceapi.h>
+#include <propidl.h>
 #include <wrl/client.h>
 
 #include <condition_variable>
@@ -32,6 +35,11 @@ constexpr char kAppendPcmMethod[] = "appendPcm";
 constexpr char kCloseEncoderMethod[] = "closeEncoder";
 constexpr char kCancelEncoderMethod[] = "cancelEncoder";
 constexpr char kJoinAudioMethod[] = "joinAudio";
+constexpr char kInputMutedMethod[] = "inputMuted";
+constexpr char kDeviceIdArgument[] = "deviceId";
+constexpr PROPERTYKEY kDeviceFriendlyName = {
+    {0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}},
+    14};
 constexpr char kPathArgument[] = "path";
 constexpr char kSampleRateArgument[] = "sampleRate";
 constexpr char kChannelsArgument[] = "channels";
@@ -70,6 +78,78 @@ constexpr UINT32 kPcmBits = 16;
 constexpr UINT32 kPcmBytes = kPcmBits / 8;
 constexpr UINT32 kBitsPerByte = 8;
 constexpr uint64_t kTicksPerSecond = 10000000;
+
+bool EndpointIsNamed(IMMDevice* endpoint, const std::wstring& wanted) {
+  LPWSTR id = nullptr;
+  if (SUCCEEDED(endpoint->GetId(&id)) && id != nullptr) {
+    const bool same_id = wanted == id;
+    ::CoTaskMemFree(id);
+    if (same_id) {
+      return true;
+    }
+  }
+  ComPtr<IPropertyStore> store;
+  if (FAILED(endpoint->OpenPropertyStore(STGM_READ, &store))) {
+    return false;
+  }
+  PROPVARIANT name;
+  ::PropVariantInit(&name);
+  const bool same_name = SUCCEEDED(store->GetValue(kDeviceFriendlyName, &name)) &&
+                         name.vt == VT_LPWSTR && name.pwszVal != nullptr &&
+                         wanted == name.pwszVal;
+  ::PropVariantClear(&name);
+  return same_name;
+}
+
+ComPtr<IMMDevice> NamedCaptureEndpoint(IMMDeviceEnumerator* enumerator,
+                                       const std::wstring& wanted) {
+  ComPtr<IMMDeviceCollection> endpoints;
+  if (FAILED(enumerator->EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE,
+                                            &endpoints))) {
+    return nullptr;
+  }
+  UINT count = 0;
+  if (FAILED(endpoints->GetCount(&count))) {
+    return nullptr;
+  }
+  for (UINT index = 0; index < count; ++index) {
+    ComPtr<IMMDevice> endpoint;
+    if (SUCCEEDED(endpoints->Item(index, &endpoint)) &&
+        EndpointIsNamed(endpoint.Get(), wanted)) {
+      return endpoint;
+    }
+  }
+  return nullptr;
+}
+
+bool CaptureEndpointMuted(const std::string* device_id) {
+  ComPtr<IMMDeviceEnumerator> enumerator;
+  if (FAILED(::CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr,
+                                CLSCTX_ALL, IID_PPV_ARGS(&enumerator)))) {
+    return false;
+  }
+  ComPtr<IMMDevice> endpoint;
+  if (device_id != nullptr && !device_id->empty()) {
+    endpoint = NamedCaptureEndpoint(enumerator.Get(), Utf16FromUtf8(*device_id));
+  }
+  if (endpoint == nullptr &&
+      FAILED(enumerator->GetDefaultAudioEndpoint(eCapture, eConsole,
+                                                 &endpoint))) {
+    return false;
+  }
+  ComPtr<IAudioEndpointVolume> volume;
+  if (FAILED(endpoint->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL,
+                                nullptr,
+                                reinterpret_cast<void**>(
+                                    volume.GetAddressOf())))) {
+    return false;
+  }
+  BOOL muted = FALSE;
+  if (FAILED(volume->GetMute(&muted))) {
+    return false;
+  }
+  return muted != FALSE;
+}
 
 struct EncoderSettings {
   std::wstring path;
@@ -662,6 +742,10 @@ void LiveAudioBridge::Handle(
     JoinAudio(arguments, std::move(result));
     return;
   }
+  if (method == kInputMutedMethod) {
+    InputMuted(arguments, std::move(result));
+    return;
+  }
   result->NotImplemented();
 }
 
@@ -822,4 +906,10 @@ void LiveAudioBridge::ForgetEncoder(int id) {
   if (worker != nullptr) {
     worker->Finish();
   }
+}
+
+void LiveAudioBridge::InputMuted(const flutter::EncodableValue* arguments,
+                                 Result result) {
+  result->Success(flutter::EncodableValue(
+      CaptureEndpointMuted(StringArgument(arguments, kDeviceIdArgument))));
 }

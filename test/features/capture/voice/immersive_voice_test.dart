@@ -28,7 +28,6 @@ const Size _bottomBarWindow = Size(360, 740);
 const Key _openKey = ValueKey<String>('open-voice');
 const Key _behindKey = ValueKey<String>('behind-button');
 const String _date = '2026-09-28';
-const String _sidebarIdleStatus = '$stageIdleStatus$stageIdleSidebarTail';
 const String _savingStatus = 'Saving your recording…';
 const String _letGoToast = 'Let go · nothing was saved';
 const String _captureFailure = 'Could not save your entry.';
@@ -546,7 +545,7 @@ void main() {
 
       _expectPhase(
         tester,
-        status: _sidebarIdleStatus,
+        status: stageIdleStatus,
         announced: StagePhase.idle,
         orbLabel: 'Start recording',
         orbEnabled: true,
@@ -925,9 +924,6 @@ void main() {
           platform: platform,
           recorder: FakeVoiceRecorder(permission: false),
         );
-        final String idleStatus = platform == TargetPlatform.macOS
-            ? _sidebarIdleStatus
-            : stageIdleStatus;
 
         await _tapOrb(tester);
 
@@ -939,11 +935,11 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(_status(tester), idleStatus);
+        expect(_status(tester), stageIdleStatus);
 
         await tester.pump(const Duration(seconds: 5));
         expect(rig.recorder.startCalls, 0);
-        expect(_status(tester), idleStatus);
+        expect(_status(tester), stageIdleStatus);
         expect(find.byKey(recorderTimerKey), findsNothing);
         expect(find.byKey(voiceSavePillKey), findsNothing);
       }

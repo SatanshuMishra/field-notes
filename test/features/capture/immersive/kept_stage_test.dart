@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/features/capture/immersive/capture_button.dart';
 import 'package:field_notes/features/capture/immersive/immersive.dart';
 
@@ -13,9 +12,7 @@ void main() {
   test(
     'the kept stage reads Kept as, shows a tick and lets the device sleep',
     () {
-      for (final ShellLayout layout in ShellLayout.values) {
-        expect(StagePhase.kept.statusText(layout: layout), 'Kept as');
-      }
+      expect(StagePhase.kept.statusText(), 'Kept as');
       expect(StagePhase.kept.holdsDeviceAwake, isFalse);
       expect(
         captureButtonForm(StagePhase.kept, canPause: true),

@@ -46,7 +46,7 @@ class _RecorderInputRingState extends State<RecorderInputRing>
   Timer? _silence;
   bool _stepping = false;
 
-  bool get _hearing => widget.hearing == MicrophoneHearing.hearing;
+  bool get _hearing => widget.hearing.isOpen;
 
   @override
   void initState() {

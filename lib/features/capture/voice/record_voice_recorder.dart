@@ -66,6 +66,9 @@ class RecordVoiceRecorder implements VoiceRecorder, FollowsChosenInput {
   MicrophoneHearing get hearingNow => _capture.hearingNow;
 
   @override
+  bool get takeHeardSound => _capture.takeHeardSound;
+
+  @override
   Duration get elapsed => _elapsed.elapsed;
 
   @override

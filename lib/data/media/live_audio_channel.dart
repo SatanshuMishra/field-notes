@@ -7,6 +7,7 @@ const String appendPcmMethod = 'appendPcm';
 const String closeEncoderMethod = 'closeEncoder';
 const String cancelEncoderMethod = 'cancelEncoder';
 const String joinAudioMethod = 'joinAudio';
+const String inputMutedMethod = 'inputMuted';
 
 class LiveAudioException implements Exception {
   const LiveAudioException(this.method, [this.cause]);
@@ -116,6 +117,26 @@ class AudioJoiner {
     'audio': audio,
     'output': output,
   });
+}
+
+class InputMuteReader {
+  const InputMuteReader([
+    this._channel = const MethodChannel(liveAudioChannelName),
+  ]);
+
+  final MethodChannel _channel;
+
+  Future<bool> inputMuted(String? deviceId) async {
+    final Object? reply = await _invoke<Object?>(
+      _channel,
+      inputMutedMethod,
+      <String, Object?>{'deviceId': deviceId},
+    );
+    if (reply is! bool) {
+      throw LiveAudioException(inputMutedMethod, reply);
+    }
+    return reply;
+  }
 }
 
 final Provider<LiveEncoder> liveEncoderProvider = Provider<LiveEncoder>(

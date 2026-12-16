@@ -9,7 +9,7 @@ import 'package:field_notes/design/keyboard/shortcut_modifier.dart';
 import 'package:field_notes/design/motion/motion_tokens.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/icon_sticker_button.dart';
-import 'package:field_notes/features/capture/audio/cannot_hear_notice.dart';
+import 'package:field_notes/features/capture/audio/hearing_status_line.dart';
 import 'package:field_notes/features/capture/core/capture_day_line.dart';
 import 'package:field_notes/features/capture/audio/input_panel.dart';
 import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
@@ -210,13 +210,17 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
 
   bool get _canKeep => _phase.isTaking && !widget.asking;
 
-  bool get _cannotHear =>
-      _phase == VoiceRecorderPhase.idle &&
-      widget.hearing == MicrophoneHearing.cannotHear;
+  final SoundBackClock _soundBack = SoundBackClock();
+
+  HearingLine? get _hearingLine => hearingLineFor(
+    phase: _phase.stage,
+    elapsed: widget.elapsed,
+    hearing: widget.hearing,
+    backDue: _soundBack.due,
+  );
 
   @override
-  bool get chromeControlsEnabled =>
-      !widget.asking && widget.hearing == MicrophoneHearing.hearing;
+  bool get chromeControlsEnabled => !widget.asking && !widget.hearing.isFault;
 
   @override
   bool get takeIsRunning => _phase == VoiceRecorderPhase.recording;
@@ -231,6 +235,7 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
   void didUpdateWidget(VoiceRecorderSheet oldWidget) {
     super.didUpdateWidget(oldWidget);
     _followBreath(oldWidget.phase);
+    _soundBack.follow(oldWidget.hearing, widget.hearing, _soundBackEnded);
     followChrome();
     final String? error = widget.errorMessage;
     if (error != null && error != oldWidget.errorMessage) {
@@ -240,8 +245,15 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
 
   @override
   void dispose() {
+    _soundBack.dispose();
     _breath.dispose();
     super.dispose();
+  }
+
+  void _soundBackEnded() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _followBreath(VoiceRecorderPhase? previous) {
@@ -253,7 +265,7 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
   }
 
   RecorderPrimaryVerb? get _orbVerb {
-    if (widget.asking || _cannotHear) {
+    if (widget.asking) {
       return null;
     }
     return switch (_phase) {
@@ -381,6 +393,7 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
   Widget _status(BuildContext context) {
     final String? errorMessage = widget.errorMessage;
     final RecorderKeptName? kept = _keptName;
+    final HearingLine? hearingLine = _hearingLine;
     if (kept != null) {
       return RecorderNameStep(
         kept: kept,
@@ -394,24 +407,19 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         RecorderFadeSwitch(
-          child: _cannotHear
-              ? null
-              : KeyedSubtree(
-                  key: ValueKey<StagePhase>(_phase.stage),
-                  child: RecorderStatusLine(
-                    phase: _phase.stage,
-                    elapsed: widget.elapsed,
-                    savingText: widget.savingText,
-                    inline: false,
-                  ),
-                ),
+          child: KeyedSubtree(
+            key: ValueKey<StagePhase>(_phase.stage),
+            child: RecorderStatusLine(
+              phase: _phase.stage,
+              elapsed: widget.elapsed,
+              savingText: widget.savingText,
+              inline: false,
+              standIn: hearingLine == null
+                  ? null
+                  : HearingStatusLine(line: hearingLine),
+            ),
+          ),
         ),
-        SoundLostWarning(
-          key: soundLostWarningKey,
-          hearing: widget.hearing,
-          taking: _phase == VoiceRecorderPhase.recording,
-        ),
-        if (_cannotHear) const CannotHearNotice(),
         if (errorMessage != null)
           Padding(
             padding: const EdgeInsets.only(top: _errorGap),
@@ -443,7 +451,7 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
         child: Align(
           heightFactor: 1,
           alignment: sidebar ? Alignment.center : Alignment.centerRight,
-          child: RecorderNameSave(kept: kept),
+          child: RecorderNameFoot(kept: kept),
         ),
       );
     } else if (widget.asking) {

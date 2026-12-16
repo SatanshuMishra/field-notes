@@ -20,7 +20,7 @@ const Key _platformPreviewKey = ValueKey<String>('windows-platform-preview');
 const List<int> _movieBytes = <int>[0, 0, 0, 24];
 const List<int> _stillBytes = <int>[0xFF, 0xD8, 0xFF, 0xD9];
 const Duration _fileWorkWait = Duration(milliseconds: 5);
-const int _fileWorkTurns = 40;
+const Duration _fileWorkDeadline = Duration(seconds: 10);
 
 class _FakeWindowsCamera extends CameraPlatform {
   _FakeWindowsCamera({required this.names, required this.root});
@@ -483,11 +483,9 @@ void main() {
             })
             .whenComplete(() => answered = true),
       );
-      for (
-        int turn = 0;
-        turn < _fileWorkTurns && mic.startStreamConfigs.isEmpty;
-        turn += 1
-      ) {
+      final Stopwatch fileWork = Stopwatch()..start();
+      while (fileWork.elapsed < _fileWorkDeadline &&
+          mic.startStreamConfigs.isEmpty) {
         await tester.runAsync(() => Future<void>.delayed(_fileWorkWait));
         await tester.pump();
       }

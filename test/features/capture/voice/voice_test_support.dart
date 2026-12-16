@@ -89,8 +89,19 @@ class FakeVoiceRecorder implements VoiceRecorder {
   @override
   Stream<MicrophoneHearing> get hearing => hearings.stream;
 
+  MicrophoneHearing _hearingNow = MicrophoneHearing.hearing;
+  bool _takeHeardSound = true;
+
   @override
-  MicrophoneHearing hearingNow = MicrophoneHearing.hearing;
+  MicrophoneHearing get hearingNow => _hearingNow;
+
+  set hearingNow(MicrophoneHearing next) {
+    _hearingNow = next;
+    _takeHeardSound = _takeHeardSound || next == MicrophoneHearing.hearing;
+  }
+
+  @override
+  bool get takeHeardSound => _takeHeardSound;
 
   int openCalls = 0;
   int closeCalls = 0;
@@ -119,6 +130,7 @@ class FakeVoiceRecorder implements VoiceRecorder {
   @override
   Future<void> start() async {
     startCalls++;
+    _takeHeardSound = _hearingNow == MicrophoneHearing.hearing;
     final VoiceRecorderException? error = startError;
     if (error != null) {
       throw error;

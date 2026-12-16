@@ -42,6 +42,9 @@ class _ArmingRecorder implements VideoRecorder {
   MicrophoneHearing get hearingNow => MicrophoneHearing.hearing;
 
   @override
+  bool get takeHeardSound => true;
+
+  @override
   Future<List<VideoCaptureDevice>> listDevices() async =>
       List<VideoCaptureDevice>.of(fakeVideoDevices);
 
@@ -122,6 +125,9 @@ class _HangingReleaseRecorder implements VideoRecorder {
 
   @override
   MicrophoneHearing get hearingNow => MicrophoneHearing.hearing;
+
+  @override
+  bool get takeHeardSound => true;
 
   @override
   Future<List<VideoCaptureDevice>> listDevices() async =>

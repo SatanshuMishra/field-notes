@@ -576,7 +576,7 @@ void main() {
 
     final List<String> seen = <String>[];
 
-    expect(_statusText(tester), '$stageIdleStatus$stageIdleSidebarTail');
+    expect(_statusText(tester), stageIdleStatus);
     expect(
       _statusNode(tester),
       isSemantics(label: 'Ready to record', isLiveRegion: true),

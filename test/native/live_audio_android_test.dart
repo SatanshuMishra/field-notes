@@ -85,7 +85,7 @@ void main() {
     expect(
       engine,
       contains(
-        'LiveAudioChannel().register(flutterEngine.dartExecutor.binaryMessenger)',
+        'LiveAudioChannel(applicationContext).register(flutterEngine.dartExecutor.binaryMessenger)',
       ),
     );
     expect(
@@ -95,13 +95,17 @@ void main() {
       ),
     );
 
-    expect(channel, contains('class LiveAudioChannel {'));
+    expect(
+      channel,
+      contains('class LiveAudioChannel(private val context: Context) {'),
+    );
     expect(channel, contains('const val CHANNEL = "field_notes/live_audio"'));
     expect(channel, contains('const val OPEN_ENCODER = "openEncoder"'));
     expect(channel, contains('const val APPEND_PCM = "appendPcm"'));
     expect(channel, contains('const val CLOSE_ENCODER = "closeEncoder"'));
     expect(channel, contains('const val CANCEL_ENCODER = "cancelEncoder"'));
     expect(channel, contains('const val JOIN_AUDIO = "joinAudio"'));
+    expect(channel, contains('const val INPUT_MUTED = "inputMuted"'));
     expect(channel, contains('const val ENCODE_FAILED = "encode-failed"'));
     expect(channel, contains('const val JOIN_FAILED = "join-failed"'));
 
@@ -118,6 +122,7 @@ void main() {
     expect(register, contains('CLOSE_ENCODER -> closeEncoder(call, result)'));
     expect(register, contains('CANCEL_ENCODER -> cancelEncoder(call, result)'));
     expect(register, contains('JOIN_AUDIO -> joinAudio(call, result)'));
+    expect(register, contains('INPUT_MUTED -> result.success(inputMuted())'));
     expect(register, contains('else -> result.notImplemented()'));
 
     expect(

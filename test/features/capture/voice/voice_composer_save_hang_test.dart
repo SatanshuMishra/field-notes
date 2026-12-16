@@ -32,6 +32,9 @@ class _HangingStopRecorder implements VoiceRecorder {
   MicrophoneHearing get hearingNow => MicrophoneHearing.hearing;
 
   @override
+  bool get takeHeardSound => true;
+
+  @override
   Future<bool> hasPermission() async => true;
 
   @override

@@ -11,7 +11,7 @@ import '../audio/live_audio_test_support.dart';
 const Duration _chunkEvery = Duration(milliseconds: 100);
 const Duration _poll = Duration(milliseconds: 10);
 const Duration _rearmWait = Duration(seconds: 1);
-const Duration _cannotHearWait = Duration(seconds: 4);
+const Duration _lostWait = Duration(seconds: 4);
 const int _samplesPerChunk = 4800;
 const AudioInput _systemDefault = AudioInput(id: null, label: 'System default');
 const AudioInput _usbMicrophone = AudioInput(
@@ -59,10 +59,10 @@ Future<void> _waitForStreams(FakeMicrophone microphone, int streams) async {
   }
 }
 
-Future<void> _waitUntilCannotHear(RecordVoiceRecorder recorder) async {
+Future<void> _waitUntilLost(RecordVoiceRecorder recorder) async {
   final Stopwatch waited = Stopwatch()..start();
-  while (recorder.hearingNow != MicrophoneHearing.cannotHear &&
-      waited.elapsed < _cannotHearWait) {
+  while (recorder.hearingNow != MicrophoneHearing.lost &&
+      waited.elapsed < _lostWait) {
     await Future<void>.delayed(_poll);
   }
 }
@@ -159,36 +159,41 @@ void main() {
   });
 
   test(
-    'a voice recorder closed while it cannot hear no longer reports it',
+    'a voice recorder closed while its microphone is lost no longer reports it',
     () async {
       final _WarmVoice voice = await _warmVoice();
 
       await voice.recorder.open();
-      await _waitUntilCannotHear(voice.recorder);
-      expect(voice.recorder.hearingNow, MicrophoneHearing.cannotHear);
+      await _waitUntilLost(voice.recorder);
+      expect(voice.recorder.hearingNow, MicrophoneHearing.lost);
 
       await voice.recorder.close();
 
-      expect(voice.recorder.hearingNow, isNot(MicrophoneHearing.cannotHear));
+      expect(voice.recorder.hearingNow, isNot(MicrophoneHearing.lost));
     },
   );
 
-  test('an open voice recorder that cannot hear moves to an input chosen after '
-      'opening', () async {
-    AudioInput chosen = _systemDefault;
-    final _WarmVoice voice = await _warmVoice(resolveInput: () async => chosen);
+  test(
+    'an open voice recorder whose microphone is lost moves to an input chosen '
+    'after opening',
+    () async {
+      AudioInput chosen = _systemDefault;
+      final _WarmVoice voice = await _warmVoice(
+        resolveInput: () async => chosen,
+      );
 
-    await voice.recorder.open();
-    await _waitUntilCannotHear(voice.recorder);
-    expect(voice.recorder.hearingNow, MicrophoneHearing.cannotHear);
+      await voice.recorder.open();
+      await _waitUntilLost(voice.recorder);
+      expect(voice.recorder.hearingNow, MicrophoneHearing.lost);
 
-    chosen = _usbMicrophone;
-    await voice.recorder.open();
+      chosen = _usbMicrophone;
+      await voice.recorder.open();
 
-    expect(voice.microphone.startStreamConfigs.last.device?.id, 'usb-mic');
-    expect(voice.recorder.hearingNow, isNot(MicrophoneHearing.cannotHear));
-    await voice.recorder.close();
-  });
+      expect(voice.microphone.startStreamConfigs.last.device?.id, 'usb-mic');
+      expect(voice.recorder.hearingNow, isNot(MicrophoneHearing.lost));
+      await voice.recorder.close();
+    },
+  );
 
   test(
     'an open voice recorder follows a newly chosen input when told to',
