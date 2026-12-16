@@ -1,7 +1,7 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T16:37:22.575Z
-Next ids: c9 D7 R3 S2
+Updated: 2026-12-16T16:37:23.362Z
+Next ids: c9 D8 R3 S2
 
 ## Goal
 
@@ -33,6 +33,7 @@ The drive entered ship and runs it next.
 - D3 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D4 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D5 lead: ship fail: review: Moved the lead-added first-log region test out of meadow-arrows' file into a new file on hand-drawn-flowers, which clears the exit 7 crossing; the changed tests go to review.
+- D7 lead: ship fail: retry: The owner rewrote mitosis/hand-drawn-flowers with identical content and reset its ship record. Its history no longer touches the baselines or the meadow-arrows test, and every remaining undeclared path is excused, so ship can succeed.
 
 ## Open risks
 
