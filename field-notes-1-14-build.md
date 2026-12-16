@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: active
-Updated: 2026-12-16T02:16:12.487Z
+Updated: 2026-12-16T02:17:44.306Z
 Next ids: c9 D2 R1 S1
 
 ## Goal
@@ -24,7 +24,7 @@ The unattended interphase spec ship-1-14-canvas is written and checked: 21 crite
 
 ## Next step
 
-When the feasibility rerun finishes with no failures, run check_record --complete, re-render the spec and items, check both, verify the tree guard, mark the record handed-off, then pipeline setup and drive start.
+The drive entered plan and runs it next.
 
 ## Decisions in force
 
