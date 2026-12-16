@@ -1,7 +1,7 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T17:06:42.574Z
-Next ids: c9 D8 R3 S2
+Updated: 2026-12-16T17:06:53.514Z
+Next ids: c9 D9 R3 S2
 
 ## Goal
 
@@ -34,6 +34,7 @@ The drive parked at lead for the owner: The android check on PR 424 failed on a 
 - D4 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D5 lead: ship fail: review: Moved the lead-added first-log region test out of meadow-arrows' file into a new file on hand-drawn-flowers, which clears the exit 7 crossing; the changed tests go to review.
 - D7 lead: ship fail: retry: The owner rewrote mitosis/hand-drawn-flowers with identical content and reset its ship record. Its history no longer touches the baselines or the meadow-arrows test, and every remaining undeclared path is excused, so ship can succeed.
+- D8 lead: ci-fix unfixable: park: The android check on PR 424 failed on a Maven Central 429 before compiling, which is a runner network fault. The failed job was rerun, and on the same head 2ebfc5c0 android, macos and windows now all pass. The drive will not retry ci-fix for this failure, and no code change is correct, so the run waits for the owner to resume it from ci-fix (or awaiting-merge) now that the checks are green.
 
 ## Open risks
 
