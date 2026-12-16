@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T17:06:53.514Z
+Updated: 2026-12-16T17:07:44.807Z
 Next ids: c9 D9 R3 S2
 
 ## Goal
@@ -20,11 +20,11 @@ Ship everything the owner approved on the 1.14 canvas (artifact 81d697cc-3566-4d
 
 ## Where things stand
 
-The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas: all four first-wave MSPs (recorder-quiet, meadow-arrows, log-drawings, hand-drawn-flowers) were built, and review is green for all four. The owner chose to rewrite mitosis/hand-drawn-flowers after ship halted on undeclared history paths: the branch is force-pushed at c0ef5d3f with the same final tree as the reviewed b3471e71 but without the restored baseline and crossing touches, mitosis holds it as committed and unpushed, and the drive record lists meadow_plants.dart as lead-changed. No pull request is open; onboarding-note is not built.
+The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas: all four first-wave MSPs (recorder-quiet, meadow-arrows, log-drawings, hand-drawn-flowers) were built, and review is green for all four. Pull requests are open with every check passing: meadow-arrows #422, recorder-quiet #423, log-drawings #424 (into feat/ship-1-14-canvas) and hand-drawn-flowers #425 (stacked on log-drawings). The drive parked for the owner after a Maven Central 429 failed one android run on #424, a runner fault that passed on rerun. onboarding-note is not built.
 
 ## Next step
 
-The drive parked at lead for the owner: The android check on PR 424 failed on a Maven Central 429 before compiling, which is a runner network fault. The failed job was rerun, and on the same head 2ebfc5c0 android, macos and windows now all pass. The drive will not retry ci-fix for this failure, and no code change is correct, so the run waits for the owner to resume it from ci-fix (or awaiting-merge) now that the checks are green.; it resumes on pipeline drive event --name resume.
+Owner resumes the run (pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug ship-1-14-canvas --name resume after resume_thread), then merges #422, #423 and #424, then #425, and says they merged so the merged event can be sent.
 
 ## Decisions in force
 
