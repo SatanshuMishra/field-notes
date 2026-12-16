@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:field_notes/design/icons/glyph_cross_fade.dart';
 import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:field_notes/features/garden/model/meadow_key_provider.dart';
+import 'package:field_notes/features/garden/model/meadow_history.dart';
 import 'package:field_notes/features/garden/model/meadow_land.dart';
 import 'package:field_notes/features/garden/model/year_meadow_providers.dart';
 import 'package:field_notes/features/garden/sky/sky_time.dart';
@@ -647,7 +648,7 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
   );
   late final Animation<double> _turns = _turn.drive(const _OneTurn());
   int? _start;
-  int _index = 0;
+  MeadowHistory _history = MeadowHistory.start();
   bool _night = false;
   bool _turnChecked = false;
   int? _reported;
@@ -688,7 +689,7 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
     });
   }
 
-  void _step(int index) => setState(() => _index = index);
+  void _move(MeadowHistory history) => setState(() => _history = history);
 
   void _toggleSky() => setState(() => _night = !_night);
 
@@ -727,7 +728,10 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
     final _YearMetrics metrics = _YearMetrics.of(layout);
     final int? shown = start == null
         ? null
-        : candidateLand(start: start, index: widget.locked ? 0 : _index);
+        : candidateLand(
+            start: start,
+            index: widget.locked ? 0 : _history.current,
+          );
     if (shown != null) {
       _report(shown);
       _turnOnce();
@@ -815,7 +819,9 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
             key: meadowPreviousKey,
             layout: layout,
             label: meadowPreviousLabel,
-            onPressed: _index > 0 ? () => _step(_index - 1) : null,
+            onPressed: _history.canGoBack
+                ? () => _move(_history.previous())
+                : null,
             glyph: _plainGlyph(meadowBackChevron, layout),
           ),
           SizedBox(width: gap),
@@ -823,7 +829,8 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
             key: meadowShuffleKey,
             layout: layout,
             label: meadowShuffleLabel,
-            onPressed: () => _step(shuffledCandidateIndex(_random)),
+            onPressed: () =>
+                _move(_history.shuffled(shuffledCandidateIndex(_random))),
             glyph: RotationTransition(
               key: meadowShuffleTurnKey,
               turns: _turns,
@@ -835,7 +842,9 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
             key: meadowNextKey,
             layout: layout,
             label: meadowNextLabel,
-            onPressed: () => _step(_index + 1),
+            onPressed: _history.canGoForward
+                ? () => _move(_history.next())
+                : null,
             glyph: _plainGlyph(meadowNextChevron, layout),
           ),
           const SizedBox(width: _skyGap),

@@ -2,7 +2,6 @@ import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:field_notes/domain/settings/week_start.dart';
-import 'package:field_notes/features/garden/model/meadow_land.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage.dart';
 import 'package:field_notes/features/garden/sky/sky_location.dart';
@@ -179,7 +178,7 @@ void main() {
       for (final (Key key, String label, bool enabled) in <(Key, String, bool)>[
         (meadowPreviousKey, 'Previous meadow', false),
         (meadowShuffleKey, 'A random meadow', true),
-        (meadowNextKey, 'Next meadow', true),
+        (meadowNextKey, 'Next meadow', false),
         (meadowSkyKey, 'Show it at night', true),
       ]) {
         expect(
@@ -241,7 +240,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Next meadow shows the next candidate and Previous returns', (
+  testWidgets('Next meadow returns to the shuffled candidate after Previous', (
     WidgetTester tester,
   ) async {
     final SemanticsHandle semantics = tester.ensureSemantics();
@@ -249,9 +248,10 @@ void main() {
       await _pumpYear(tester, settings: FakeSettingsRepository());
       await _settle(tester);
       expect(_sceneSeed(tester), _land);
-      await tester.tap(find.byKey(meadowNextKey));
+      await tester.tap(find.byKey(meadowShuffleKey));
       await _settle(tester);
-      expect(_sceneSeed(tester), candidateLand(start: _land, index: 1));
+      final int shuffled = _sceneSeed(tester);
+      expect(shuffled, isNot(_land));
       expect(
         tester.getSemantics(find.byKey(meadowPreviousKey)),
         isSemantics(hasEnabledState: true, isEnabled: true),
@@ -259,6 +259,9 @@ void main() {
       await tester.tap(find.byKey(meadowPreviousKey));
       await _settle(tester);
       expect(_sceneSeed(tester), _land);
+      await tester.tap(find.byKey(meadowNextKey));
+      await _settle(tester);
+      expect(_sceneSeed(tester), shuffled);
       await _close(tester);
     });
     semantics.dispose();
@@ -269,11 +272,12 @@ void main() {
     final SemanticsHandle semantics = tester.ensureSemantics();
     await _onPhone(() async {
       final FakeSettingsRepository settings = FakeSettingsRepository();
-      final int picked = candidateLand(start: _land, index: 1);
       await _pumpYear(tester, settings: settings);
       await _settle(tester);
-      await tester.tap(find.byKey(meadowNextKey));
+      await tester.tap(find.byKey(meadowShuffleKey));
       await _settle(tester);
+      final int picked = _sceneSeed(tester);
+      expect(picked, isNot(_land));
       await tester.tap(_forward);
       await _settle(tester);
       expect(await settings.yearLands(), <int, int>{2026: picked});
