@@ -11,7 +11,6 @@ import 'package:field_notes/features/onboarding/onboarding_frame.dart';
 import 'package:field_notes/state/repository_providers.dart';
 
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -72,11 +71,35 @@ Future<void> _untilReady(WidgetTester tester) async {
   await tester.pump();
 }
 
+double _sceneOpacity(WidgetTester tester) => tester
+    .widget<FadeTransition>(
+      find
+          .descendant(
+            of: find.byType(MeadowStage),
+            matching: find.byType(FadeTransition),
+          )
+          .first,
+    )
+    .opacity
+    .value;
+
+Future<void> _untilShown(WidgetTester tester) async {
+  for (int i = 0; i < 40 && _sceneOpacity(tester) < 1; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  expect(
+    _sceneOpacity(tester),
+    1,
+    reason: 'the meadow had not faded in when the picker was captured',
+  );
+}
+
 void main() {
   testWidgets('renders the first meadow with both arrows disabled', (
     WidgetTester tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    debugDisableShadows = false;
     try {
       tester.view.physicalSize = _desktop;
       tester.view.devicePixelRatio = 1;
@@ -96,6 +119,7 @@ void main() {
       );
       await _settle(tester);
       await _untilReady(tester);
+      await _untilShown(tester);
 
       final RenderView view = tester.binding.renderViews.first;
       final OffsetLayer layer = view.debugLayer! as OffsetLayer;
@@ -121,6 +145,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));
     } finally {
+      debugDisableShadows = true;
       debugDefaultTargetPlatformOverride = null;
     }
   });

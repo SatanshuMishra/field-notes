@@ -649,12 +649,18 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
   late final Animation<double> _turns = _turn.drive(const _OneTurn());
   int? _start;
   MeadowHistory _history = MeadowHistory.start();
+  final FocusNode _previousFocus = FocusNode(debugLabel: 'meadow-previous');
+  final FocusNode _shuffleFocus = FocusNode(debugLabel: 'meadow-shuffle');
+  final FocusNode _nextFocus = FocusNode(debugLabel: 'meadow-next');
   bool _night = false;
   bool _turnChecked = false;
   int? _reported;
 
   @override
   void dispose() {
+    _previousFocus.dispose();
+    _shuffleFocus.dispose();
+    _nextFocus.dispose();
     _turn.dispose();
     super.dispose();
   }
@@ -689,7 +695,27 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
     });
   }
 
-  void _move(MeadowHistory history) => setState(() => _history = history);
+  void _move(MeadowHistory history) {
+    final FocusNode? handOff = _focusLeftBy(history);
+    setState(() => _history = history);
+    if (handOff != null) {
+      WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+        if (mounted) {
+          handOff.requestFocus();
+        }
+      });
+    }
+  }
+
+  FocusNode? _focusLeftBy(MeadowHistory history) {
+    if (_previousFocus.hasFocus && !history.canGoBack) {
+      return history.canGoForward ? _nextFocus : _shuffleFocus;
+    }
+    if (_nextFocus.hasFocus && !history.canGoForward) {
+      return history.canGoBack ? _previousFocus : _shuffleFocus;
+    }
+    return null;
+  }
 
   void _toggleSky() => setState(() => _night = !_night);
 
@@ -817,6 +843,7 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
         if (!locked) ...<Widget>[
           _PickCircle(
             key: meadowPreviousKey,
+            focusNode: _previousFocus,
             layout: layout,
             label: meadowPreviousLabel,
             onPressed: _history.canGoBack
@@ -827,6 +854,7 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
           SizedBox(width: gap),
           _PickCircle(
             key: meadowShuffleKey,
+            focusNode: _shuffleFocus,
             layout: layout,
             label: meadowShuffleLabel,
             onPressed: () =>
@@ -840,6 +868,7 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
           SizedBox(width: gap),
           _PickCircle(
             key: meadowNextKey,
+            focusNode: _nextFocus,
             layout: layout,
             label: meadowNextLabel,
             onPressed: _history.canGoForward
@@ -988,12 +1017,14 @@ class _PickCircle extends StatelessWidget {
     required this.label,
     required this.onPressed,
     required this.glyph,
+    this.focusNode,
   });
 
   final ShellLayout layout;
   final String label;
   final VoidCallback? onPressed;
   final Widget glyph;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -1008,6 +1039,7 @@ class _PickCircle extends StatelessWidget {
       tooltip: label,
       iconOnly: true,
       onPressed: onPressed,
+      focusNode: focusNode,
       surface: FocusRingSurface.dark,
       shape: HoverShape.circle,
       borderRadius: round,
