@@ -1,7 +1,7 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T19:32:28.935Z
-Next ids: c9 D12 R3 S3
+Updated: 2026-12-16T19:32:29.322Z
+Next ids: c9 D13 R3 S3
 
 ## Goal
 
@@ -36,6 +36,7 @@ The drive entered review and runs it next.
 - D9 lead: ci-fix unfixable: park: The Android failure on PR 424 was a Maven Central 429 rate limit on the CI runner, outside anything this run can change. The failed job was rerun, and android, macos and windows all pass on head 2ebfc5c0. The owner has since merged all four part PRs (422, 423, 424, 425) into feat/ship-1-14-canvas, and no FEATURE PR is open yet. The drive will not retry ci-fix for this failure and no code change is correct, so the run waits for the owner to resume it from post-merge.
 - D10 lead: validate feature-lead: review: the lead reason stays in the run home for a review-loop failure
 - D11 lead: validate feature-lead: review: the lead reason stays in the run home for a review-loop failure
+- D12 lead: validate feature-lead: review: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
