@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
-Status: active
-Updated: 2026-12-16T13:02:25.562Z
+Status: parked
+Updated: 2026-12-16T13:03:46.217Z
 Next ids: c9 D7 R3 S1
 
 ## Goal
@@ -20,11 +20,13 @@ Ship everything the owner approved on the 1.14 canvas (artifact 81d697cc-3566-4d
 
 ## Where things stand
 
-The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas: the first wave builds recorder-quiet, meadow-arrows, log-drawings and hand-drawn-flowers in six lanes, all six started and none of the four finished; onboarding-note is not in it.
+The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas: all four first-wave MSPs (recorder-quiet, meadow-arrows, log-drawings, hand-drawn-flowers) were built, and after three review-and-fix rounds review went green at 12:42 UTC on 2026-12-16. Ship then failed twice with mitosis exit 7: the hand-drawn-flowers branch history holds undeclared paths, four onboarding accessibility baselines a Worker wrote and mitosis restored (net-empty) and meadow_plants.dart (two needed lines passing day and drawingScale). The drive parked at lead for the owner at 13:02 UTC. No pull request is open; onboarding-note is not built.
 
 ## Next step
 
-The drive parked at lead for the owner: Ship cannot succeed again under the current tools. mitosis reconciles from commit history and never force-pushes. The hand-drawn-flowers branch history holds writes to four referee baselines that a Worker made and mitosis restored, plus Lane 5's needed meadow_plants.dart write and the earlier lead's touch of a test file meadow-arrows owns. The drive excuses only paths in the lead's net diff or the records commit, so it halts on those five paths on every retry, and the crossing would also hold the MSP. The owner can resolve it in either of two ways. They can change the drive so it excuses a net-empty or already-reviewed undeclared path or crossing. Or they can rewrite and force-push mitosis/hand-drawn-flowers without those history touches, clear mitosis's pushed record, and resume ship.; it resumes on pipeline drive event --name resume.
+Owner chooses how to clear the hand-drawn-flowers ship block: rewrite and force-push mitosis/hand-drawn-flowers without the restored baseline touches and clear mitosis's pushed record, or change the drive to excuse net-empty or already-reviewed undeclared paths; then resume_thread and run pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug ship-1-14-canvas --name resume.
+
+Needs: D1, D2.
 
 ## Decisions in force
 
