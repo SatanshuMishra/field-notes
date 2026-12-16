@@ -1,5 +1,3 @@
-flutter-text-contrast | o11-moment-saved-sidebar | <unlabelled> | <root> # measured: 10.3:1 by token arithmetic
-flutter-text-contrast | o13-moment-failed-sidebar | <unlabelled> | <root> # measured: 10.3:1 by token arithmetic
 keyboard | o1-opening-unplanted-sidebar | Close | <root> # platform: Windows caption buttons are not Tab stops; Alt+Space, Alt+F4 and Win+arrows reach these window commands
 keyboard | o1-opening-unplanted-sidebar | Maximize | <root> # platform: Windows caption buttons are not Tab stops; Alt+Space, Alt+F4 and Win+arrows reach these window commands
 keyboard | o1-opening-unplanted-sidebar | Minimize | <root> # platform: Windows caption buttons are not Tab stops; Alt+Space, Alt+F4 and Win+arrows reach these window commands
