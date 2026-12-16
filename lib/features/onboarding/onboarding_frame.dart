@@ -123,8 +123,8 @@ const double _macToggleLeft = 18;
 const Color _cream = Palette.creamOnSoil;
 const Color _toastInk = Palette.onAccent;
 const Color _keepInk = Color(0xFF3A2A1C);
-const Color _keepRestFill = Color(0x40FBF3E4);
-const Color _keepRestInk = Color(0xB3FBF3E4);
+final Color _keepRestFill = _cream.withAlpha(0x40);
+final Color _keepRestInk = _cream.withAlpha(0xB3);
 const double _keepPhoneHeight = 48;
 const double _phoneWordsInset = 8;
 
