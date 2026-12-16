@@ -8,6 +8,7 @@ import 'package:field_notes/features/entry_cards/compact/compact_log_card.dart';
 import 'package:field_notes/features/entry_cards/media/media_resolver.dart';
 import 'package:field_notes/features/onboarding/onboarding_controller.dart';
 import 'package:field_notes/features/onboarding/onboarding_frame.dart';
+import 'package:field_notes/features/today/today_entry_feed.dart';
 import 'package:field_notes/features/today/today_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -259,13 +260,15 @@ class _KeptCard extends StatelessWidget {
       excludeSemantics: true,
       child: ExcludeFocus(
         child: IgnorePointer(
-          child: CompactLogCard(
-            entry: entry,
-            resolver: const _NoMedia(),
-            density: CompactLogDensity.feed,
-            actions: CompactLogActions.none,
-            onOpen: _nothing,
-            onDelete: _nothing,
+          child: TodayFeedCardScope(
+            child: CompactLogCard(
+              entry: entry,
+              resolver: const _NoMedia(),
+              density: CompactLogDensity.feed,
+              actions: CompactLogActions.none,
+              onOpen: _nothing,
+              onDelete: _nothing,
+            ),
           ),
         ),
       ),

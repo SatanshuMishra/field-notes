@@ -216,6 +216,33 @@ void main() {
     }
   });
 
+  testWidgets('the note on the first log starts under the stamp as on Today', (
+    WidgetTester tester,
+  ) async {
+    for (final _Page page in <_Page>[_desktop, _phone]) {
+      await _on(page, () async {
+        await _pumpWritten(tester, page);
+        await _keepThis(tester);
+
+        final Rect stamp = tester.getRect(_inCard(find.text(_stamp)));
+        final Rect column = tester.getRect(
+          find
+              .descendant(
+                of: _inCard(find.byType(NoteReaderView)),
+                matching: find.byType(SizedBox),
+              )
+              .first,
+        );
+        final Rect reader = tester.getRect(
+          _inCard(find.byType(NoteReaderView)),
+        );
+        expect(column.left, closeTo(stamp.left, 1), reason: '$page');
+        expect(column.width, closeTo(reader.width, 0.5), reason: '$page');
+        await _unmount(tester);
+      });
+    }
+  });
+
   testWidgets('only the voice and video flowers grow with their signs', (
     WidgetTester tester,
   ) async {
