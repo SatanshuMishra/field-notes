@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: active
-Updated: 2026-12-16T12:59:27.759Z
+Updated: 2026-12-16T13:02:24.921Z
 Next ids: c9 D6 R3 S1
 
 ## Goal
@@ -24,7 +24,7 @@ The unattended interphase spec ship-1-14-canvas is written and checked: 21 crite
 
 ## Next step
 
-The drive entered lead and runs it next.
+The drive parked at lead for the owner: Ship cannot succeed again under the current tools. mitosis reconciles from commit history and never force-pushes. The hand-drawn-flowers branch history holds writes to four referee baselines that a Worker made and mitosis restored, plus Lane 5's needed meadow_plants.dart write and the earlier lead's touch of a test file meadow-arrows owns. The drive excuses only paths in the lead's net diff or the records commit, so it halts on those five paths on every retry, and the crossing would also hold the MSP. The owner can resolve it in either of two ways. They can change the drive so it excuses a net-empty or already-reviewed undeclared path or crossing. Or they can rewrite and force-push mitosis/hand-drawn-flowers without those history touches, clear mitosis's pushed record, and resume ship.; it resumes on pipeline drive event --name resume.
 
 ## Decisions in force
 
