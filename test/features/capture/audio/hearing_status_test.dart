@@ -266,7 +266,7 @@ void main() {
       hearing: MicrophoneHearing.listening,
     ), calls: calls);
 
-    expect(find.textContaining(stageIdleStatus), findsOneWidget);
+    expect(find.text(stageIdleStatus), findsOneWidget);
     expect(find.byKey(hearingStatusLineKey), findsNothing);
     final VoiceRecorderSheet sheet = tester.widget<VoiceRecorderSheet>(
       find.byType(VoiceRecorderSheet),

@@ -155,7 +155,7 @@ void main() {
         elapsed: Duration.zero,
         hearing: MicrophoneHearing.listening,
       );
-      expect(find.textContaining(stageIdleStatus), findsOneWidget);
+      expect(find.text(stageIdleStatus), findsOneWidget);
       expect(find.byKey(hearingStatusLineKey), findsNothing);
       _expectWritten(await _write(tester, 'recorder-ready'));
 

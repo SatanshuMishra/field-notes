@@ -197,10 +197,7 @@ class _RecorderStatusLineState extends State<RecorderStatusLine>
     final double size = layout == ShellLayout.sidebar
         ? _sidebarStatusSize
         : _bottomBarStatusSize;
-    final String text = _phase.statusText(
-      layout: layout,
-      savingText: widget.savingText,
-    );
+    final String text = _phase.statusText(savingText: widget.savingText);
     if (_breathing) {
       return Semantics(
         container: true,
