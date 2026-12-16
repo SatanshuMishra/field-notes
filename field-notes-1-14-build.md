@@ -1,7 +1,7 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T18:04:13.094Z
-Next ids: c9 D10 R3 S2
+Updated: 2026-12-16T18:04:22.961Z
+Next ids: c9 D10 R3 S3
 
 ## Goal
 
@@ -20,11 +20,11 @@ Ship everything the owner approved on the 1.14 canvas (artifact 81d697cc-3566-4d
 
 ## Where things stand
 
-The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas: all four first-wave MSPs (recorder-quiet, meadow-arrows, log-drawings, hand-drawn-flowers) were built, and review is green for all four. Pull requests are open with every check passing: meadow-arrows #422, recorder-quiet #423, log-drawings #424 (into feat/ship-1-14-canvas) and hand-drawn-flowers #425 (stacked on log-drawings). The drive parked for the owner after a Maven Central 429 failed one android run on #424, a runner fault that passed on rerun. onboarding-note is not built.
+The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas: all four first-wave MSPs (recorder-quiet, meadow-arrows, log-drawings, hand-drawn-flowers) were built, and review is green for all four. The owner merged meadow-arrows #422, recorder-quiet #423, log-drawings #424 and hand-drawn-flowers #425 into feat/ship-1-14-canvas, and the drive is in post-merge. onboarding-note is not built.
 
 ## Next step
 
-The drive entered post-merge and runs it next.
+The drive carries run ship-1-14-canvas from post-merge (integration, then onboarding-note and the FEATURE pull request); when its wait returns, give the owner the next sentence and any pull request links.
 
 ## Decisions in force
 
@@ -43,6 +43,8 @@ The drive entered post-merge and runs it next.
 - R2 The open mac-mic-reopen-crash investigation targets the same live_audio_capture.dart; whichever lands second merges around the other. Bears on c4.
 
 ## Settled, do not reopen
+
+- S2 A plain drive resume returns a run to the state it parked from, so a run the lead parks with condition owner after an unfixable ci-fix loops back to the lead; resuming it into post-merge took setting the drive record's parked field to post-merge (backup drive-state.before-post-merge-resume.json in the run home).
 
 - S1 mitosis reconciles an MSP from its commit history, so a Worker write it restored or a test the lead moved back out still halts ship; the drive excuses only lead-changed and records-commit paths. Cleared once by rewriting the branch history (old tip kept at refs/backups/ship-1-14-canvas/hand-drawn-flowers, state backups *.before-rewrite.json in the run home); the lasting fix belongs in the drive.
 
