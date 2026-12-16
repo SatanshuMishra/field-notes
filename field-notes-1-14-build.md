@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T17:07:44.807Z
+Updated: 2026-12-16T18:02:35.888Z
 Next ids: c9 D9 R3 S2
 
 ## Goal
@@ -24,7 +24,7 @@ The unattended interphase spec ship-1-14-canvas is written and checked: 21 crite
 
 ## Next step
 
-Owner resumes the run (pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug ship-1-14-canvas --name resume after resume_thread), then merges #422, #423 and #424, then #425, and says they merged so the merged event can be sent.
+The drive entered lead and runs it next.
 
 ## Decisions in force
 
