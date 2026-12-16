@@ -124,6 +124,13 @@ const double _skyGap = 22;
 const double _macRowBottom = 43 - _target / 2;
 const double _disabledOpacity = 0.35;
 const Color _dayTitleGlow = Color.fromRGBO(255, 248, 236, 1);
+const List<Shadow> _sceneTitleShadow = <Shadow>[
+  Shadow(
+    color: Color.fromRGBO(0, 0, 0, 0.45),
+    offset: Offset(0, 1),
+    blurRadius: 4,
+  ),
+];
 const double _backingAlpha = 0.7;
 const double _bottomShadeAlpha = 0.6;
 const double _bottomShadeReach = 40;
@@ -525,32 +532,44 @@ class _Backing extends StatelessWidget {
   }
 }
 
+enum _HeadingLook { haloed, cream }
+
 class _Heading extends StatelessWidget {
   const _Heading({
     required this.metrics,
     required this.kicker,
     required this.title,
     required this.night,
+    this.look = _HeadingLook.haloed,
   });
 
   final _YearMetrics metrics;
   final String kicker;
   final String title;
   final double night;
+  final _HeadingLook look;
+
+  Widget _behind(Color backing, Widget child) => switch (look) {
+    _HeadingLook.haloed => _Backing(color: backing, child: child),
+    _HeadingLook.cream => child,
+  };
 
   @override
   Widget build(BuildContext context) {
     final bool centred = metrics.headingAlign == TextAlign.center;
+    final bool cream = look == _HeadingLook.cream;
     final bool dark = _skyIsDark(night);
     final Color haloColor = dark ? _textShadow : _dayTitleGlow;
-    final List<Shadow> glow = _headingHalo(haloColor);
+    final List<Shadow> glow = cream
+        ? _sceneTitleShadow
+        : _headingHalo(haloColor);
     final Color backing = haloColor.withValues(alpha: _backingAlpha);
     final TextStyle titleStyle = TextStyle(
       fontFamily: TypographyTokens.serif,
       fontSize: metrics.titleSize,
       fontWeight: FontWeight.w500,
       height: metrics.titleHeight,
-      color: dark
+      color: dark || cream
           ? FieldNotesColors.light.composerPaper
           : FieldNotesColors.light.ink,
       shadows: glow,
@@ -573,16 +592,18 @@ class _Heading extends StatelessWidget {
                 ? CrossAxisAlignment.center
                 : CrossAxisAlignment.start,
             children: <Widget>[
-              _Backing(
-                color: backing,
-                child: Text(
+              _behind(
+                backing,
+                Text(
                   kicker,
                   textAlign: metrics.headingAlign,
                   style: TextStyle(
                     fontFamily: TypographyTokens.accent,
                     fontSize: metrics.kickerSize,
                     fontWeight: FontWeight.w600,
-                    color: dark
+                    color: cream
+                        ? FieldNotesColors.light.composerPaper
+                        : dark
                         ? FieldNotesColors.dark.accentInk
                         : FieldNotesColors.light.accentInk,
                     shadows: glow,
@@ -591,9 +612,9 @@ class _Heading extends StatelessWidget {
               ),
               Semantics(
                 header: true,
-                child: _Backing(
-                  color: backing,
-                  child: metrics.balanced
+                child: _behind(
+                  backing,
+                  metrics.balanced
                       ? _BalancedTitle(
                           text: title,
                           style: titleStyle,
@@ -802,6 +823,7 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
                     kicker: widget.kicker,
                     title: widget.title,
                     night: sky.night,
+                    look: _HeadingLook.cream,
                   ),
                 ),
               ),
