@@ -340,25 +340,22 @@ void main() {
     expect(await settings.yearLands(), <int, int>{2026: 4242});
   });
 
-  test(
-    'skipping to setup before a land shows keeps the land the year grows on now',
-    () async {
-      final FakeSettingsRepository settings = FakeSettingsRepository(
-        storedValues: false,
-      );
-      final ProviderContainer container = _container(settings: settings);
-      final OnboardingController controller = _controller(container)..start();
-      _walkTo(controller, OnboardingChapter.year);
+  test('skipping to setup before a land shows keeps the land the year grows on now', () async {
+    final FakeSettingsRepository settings = FakeSettingsRepository(
+      storedValues: false,
+    );
+    final ProviderContainer container = _container(settings: settings);
+    final OnboardingController controller = _controller(container)..start();
+    _walkTo(controller, OnboardingChapter.year);
 
-      controller.skipToSetup();
-      await pumpEventQueue();
+    controller.skipToSetup();
+    await pumpEventQueue();
 
-      expect(_chapter(container), OnboardingChapter.theme);
-      expect(await settings.yearLands(), <int, int>{
-        2026: meadowSeed(_meadowKey, 2026),
-      });
-    },
-  );
+    expect(_chapter(container), OnboardingChapter.theme);
+    expect(await settings.yearLands(), <int, int>{
+      2026: meadowSeed(_meadowKey, 2026),
+    });
+  });
 
   test('a month keeps Next once the slider has reached 20 percent', () {
     final ProviderContainer container = _startedAt(OnboardingChapter.month);
@@ -655,66 +652,68 @@ void main() {
   });
 
   test(
-    'other ways opens only on a written Capture and closes on any move',
+    'the first log opens only on a written note and closes on any move',
     () async {
       final ProviderContainer container = _startedAt(OnboardingChapter.moment);
       final OnboardingController controller = _controller(container);
-      expect(_draft(container).showingOtherWays, isFalse);
+      expect(_draft(container).showingFirstLog, isFalse);
 
-      controller.openOtherWays();
-      expect(_draft(container).showingOtherWays, isFalse);
+      controller.openFirstLog();
+      expect(_draft(container).showingFirstLog, isFalse);
       controller.setNote('A');
-      controller.openOtherWays();
-      expect(_draft(container).showingOtherWays, isFalse);
+      controller.openFirstLog();
+      expect(_draft(container).showingFirstLog, isFalse);
 
       controller.setNote('A first line');
-      controller.openOtherWays();
+      controller.openFirstLog();
       expect(_chapter(container), OnboardingChapter.moment);
-      expect(_draft(container).showingOtherWays, isTrue);
-      controller.closeOtherWays();
+      expect(_draft(container).showingFirstLog, isTrue);
+      controller.closeFirstLog();
       expect(_chapter(container), OnboardingChapter.moment);
-      expect(_draft(container).showingOtherWays, isFalse);
+      expect(_draft(container).showingFirstLog, isFalse);
 
-      controller.openOtherWays();
+      controller.openFirstLog();
       await _nextAndWait(controller);
       expect(_chapter(container), OnboardingChapter.month);
-      expect(_draft(container).showingOtherWays, isFalse);
+      expect(_draft(container).showingFirstLog, isFalse);
 
       controller.back();
       expect(_chapter(container), OnboardingChapter.moment);
-      expect(_draft(container).showingOtherWays, isFalse);
-      controller.openOtherWays();
-      expect(_draft(container).showingOtherWays, isTrue);
+      expect(_draft(container).showingFirstLog, isTrue);
+      controller.back();
+      expect(_chapter(container), OnboardingChapter.moment);
+      expect(_draft(container).showingFirstLog, isFalse);
+      expect(_draft(container).noteText, 'A first line');
       controller.back();
       expect(_chapter(container), OnboardingChapter.day);
-      expect(_draft(container).showingOtherWays, isFalse);
+      expect(_draft(container).showingFirstLog, isFalse);
 
-      controller.openOtherWays();
-      expect(_draft(container).showingOtherWays, isFalse);
+      controller.openFirstLog();
+      expect(_draft(container).showingFirstLog, isFalse);
       await _nextAndWait(controller);
-      controller.openOtherWays();
-      expect(_draft(container).showingOtherWays, isTrue);
+      controller.openFirstLog();
+      expect(_draft(container).showingFirstLog, isTrue);
       controller.goTo(OnboardingChapter.day);
       expect(_chapter(container), OnboardingChapter.day);
-      expect(_draft(container).showingOtherWays, isFalse);
+      expect(_draft(container).showingFirstLog, isFalse);
 
       await _nextAndWait(controller);
-      controller.openOtherWays();
+      controller.openFirstLog();
       controller.skipToSetup();
       expect(_chapter(container), OnboardingChapter.theme);
-      expect(_draft(container).showingOtherWays, isFalse);
-      controller.openOtherWays();
-      expect(_draft(container).showingOtherWays, isFalse);
+      expect(_draft(container).showingFirstLog, isFalse);
+      controller.openFirstLog();
+      expect(_draft(container).showingFirstLog, isFalse);
 
       const OnboardingDraft base = OnboardingDraft(
         entryDate: _today,
         regionWeek: WeekStart.monday,
         week: WeekStart.monday,
       );
-      final OnboardingDraft shown = base.copyWith(showingOtherWays: true);
+      final OnboardingDraft shown = base.copyWith(showingFirstLog: true);
       expect(shown == base, isFalse);
-      expect(shown.toString(), contains('showingOtherWays: true'));
-      expect(shown.copyWith(showingOtherWays: false), base);
+      expect(shown.toString(), contains('showingFirstLog: true'));
+      expect(shown.copyWith(showingFirstLog: false), base);
     },
   );
 }

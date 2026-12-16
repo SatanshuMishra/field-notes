@@ -14,11 +14,11 @@ import 'package:field_notes/design/motion/petal_drift.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/domain/mood/mood.dart';
 import 'package:field_notes/features/onboarding/chapters/day_chapter.dart';
+import 'package:field_notes/features/onboarding/chapters/first_log_page.dart';
 import 'package:field_notes/features/onboarding/chapters/garden_scene.dart';
 import 'package:field_notes/features/onboarding/chapters/moment_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/month_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/opening_chapter.dart';
-import 'package:field_notes/features/onboarding/chapters/other_ways_panel.dart';
 import 'package:field_notes/features/onboarding/chapters/reminder_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/theme_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/tour_chapter.dart';
@@ -39,6 +39,7 @@ export 'package:field_notes/features/onboarding/onboarding_controls.dart'
 
 const String onboardingBeginLabel = 'Begin';
 const String onboardingNextLabel = 'Next';
+const String onboardingKeepThisLabel = 'Keep this';
 const String onboardingStartLabelSidebar = 'Start journaling';
 const String onboardingStartLabelBottomBar = 'Start';
 const String onboardingDoneLabel = 'Done';
@@ -68,6 +69,7 @@ const Key onboardingToggleKey = ValueKey<String>('onboarding-toggle');
 const Key onboardingControlBarKey = ValueKey<String>('onboarding-control-bar');
 const Key onboardingCueKey = ValueKey<String>('onboarding-cue');
 const Key onboardingToastKey = ValueKey<String>('onboarding-toast');
+const Key onboardingWordCountKey = ValueKey<String>('onboarding-word-count');
 
 const double onboardingTitleTop = 52;
 const double onboardingPhoneTitleTop = 48;
@@ -120,6 +122,11 @@ const double _macToggleLeft = 18;
 
 const Color _cream = Palette.creamOnSoil;
 const Color _toastInk = Palette.onAccent;
+const Color _keepInk = Color(0xFF3A2A1C);
+const Color _keepRestFill = Color(0x40FBF3E4);
+const Color _keepRestInk = Color(0xB3FBF3E4);
+const double _keepPhoneHeight = 48;
+const double _phoneWordsInset = 8;
 
 const List<Mood> _laterMarkMoods = <Mood>[
   Mood.love,
@@ -364,6 +371,7 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
     debugLabel: 'onboarding-frame',
     skipTraversal: true,
   );
+  final ValueNotifier<double> _gardenStepBack = ValueNotifier<double>(0);
   Timer? _toastTimer;
   String? _toast;
   int _toastCount = 0;
@@ -382,6 +390,7 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
   @override
   void dispose() {
     _toastTimer?.cancel();
+    _gardenStepBack.dispose();
     FocusManager.instance.removeListener(_onFocusChanged);
     _focus.dispose();
     super.dispose();
@@ -431,11 +440,11 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
       return KeyEventResult.ignored;
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-      _controller.back();
+      _back();
       return KeyEventResult.handled;
     }
     if (_forwardKeys.contains(event.logicalKey)) {
-      _controller.next();
+      _forward();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -460,15 +469,14 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
         OnboardingFlowHidden() || OnboardingFlowMap() => null,
       };
 
-  bool _onOtherWays(OnboardingFlowRunning running) =>
-      _phone &&
+  bool _onFirstLog(OnboardingFlowRunning running) =>
       running.chapter == OnboardingChapter.moment &&
-      running.draft.showingOtherWays;
+      running.draft.showingFirstLog;
 
   bool _canSwipeBack() {
     final OnboardingFlowRunning? running = _runningFlow;
     return running != null &&
-        (running.chapter != OnboardingChapter.opening || _onOtherWays(running));
+        (running.chapter != OnboardingChapter.opening || _onFirstLog(running));
   }
 
   void _forward() {
@@ -476,29 +484,19 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
     if (running == null) {
       return;
     }
-    if (_phone &&
-        running.chapter == OnboardingChapter.moment &&
-        !running.draft.showingOtherWays) {
-      _controller.openOtherWays();
+    if (running.chapter == OnboardingChapter.moment &&
+        !running.draft.showingFirstLog) {
+      if (_controller.canAdvance) {
+        _controller.openFirstLog();
+      } else {
+        _blocked(running.chapter);
+      }
       return;
     }
     unawaited(_controller.next());
   }
 
-  void _back() {
-    final OnboardingFlowRunning? running = _runningFlow;
-    if (running == null) {
-      return;
-    }
-    if (_onOtherWays(running)) {
-      _controller.closeOtherWays();
-      return;
-    }
-    _controller.back();
-    if (_phone && running.chapter == OnboardingChapter.month) {
-      _controller.openOtherWays();
-    }
-  }
+  void _back() => _controller.back();
 
   void _blocked(OnboardingChapter chapter) {
     _showToast(_blockedMessage(chapter), onboardingBlockedToastLifetime);
@@ -506,15 +504,15 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
 
   _Look _lookOf(OnboardingChapter? chapter) => _Look(
     dark: Theme.of(context).brightness == Brightness.dark,
-    soil:
-        _phone &&
-        (chapter == OnboardingChapter.opening ||
-            chapter == OnboardingChapter.day),
+    soil: _phone && _onHill(chapter),
     meadow: chapter == OnboardingChapter.year,
-    garden:
-        chapter == OnboardingChapter.opening ||
-        chapter == OnboardingChapter.day,
+    garden: _onHill(chapter),
   );
+
+  bool _onHill(OnboardingChapter? chapter) =>
+      chapter == OnboardingChapter.opening ||
+      chapter == OnboardingChapter.day ||
+      chapter == OnboardingChapter.moment;
 
   @override
   Widget build(BuildContext context) {
@@ -558,7 +556,10 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
     return switch (chapter) {
       OnboardingChapter.opening => OpeningChapter(layout: layout),
       OnboardingChapter.day => DayChapter(layout: layout),
-      OnboardingChapter.moment => MomentChapter(layout: layout),
+      OnboardingChapter.moment => MomentChapter(
+        layout: layout,
+        gardenStepBack: _gardenStepBack,
+      ),
       OnboardingChapter.month => MonthChapter(layout: layout),
       OnboardingChapter.year => YearChapter(layout: layout),
       OnboardingChapter.theme => ThemeChapter(layout: layout),
@@ -577,6 +578,21 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
     _ => onboardingNextLabel,
   };
 
+  Widget _gardenSlot(OnboardingChapter chapter) {
+    final Widget scene = GardenScene(
+      key: gardenSceneKey,
+      layout: widget.layout,
+      stepBack: _gardenStepBack,
+    );
+    if (!_phone || chapter != OnboardingChapter.moment) {
+      return scene;
+    }
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: scene,
+    );
+  }
+
   Widget _running(OnboardingChapter chapter, OnboardingDraft draft) {
     final OnboardingController controller = _controller;
     final bool ready = controller.canAdvance;
@@ -592,14 +608,12 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
       look: look,
       onOpen: controller.goTo,
     );
-    final bool otherWays =
-        _phone && chapter == OnboardingChapter.moment && draft.showingOtherWays;
-    final bool garden =
-        chapter == OnboardingChapter.opening ||
-        chapter == OnboardingChapter.day;
+    final bool firstLog =
+        chapter == OnboardingChapter.moment && draft.showingFirstLog;
+    final bool garden = _onHill(chapter);
     return OnboardingSwipeArea(
       enabled: _phone,
-      step: (chapter: chapter, otherWays: otherWays),
+      step: (chapter: chapter, firstLog: firstLog),
       canForward: () => _controller.canAdvance,
       canBack: _canSwipeBack,
       onForward: _forward,
@@ -610,20 +624,18 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
         children: <Widget>[
           KeyedSubtree(
             key: _sceneSlotKey,
-            child: garden
-                ? GardenScene(key: gardenSceneKey, layout: widget.layout)
-                : const SizedBox.shrink(),
+            child: garden ? _gardenSlot(chapter) : const SizedBox.shrink(),
           ),
           _InOrder(
             _Region.chapter,
             child: OnboardingSwipeContent(
               child: KeyedSubtree(
-                key: ValueKey<({OnboardingChapter chapter, bool otherWays})>((
+                key: ValueKey<({OnboardingChapter chapter, bool firstLog})>((
                   chapter: chapter,
-                  otherWays: otherWays,
+                  firstLog: firstLog,
                 )),
-                child: otherWays
-                    ? OtherWaysPanel(layout: widget.layout)
+                child: firstLog
+                    ? FirstLogPage(layout: widget.layout)
                     : _chapter(chapter),
               ),
             ),
@@ -637,7 +649,7 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
           if (_phone)
             ..._phoneChrome(chapter, draft, look, progress, ready: ready)
           else
-            ..._sidebarChrome(chapter, look, progress, ready: ready),
+            ..._sidebarChrome(chapter, draft, look, progress, ready: ready),
           if (finishError != null) _finishError(finishError),
           if (_toast case final String message)
             _ToastSlot(
@@ -731,30 +743,43 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
         child: GlassSamplingRegion(
           enabled: look.glassCircles && chapter != OnboardingChapter.opening,
           child: _SwipeableRow(
-            child: _PhoneControls(
-              look: look,
-              back: chapter == OnboardingChapter.opening
-                  ? null
-                  : _InOrder(
-                      _Region.back,
-                      child: _PhoneBack(look: look, onPressed: _back),
+            child: _writing(chapter, draft)
+                ? _PhoneWriteControls(
+                    words: _wordCount(draft),
+                    keep: _InOrder(
+                      _Region.action,
+                      child: _KeepThisButton(
+                        phone: true,
+                        onPressed: ready ? _forward : null,
+                      ),
                     ),
-              waiting: OnboardingWaitingLine(
-                key: onboardingCueKey,
-                text: ready ? '' : _waitingCue(chapter, draft),
-                cream: look.cream,
-              ),
-              forward: _InOrder(
-                _Region.action,
-                child: OnboardingForwardButton(
-                  key: ValueKey<OnboardingChapter>(chapter),
-                  backdrop: look.backdrop,
-                  ready: ready,
-                  label: last && ready ? onboardingStartLabelSidebar : null,
-                  onPressed: ready ? _forward : null,
-                ),
-              ),
-            ),
+                  )
+                : _PhoneControls(
+                    look: look,
+                    back: chapter == OnboardingChapter.opening
+                        ? null
+                        : _InOrder(
+                            _Region.back,
+                            child: _PhoneBack(look: look, onPressed: _back),
+                          ),
+                    waiting: OnboardingWaitingLine(
+                      key: onboardingCueKey,
+                      text: ready ? '' : _waitingCue(chapter, draft),
+                      cream: look.cream,
+                    ),
+                    forward: _InOrder(
+                      _Region.action,
+                      child: OnboardingForwardButton(
+                        key: ValueKey<OnboardingChapter>(chapter),
+                        backdrop: look.backdrop,
+                        ready: ready,
+                        label: last && ready
+                            ? onboardingStartLabelSidebar
+                            : null,
+                        onPressed: ready ? _forward : null,
+                      ),
+                    ),
+                  ),
           ),
         ),
       ),
@@ -773,8 +798,24 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
     );
   }
 
+  bool _writing(OnboardingChapter chapter, OnboardingDraft draft) =>
+      chapter == OnboardingChapter.moment && !draft.showingFirstLog;
+
+  Widget _wordCount(OnboardingDraft draft) => Text(
+    momentWordLabel(momentWordCount(draft.noteText)),
+    key: onboardingWordCountKey,
+    maxLines: 1,
+    style: const TextStyle(
+      fontFamily: TypographyTokens.sans,
+      fontSize: 13.5,
+      fontWeight: FontWeight.w500,
+      color: _cream,
+    ),
+  );
+
   List<Widget> _sidebarChrome(
     OnboardingChapter chapter,
+    OnboardingDraft draft,
     _Look look,
     Widget progress, {
     required bool ready,
@@ -845,12 +886,27 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
             ),
           ),
         ),
-      if (ready)
-        _primary(
-          _primaryLabel(chapter),
-          _controller.next,
-          onScene: look.sceneBelow,
+      if (_writing(chapter, draft)) ...<Widget>[
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: _sidebarButton.bottom,
+          height: _sidebarButton.height,
+          child: Center(child: _wordCount(draft)),
         ),
+        Positioned(
+          right: _sidebarButton.right,
+          bottom: _sidebarButton.targetBottom,
+          child: _InOrder(
+            _Region.action,
+            child: _KeepThisButton(
+              phone: false,
+              onPressed: ready ? _forward : null,
+            ),
+          ),
+        ),
+      ] else if (ready)
+        _primary(_primaryLabel(chapter), _forward, onScene: look.sceneBelow),
     ];
   }
 
@@ -1778,4 +1834,91 @@ class _WithinControlBand extends StatelessWidget {
           ),
         ),
   );
+}
+
+class _KeepThisButton extends StatelessWidget {
+  const _KeepThisButton({required this.phone, required this.onPressed});
+
+  final bool phone;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool enabled = onPressed != null;
+    final _ButtonMetrics metrics = phone ? _bottomBarButton : _sidebarButton;
+    final double height = phone
+        ? _keepPhoneHeight
+        : math.max(metrics.height, _target);
+    final BorderRadius radius = BorderRadius.circular(
+      phone ? height / 2 : metrics.radius,
+    );
+    return Pressable(
+      key: onboardingPrimaryKey,
+      label: onboardingKeepThisLabel,
+      onPressed: onPressed,
+      borderRadius: radius,
+      surface: FocusRingSurface.dark,
+      shape: HoverShape.pill,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: _target,
+          minHeight: _target,
+        ),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: SizedBox(
+            height: height,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: enabled ? _cream : _keepRestFill,
+                borderRadius: radius,
+                boxShadow: enabled ? context.shadows.emphasis : null,
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: metrics.padding),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    onboardingKeepThisLabel,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: TypographyTokens.sans,
+                      fontSize: phone ? 15 : metrics.labelSize + 1,
+                      fontWeight: FontWeight.w600,
+                      color: enabled ? _keepInk : _keepRestInk,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PhoneWriteControls extends StatelessWidget {
+  const _PhoneWriteControls({required this.words, required this.keep});
+
+  final Widget words;
+  final Widget keep;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _phoneBack),
+      child: Row(
+        children: <Widget>[
+          const SizedBox(width: _phoneWordsInset),
+          Expanded(
+            child: Align(alignment: Alignment.centerLeft, child: words),
+          ),
+          const SizedBox(width: _barGap),
+          keep,
+        ],
+      ),
+    );
+  }
 }

@@ -57,7 +57,7 @@ class OnboardingDraft {
     this.yearScrubbed = false,
     this.yearPicking = true,
     this.yearLand,
-    this.showingOtherWays = false,
+    this.showingFirstLog = false,
     this.reminder = ReminderChoice.evenings,
     this.customTime = ReminderTime.defaultTime,
     this.notificationsOff = false,
@@ -80,7 +80,7 @@ class OnboardingDraft {
   final bool yearScrubbed;
   final bool yearPicking;
   final int? yearLand;
-  final bool showingOtherWays;
+  final bool showingFirstLog;
   final ReminderChoice reminder;
   final ReminderTime customTime;
   final bool notificationsOff;
@@ -105,7 +105,7 @@ class OnboardingDraft {
     bool? yearScrubbed,
     bool? yearPicking,
     ValueGetter<int?>? yearLand,
-    bool? showingOtherWays,
+    bool? showingFirstLog,
     ReminderChoice? reminder,
     ReminderTime? customTime,
     bool? notificationsOff,
@@ -129,7 +129,7 @@ class OnboardingDraft {
     yearScrubbed: yearScrubbed ?? this.yearScrubbed,
     yearPicking: yearPicking ?? this.yearPicking,
     yearLand: yearLand == null ? this.yearLand : yearLand(),
-    showingOtherWays: showingOtherWays ?? this.showingOtherWays,
+    showingFirstLog: showingFirstLog ?? this.showingFirstLog,
     reminder: reminder ?? this.reminder,
     customTime: customTime ?? this.customTime,
     notificationsOff: notificationsOff ?? this.notificationsOff,
@@ -158,7 +158,7 @@ class OnboardingDraft {
           other.yearScrubbed == yearScrubbed &&
           other.yearPicking == yearPicking &&
           other.yearLand == yearLand &&
-          other.showingOtherWays == showingOtherWays &&
+          other.showingFirstLog == showingFirstLog &&
           other.reminder == reminder &&
           other.customTime == customTime &&
           other.notificationsOff == notificationsOff &&
@@ -184,7 +184,7 @@ class OnboardingDraft {
     yearScrubbed,
     yearPicking,
     yearLand,
-    showingOtherWays,
+    showingFirstLog,
     reminder,
     customTime,
     notificationsOff,
@@ -202,7 +202,7 @@ class OnboardingDraft {
       'noteError: $noteError, monthFill: $monthFill, '
       'monthReached: $monthReached, yearDay: $yearDay, '
       'yearScrubbed: $yearScrubbed, yearPicking: $yearPicking, '
-      'yearLand: $yearLand, showingOtherWays: $showingOtherWays, '
+      'yearLand: $yearLand, showingFirstLog: $showingFirstLog, '
       'reminder: $reminder, customTime: $customTime, '
       'notificationsOff: $notificationsOff, petalFlower: $petalFlower, '
       'regionWeek: $regionWeek, week: $week, finishError: $finishError)';
@@ -422,9 +422,17 @@ class OnboardingController extends _$OnboardingController {
     switch (state) {
       case OnboardingFlowMap():
         closeMap();
+      case OnboardingFlowRunning(
+        chapter: OnboardingChapter.moment,
+        draft: OnboardingDraft(showingFirstLog: true),
+      ):
+        closeFirstLog();
       case OnboardingFlowRunning(:final OnboardingChapter chapter)
           when chapter != OnboardingChapter.opening:
         _open(OnboardingChapter.values[chapter.index - 1]);
+        if (chapter == OnboardingChapter.month) {
+          openFirstLog();
+        }
       case OnboardingFlowRunning() || OnboardingFlowHidden():
         return;
     }
@@ -437,19 +445,20 @@ class OnboardingController extends _$OnboardingController {
     }
   }
 
-  void openOtherWays() {
+  void openFirstLog() {
     if (state
         case OnboardingFlowRunning(
           chapter: OnboardingChapter.moment,
           :final OnboardingDraft draft,
         )
         when _taskDone(OnboardingChapter.moment, draft)) {
-      _edit((OnboardingDraft draft) => draft.copyWith(showingOtherWays: true));
+      _saveLineNow();
+      _edit((OnboardingDraft draft) => draft.copyWith(showingFirstLog: true));
     }
   }
 
-  void closeOtherWays() =>
-      _edit((OnboardingDraft draft) => draft.copyWith(showingOtherWays: false));
+  void closeFirstLog() =>
+      _edit((OnboardingDraft draft) => draft.copyWith(showingFirstLog: false));
 
   void skipToSetup() {
     if (state
@@ -815,7 +824,7 @@ class OnboardingController extends _$OnboardingController {
     if (state case final OnboardingFlowRunning running) {
       state = running.copyWith(
         chapter: chapter,
-        draft: running.draft.copyWith(showingOtherWays: false),
+        draft: running.draft.copyWith(showingFirstLog: false),
       );
     }
   }
