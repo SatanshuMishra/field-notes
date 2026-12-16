@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: active
-Updated: 2026-12-16T01:19:07.147Z
+Updated: 2026-12-16T01:24:00.024Z
 Next ids: c9 D1 R1 S1
 
 ## Goal
@@ -24,7 +24,7 @@ Not started.
 
 ## Next step
 
-Run the full-lane Stage 1: lighthouse readiness, the do-not-flag question, then interphase:prototype with the interview.
+Invoke interphase:prototype with the request and Interview me first; once the run home exists, write its do-not-flag.md closing the kind 'tests not migrated to new design'.
 
 ## Decisions in force
 
