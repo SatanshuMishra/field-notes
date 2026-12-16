@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: active
-Updated: 2026-12-16T01:59:08.292Z
+Updated: 2026-12-16T02:14:28.630Z
 Next ids: c9 D2 R1 S1
 
 ## Goal
@@ -20,11 +20,11 @@ Ship everything the owner approved on the 1.14 canvas (artifact 81d697cc-3566-4d
 
 ## Where things stand
 
-The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). It is with the one spec review; GLOSSARY.md and ADRs 0015 and 0016 are written for hand-off.
+The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). The one spec review's 12 findings are fixed in the record and spec, and every probe passes; a feasibility rerun is confirming file ownership. GLOSSARY.md, ADRs 0015 and 0016, facts.json and the run's do-not-flag.md are written, and the drive supervisor is loaded.
 
 ## Next step
 
-Fix the spec reviewer's findings, re-render and check the spec, verify the guard, hand off the record, then set up the run (facts.json, do-not-flag.md closing 'tests not migrated to new design', pipeline setup) and start the drive.
+When the feasibility rerun finishes with no failures, run check_record --complete, re-render the spec and items, check both, verify the tree guard, mark the record handed-off, then pipeline setup and drive start.
 
 ## Decisions in force
 
