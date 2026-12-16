@@ -3,11 +3,18 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 
 import 'package:field_notes/design/tokens/tokens.dart';
+import 'package:field_notes/domain/mood/flower_kind.dart';
 
 import 'bloom_part.dart';
 import 'bloom_part_painter.dart';
 import 'bloom_style.dart';
 import 'flower_spec.dart';
+import 'hand_drawn_bloom.dart';
+import 'hand_drawn_bloom_painter.dart';
+
+bool _drawnByHand(FlowerKind kind, List<BloomPart> parts) =>
+    handDrawnKindOrder.contains(kind) &&
+    identical(parts, flowerSpecFor(kind).parts);
 
 class FlowerPainter extends CustomPainter {
   const FlowerPainter(this.spec);
@@ -29,6 +36,10 @@ class FlowerPainter extends CustomPainter {
 
   void _paintBloom(Canvas canvas) {
     final List<BloomPart>? parts = spec.parts;
+    if (parts != null && _drawnByHand(spec.kind, parts)) {
+      paintHandDrawnMarks(canvas, handDrawnFlowerHead(spec.kind));
+      return;
+    }
     if (parts != null) {
       BloomPartPainter(
         strokeColor: spec.strokeColor,
@@ -75,7 +86,14 @@ class FlowerPainter extends CustomPainter {
   Path _petal(double length, double width, {required bool rounded}) {
     final Path p = Path()..moveTo(0, 0);
     if (rounded) {
-      p.cubicTo(-width * 0.9, -length * 0.35, -width * 0.6, -length, 0, -length);
+      p.cubicTo(
+        -width * 0.9,
+        -length * 0.35,
+        -width * 0.6,
+        -length,
+        0,
+        -length,
+      );
       p.cubicTo(width * 0.6, -length, width * 0.9, -length * 0.35, 0, 0);
     } else {
       p.quadraticBezierTo(-width * 0.5, -length * 0.55, 0, -length);
@@ -86,8 +104,12 @@ class FlowerPainter extends CustomPainter {
   }
 
   void _paintRadial(
-      Canvas canvas, ProceduralBloom bloom, Offset center, Paint stroke,
-      {required bool rounded}) {
+    Canvas canvas,
+    ProceduralBloom bloom,
+    Offset center,
+    Paint stroke, {
+    required bool rounded,
+  }) {
     final Paint fill = _fill(bloom.petalColor);
     final Paint shade = _fill(bloom.petalShade);
     final double length = bloom.petalLength * viewBox;
@@ -106,7 +128,8 @@ class FlowerPainter extends CustomPainter {
     if (rounded && bloom.petalCount >= 8) {
       final Path inner = _petal(length * 0.6, width * 0.7, rounded: true);
       for (int i = 0; i < bloom.petalCount; i++) {
-        final double angle = (2 * math.pi * i / bloom.petalCount) +
+        final double angle =
+            (2 * math.pi * i / bloom.petalCount) +
             (math.pi / bloom.petalCount) +
             tilt;
         canvas.save();
@@ -118,12 +141,19 @@ class FlowerPainter extends CustomPainter {
       }
     }
     canvas.drawCircle(
-        center, bloom.centerRadius * viewBox, _fill(bloom.centerColor));
+      center,
+      bloom.centerRadius * viewBox,
+      _fill(bloom.centerColor),
+    );
     canvas.drawCircle(center, bloom.centerRadius * viewBox, stroke);
   }
 
   void _paintSpider(
-      Canvas canvas, ProceduralBloom bloom, Offset center, Paint stroke) {
+    Canvas canvas,
+    ProceduralBloom bloom,
+    Offset center,
+    Paint stroke,
+  ) {
     final Paint fill = _fill(bloom.petalColor);
     final double length = bloom.petalLength * viewBox;
     final double width = bloom.petalWidth * viewBox;
@@ -139,17 +169,23 @@ class FlowerPainter extends CustomPainter {
         ..close();
       canvas.drawPath(p, fill);
       canvas.drawPath(p, stroke);
-      canvas.drawLine(
-          Offset.zero, Offset(width * 0.2, -length * 1.15), stroke);
+      canvas.drawLine(Offset.zero, Offset(width * 0.2, -length * 1.15), stroke);
       canvas.restore();
     }
     canvas.drawCircle(
-        center, bloom.centerRadius * viewBox, _fill(bloom.centerColor));
+      center,
+      bloom.centerRadius * viewBox,
+      _fill(bloom.centerColor),
+    );
     canvas.drawCircle(center, bloom.centerRadius * viewBox, stroke);
   }
 
   void _paintSpike(
-      Canvas canvas, ProceduralBloom bloom, Offset center, Paint stroke) {
+    Canvas canvas,
+    ProceduralBloom bloom,
+    Offset center,
+    Paint stroke,
+  ) {
     final Paint fill = _fill(bloom.petalColor);
     final double top = center.dy - bloom.petalLength * viewBox;
     final double bottom = center.dy + bloom.centerRadius * viewBox;
@@ -170,7 +206,11 @@ class FlowerPainter extends CustomPainter {
   }
 
   void _paintPuff(
-      Canvas canvas, ProceduralBloom bloom, Offset center, Paint stroke) {
+    Canvas canvas,
+    ProceduralBloom bloom,
+    Offset center,
+    Paint stroke,
+  ) {
     final double r = bloom.centerRadius * viewBox;
     final Rect bulb = Rect.fromCenter(
       center: Offset(center.dx, center.dy + r * 1.2),

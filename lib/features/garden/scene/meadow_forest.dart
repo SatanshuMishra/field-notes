@@ -28,6 +28,10 @@ const int _attempts = 210;
 const int _shoreAttempts = 26;
 const double _streamClearance = 0.14;
 const double _inkDepth = 4.4;
+const double _nightMargin = 1;
+const double _nightMitre = 2.5;
+const int _nightArcSteps = 24;
+const double _nightTiny = 1e-9;
 
 double _lerp(double a, double b, double t) => a + (b - a) * t;
 
@@ -97,6 +101,7 @@ class MeadowOldSpruce {
     required this.centre,
     required this.artAtOrigin,
     required this.frameAtOrigin,
+    required this.outlineAtOrigin,
   });
 
   final double x;
@@ -110,13 +115,13 @@ class MeadowOldSpruce {
   final Offset centre;
   final List<MeadowShape> artAtOrigin;
   final Rect frameAtOrigin;
+  final List<Offset> outlineAtOrigin;
 
   double get top => y - height;
 
   List<Offset> get clip => List<Offset>.unmodifiable(<Offset>[
-    Offset(x - width / 2, y),
-    Offset(x, y - height - 4),
-    Offset(x + width / 2, y),
+    for (final Offset point in outlineAtOrigin)
+      Offset(x + point.dx, y + point.dy),
   ]);
 
   bool displaces(double treeX, double treeY) =>
@@ -287,7 +292,7 @@ MeadowOldSpruce _oldSpruce(
   final MeadowPoint q = meadowProject(_worldX(x, z), z);
   final double height = math.min(390, 1.05 * meadowSpread / z);
   final double width = height * 0.34;
-  final List<MeadowShape> body = _spruceArt(
+  final _SpruceDrawing drawing = _spruceDrawing(
     random,
     0,
     0,
@@ -302,6 +307,12 @@ MeadowOldSpruce _oldSpruce(
     radiusX: height * 0.018,
     radiusY: height * 0.024,
   );
+  final MeadowEllipse shadow = MeadowEllipse(
+    centre: const Offset(0, 2),
+    radiusX: width * 0.62,
+    radiusY: height * 0.02,
+  );
+  final Offset cordTop = hive + Offset(0, -height * 0.03);
   return MeadowOldSpruce(
     x: q.x,
     y: q.y,
@@ -313,19 +324,11 @@ MeadowOldSpruce _oldSpruce(
     hive: Offset(q.x + hive.dx, q.y + hive.dy),
     centre: Offset(q.x, q.y - height * 0.5),
     artAtOrigin: List<MeadowShape>.unmodifiable(<MeadowShape>[
-      MeadowShape.fill(
-        MeadowEllipse(
-          centre: const Offset(0, 2),
-          radiusX: width * 0.62,
-          radiusY: height * 0.02,
-        ),
-        colour: _spruceShadow,
-        opacity: 0.25,
-      ),
-      ...body,
+      MeadowShape.fill(shadow, colour: _spruceShadow, opacity: 0.25),
+      ...drawing.art,
       MeadowShape.stroke(
         MeadowOutline.polyline(<Offset>[
-          hive + Offset(0, -height * 0.03),
+          cordTop,
           hive + Offset(0, -height * 0.01),
         ]),
         colour: _hiveCord,
@@ -352,10 +355,30 @@ MeadowOldSpruce _oldSpruce(
       width * 1.4,
       height + 10,
     ),
+    outlineAtOrigin: _nightOutline(
+      drawing,
+      shadow: shadow,
+      hive: _convexHull(<Offset>[..._ovalRing(comb), cordTop]),
+    ),
   );
 }
 
+typedef _SpruceDrawing = ({
+  List<MeadowShape> art,
+  Offset top,
+  List<Offset> right,
+  List<Offset> left,
+});
+
 List<MeadowShape> _spruceArt(
+  MeadowRandom random,
+  double x,
+  double y,
+  double height,
+  double z,
+) => _spruceDrawing(random, x, y, height, z).art;
+
+_SpruceDrawing _spruceDrawing(
   MeadowRandom random,
   double x,
   double y,
@@ -390,7 +413,7 @@ List<MeadowShape> _spruceArt(
     ...right,
     ...left.reversed,
   ]);
-  return List<MeadowShape>.unmodifiable(<MeadowShape>[
+  final List<MeadowShape> art = List<MeadowShape>.unmodifiable(<MeadowShape>[
     MeadowShape.stroke(
       MeadowOutline.polyline(<Offset>[
         Offset(x, y),
@@ -413,6 +436,12 @@ List<MeadowShape> _spruceArt(
       opacity: 0.55,
     ),
   ]);
+  return (
+    art: art,
+    top: top,
+    right: List<Offset>.unmodifiable(right),
+    left: List<Offset>.unmodifiable(left),
+  );
 }
 
 List<MeadowShape> _aspenArt(
@@ -457,4 +486,238 @@ List<MeadowShape> _aspenArt(
     }
   }
   return List<MeadowShape>.unmodifiable(shapes);
+}
+
+List<Offset> _ovalArc(MeadowEllipse oval, double from, double to, int steps) =>
+    <Offset>[
+      for (int i = 0; i <= steps; i++)
+        oval.centre +
+            Offset(
+              oval.radiusX * math.cos(from + (to - from) * i / steps),
+              oval.radiusY * math.sin(from + (to - from) * i / steps),
+            ),
+    ];
+
+List<Offset> _ovalRing(MeadowEllipse oval) =>
+    _ovalArc(oval, 0, math.pi * 2, _nightArcSteps).sublist(1);
+
+double _cross(Offset a, Offset b) => a.dx * b.dy - a.dy * b.dx;
+
+double _signedArea(List<Offset> points) {
+  double sum = 0;
+  for (int i = 0; i < points.length; i++) {
+    sum += _cross(points[i], points[(i + 1) % points.length]);
+  }
+  return sum / 2;
+}
+
+List<Offset> _clockwise(List<Offset> points) =>
+    _signedArea(points) < 0 ? points.reversed.toList() : points;
+
+List<Offset> _convexHull(List<Offset> points) {
+  final List<Offset> sorted = <Offset>[...points]
+    ..sort((Offset a, Offset b) {
+      final int byX = a.dx.compareTo(b.dx);
+      return byX != 0 ? byX : a.dy.compareTo(b.dy);
+    });
+  List<Offset> chain(Iterable<Offset> ordered) {
+    final List<Offset> kept = <Offset>[];
+    for (final Offset p in ordered) {
+      while (kept.length >= 2 &&
+          _cross(kept.last - kept[kept.length - 2], p - kept.last) <= 0) {
+        kept.removeLast();
+      }
+      kept.add(p);
+    }
+    return kept..removeLast();
+  }
+
+  return _clockwise(<Offset>[...chain(sorted), ...chain(sorted.reversed)]);
+}
+
+List<Offset> _nightOutline(
+  _SpruceDrawing drawing, {
+  required MeadowEllipse shadow,
+  required List<Offset> hive,
+}) {
+  final List<Offset> body = _clockwise(<Offset>[
+    drawing.top,
+    ...drawing.right,
+    ..._ovalArc(shadow, 0, math.pi, _nightArcSteps),
+    ...drawing.left.reversed,
+  ]);
+  return List<Offset>.unmodifiable(
+    _outset(_merged(body, _clockwise(hive)), _nightMargin),
+  );
+}
+
+bool _insideConvex(List<Offset> polygon, Offset point) {
+  for (int j = 0; j < polygon.length; j++) {
+    final Offset from = polygon[j];
+    final Offset to = polygon[(j + 1) % polygon.length];
+    if (_cross(to - from, point - from) <= 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+final class _Crossing {
+  const _Crossing({
+    required this.bodyEdge,
+    required this.bodyAt,
+    required this.hiveEdge,
+    required this.hiveAt,
+    required this.point,
+    required this.entering,
+  });
+
+  final int bodyEdge;
+  final double bodyAt;
+  final int hiveEdge;
+  final double hiveAt;
+  final Offset point;
+  final bool entering;
+}
+
+List<_Crossing> _crossings(List<Offset> body, List<Offset> hive) {
+  final List<_Crossing> found = <_Crossing>[];
+  for (int i = 0; i < body.length; i++) {
+    final Offset a = body[i];
+    final Offset along = body[(i + 1) % body.length] - a;
+    for (int j = 0; j < hive.length; j++) {
+      final Offset c = hive[j];
+      final Offset side = hive[(j + 1) % hive.length] - c;
+      final double denominator = _cross(along, side);
+      if (denominator.abs() < _nightTiny) {
+        continue;
+      }
+      final double t = _cross(c - a, side) / denominator;
+      final double u = _cross(c - a, along) / denominator;
+      if (t >= 0 && t < 1 && u >= 0 && u < 1) {
+        found.add(
+          _Crossing(
+            bodyEdge: i,
+            bodyAt: t,
+            hiveEdge: j,
+            hiveAt: u,
+            point: a + along * t,
+            entering: _cross(side, along) > 0,
+          ),
+        );
+      }
+    }
+  }
+  return found;
+}
+
+_Crossing? _nextCrossing(
+  Iterable<_Crossing> crossings,
+  bool Function(_Crossing crossing) onEdge,
+  double Function(_Crossing crossing) at,
+  double after,
+) {
+  _Crossing? best;
+  for (final _Crossing crossing in crossings) {
+    if (onEdge(crossing) &&
+        at(crossing) > after &&
+        (best == null || at(crossing) < at(best))) {
+      best = crossing;
+    }
+  }
+  return best;
+}
+
+List<Offset> _merged(List<Offset> body, List<Offset> hive) {
+  final List<_Crossing> crossings = _crossings(body, hive);
+  if (crossings.isEmpty) {
+    return body;
+  }
+  final int start = body.indexWhere(
+    (Offset point) => !_insideConvex(hive, point),
+  );
+  if (start < 0) {
+    throw StateError('the spruce body lies wholly inside its hive');
+  }
+  final List<Offset> traced = <Offset>[body[start]];
+  final int limit = (body.length + hive.length + crossings.length) * 4;
+  bool onBody = true;
+  int edge = start;
+  double at = 0;
+  for (int step = 0; step < limit; step++) {
+    if (onBody) {
+      final int current = edge;
+      final _Crossing? next = _nextCrossing(
+        crossings,
+        (_Crossing c) => c.bodyEdge == current && c.entering,
+        (_Crossing c) => c.bodyAt,
+        at,
+      );
+      if (next != null) {
+        traced.add(next.point);
+        onBody = false;
+        edge = next.hiveEdge;
+        at = next.hiveAt;
+        continue;
+      }
+      edge = (edge + 1) % body.length;
+      at = 0;
+      if (edge == start) {
+        return traced;
+      }
+      traced.add(body[edge]);
+    } else {
+      final int current = edge;
+      final _Crossing? next = _nextCrossing(
+        crossings,
+        (_Crossing c) => c.hiveEdge == current,
+        (_Crossing c) => c.hiveAt,
+        at,
+      );
+      if (next != null) {
+        traced.add(next.point);
+        onBody = true;
+        edge = next.bodyEdge;
+        at = next.bodyAt;
+        continue;
+      }
+      edge = (edge + 1) % hive.length;
+      at = 0;
+      traced.add(hive[edge]);
+    }
+  }
+  throw StateError('the spruce night outline did not close');
+}
+
+List<Offset> _outset(List<Offset> polygon, double margin) {
+  final List<Offset> points = <Offset>[
+    for (int i = 0; i < polygon.length; i++)
+      if ((polygon[i] - polygon[(i + 1) % polygon.length]).distance >
+          _nightTiny)
+        polygon[i],
+  ];
+  Offset outward(Offset from, Offset to) {
+    final Offset d = to - from;
+    return Offset(d.dy, -d.dx) / d.distance;
+  }
+
+  return <Offset>[
+    for (int i = 0; i < points.length; i++)
+      points[i] +
+          _mitre(
+            outward(points[(i - 1 + points.length) % points.length], points[i]),
+            outward(points[i], points[(i + 1) % points.length]),
+            margin,
+          ),
+  ];
+}
+
+Offset _mitre(Offset before, Offset after, double margin) {
+  final Offset sum = before + after;
+  final double bend = 1 + before.dx * after.dx + before.dy * after.dy;
+  if (sum.distance < _nightTiny) {
+    return before * margin;
+  }
+  final double reach = math.min(_nightMitre, math.sqrt(2 / bend)) * margin;
+  return sum / sum.distance * reach;
 }

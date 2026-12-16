@@ -7,6 +7,7 @@ import 'package:field_notes/design/flowers/root_art.dart';
 import 'package:field_notes/domain/mood/mood.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
 import 'package:field_notes/features/onboarding/chapters/day_chapter.dart';
+import 'package:field_notes/features/onboarding/chapters/first_log_page.dart';
 import 'package:field_notes/features/onboarding/chapters/garden_scene.dart';
 import 'package:field_notes/features/onboarding/chapters/opening_chapter.dart';
 import 'package:field_notes/features/onboarding/onboarding.dart';
@@ -554,16 +555,15 @@ void main() {
           expect(_chapter(container), OnboardingChapter.moment, reason: route);
           await _forward(tester, layout);
           await _settle(tester);
-          if (phone) {
-            expect(
-              _running(container).draft.showingOtherWays,
-              isTrue,
-              reason: route,
-            );
-          } else {
-            expect(_chapter(container), OnboardingChapter.month, reason: route);
-          }
-          expect(find.byType(GardenScene), findsNothing, reason: route);
+          expect(_chapter(container), OnboardingChapter.moment, reason: route);
+          expect(
+            _running(container).draft.showingFirstLog,
+            isTrue,
+            reason: route,
+          );
+          expect(find.byType(FirstLogPage), findsOneWidget, reason: route);
+          expect(find.byType(GardenScene), findsOneWidget, reason: route);
+          expect(_flower(FlowerKind.lavender), findsNothing, reason: route);
         }
 
         final List<(String, Future<void> Function())> routes =
@@ -582,8 +582,13 @@ void main() {
                 () async {
                   await tester.tap(find.byKey(onboardingBackKey));
                   await _settle(tester);
-                  await tester.tap(find.byKey(onboardingBackKey));
-                  await tester.pump();
+                  if (phone) {
+                    expect(find.byKey(onboardingBackKey), findsNothing);
+                    await _fling(tester, 120);
+                  } else {
+                    await tester.tap(find.byKey(onboardingBackKey));
+                    await tester.pump();
+                  }
                 },
               ),
               (

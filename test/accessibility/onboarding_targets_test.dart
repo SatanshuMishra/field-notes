@@ -167,7 +167,7 @@ void main() {
         if (state.id.endsWith(_phoneSuffix)) {
           _expectPhoneToggle(tester, state.id);
           measured.add(_Control.phoneToggle);
-          if (afterOpening) {
+          if (afterOpening && chapter != OnboardingChapter.moment) {
             _expectPhoneBack(tester, state.id);
             measured.add(_Control.phoneBack);
           }
