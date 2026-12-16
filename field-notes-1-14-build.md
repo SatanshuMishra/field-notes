@@ -1,7 +1,7 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: active
-Updated: 2026-12-16T12:47:27.605Z
-Next ids: c9 D5 R3 S1
+Updated: 2026-12-16T12:47:27.906Z
+Next ids: c9 D6 R3 S1
 
 ## Goal
 
@@ -32,6 +32,7 @@ The drive entered review and runs it next.
 - D2 lead: build fail: retry: The referee restore is already committed on mitosis/hand-drawn-flowers, and a resume re-runs the referee check and the gate for a referee-reverted MSP. The spec now sends the stale onboarding baseline lines to the FEATURE branch after the merge, so retrying build can pass.
 - D3 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D4 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
+- D5 lead: ship fail: review: Moved the lead-added first-log region test out of meadow-arrows' file into a new file on hand-drawn-flowers, which clears the exit 7 crossing; the changed tests go to review.
 
 ## Open risks
 
