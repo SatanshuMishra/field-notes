@@ -737,7 +737,10 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
         right: _barSide,
         bottom: _bottomInset + _barLift,
         child: GlassSamplingRegion(
-          enabled: look.glassCircles && chapter != OnboardingChapter.opening,
+          enabled:
+              look.glassCircles &&
+              chapter != OnboardingChapter.opening &&
+              !_writing(chapter, draft),
           child: _SwipeableRow(
             child: _writing(chapter, draft)
                 ? _PhoneWriteControls(
