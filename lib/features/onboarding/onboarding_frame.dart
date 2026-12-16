@@ -480,12 +480,8 @@ class _OnboardingFrameState extends ConsumerState<OnboardingFrame> {
   }
 
   void _forward() {
-    final OnboardingFlowRunning? running = _runningFlow;
-    if (running == null) {
-      return;
-    }
-    if (running.chapter == OnboardingChapter.moment &&
-        !running.draft.showingFirstLog) {
+    if (_runningFlow case final OnboardingFlowRunning running
+        when _writing(running.chapter, running.draft)) {
       if (_controller.canAdvance) {
         _controller.openFirstLog();
       } else {

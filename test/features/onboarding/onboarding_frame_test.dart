@@ -654,4 +654,34 @@ void main() {
       });
     }
   });
+
+  testWidgets('every forward key closes the desktop map replay', (
+    WidgetTester tester,
+  ) async {
+    await _onLayout(ShellLayout.sidebar, () async {
+      await _pumpApp(tester, ShellLayout.sidebar);
+      _controller(tester).skipToSetup();
+      await _walkTo(tester, OnboardingChapter.tour);
+      await _tap(tester, _primary);
+      expect(find.byType(OnboardingFrame), findsNothing);
+
+      for (final LogicalKeyboardKey key in <LogicalKeyboardKey>[
+        LogicalKeyboardKey.enter,
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.numpadEnter,
+      ]) {
+        _controller(tester).showMap();
+        await _settle(tester);
+        expect(find.byType(TourChapter), findsOneWidget, reason: '$key');
+
+        await _key(tester, key);
+        expect(find.byType(OnboardingFrame), findsNothing, reason: '$key');
+        expect(
+          _container(tester).read(onboardingControllerProvider),
+          const OnboardingFlowHidden(),
+          reason: '$key',
+        );
+      }
+    });
+  });
 }
