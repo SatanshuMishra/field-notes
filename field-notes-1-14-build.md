@@ -1,7 +1,7 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: active
-Updated: 2026-12-16T01:58:31.437Z
-Next ids: c9 D1 R1 S1
+Updated: 2026-12-16T01:59:08.292Z
+Next ids: c9 D2 R1 S1
 
 ## Goal
 
@@ -27,6 +27,8 @@ The unattended interphase spec ship-1-14-canvas is written and checked: 21 crite
 Fix the spec reviewer's findings, re-render and check the spec, verify the guard, hand off the record, then set up the run (facts.json, do-not-flag.md closing 'tests not migrated to new design', pipeline setup) and start the drive.
 
 ## Decisions in force
+
+- D1 hand-off: build the ship-1-14-canvas spec unattended through the full lane: Hand the spec to mitosis in one full-lane run: five MSPs (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note), the onboarding one stacked on log-drawings and hand-drawn-flowers, with the do-not-flag entry 'tests not migrated to new design' lifted as the owner asked.
 
 ## Open risks
 
