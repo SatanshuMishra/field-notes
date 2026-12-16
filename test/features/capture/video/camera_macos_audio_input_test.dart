@@ -38,7 +38,7 @@ const Duration _step = Duration(milliseconds: 50);
 const Duration _frame = Duration(milliseconds: 16);
 const Duration _second = Duration(seconds: 1);
 const Duration _fileWorkWait = Duration(milliseconds: 5);
-const int _fileWorkTurns = 20;
+const Duration _fileWorkDeadline = Duration(seconds: 10);
 
 const Map<String, Object?> _cameraDevice = <String, Object?>{
   'deviceType': 0,
@@ -206,12 +206,9 @@ Future<void> _startTake(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 100));
   await tester.tap(find.byKey(videoShutterKey));
   await tester.pump();
-  for (
-    int turn = 0;
-    turn < _fileWorkTurns &&
-        _sheet(tester).phase != VideoRecorderPhase.recording;
-    turn += 1
-  ) {
+  final Stopwatch fileWork = Stopwatch()..start();
+  while (fileWork.elapsed < _fileWorkDeadline &&
+      _sheet(tester).phase != VideoRecorderPhase.recording) {
     await tester.runAsync(() => Future<void>.delayed(_fileWorkWait));
     await tester.pump(_step);
   }
