@@ -28,7 +28,8 @@ const Duration _chainCloseWait = Duration(seconds: 1);
 const int _mostSamplesHeldForTheEncoder = liveAudioSampleRate;
 const int _mostSilenceSamplesAtOnce = liveAudioSampleRate;
 const Duration _openWithin = Duration(seconds: 2);
-const Duration _silentFor = Duration(seconds: 2);
+const Duration _quietBeforeMuteAsk = Duration(milliseconds: 500);
+const Duration _muteAskEvery = Duration(milliseconds: 500);
 const Duration _lostAfter = Duration(milliseconds: 500);
 const Duration _gapLongerThan = Duration(milliseconds: 500);
 const Duration _timerRanLateBy = Duration(milliseconds: 50);
@@ -284,6 +285,7 @@ class _ActiveTake {
     required this.chain,
     required this.encoderId,
     required this.config,
+    required this.inputId,
     required int volume,
     required this.writing,
     required Duration now,
@@ -300,6 +302,7 @@ class _ActiveTake {
   final NaturalVoiceChain studio;
   final int encoderId;
   final RecordConfig config;
+  final String? inputId;
   final Completer<void> opened = Completer<void>();
   StreamSubscription<Uint8List>? chunks;
   StreamSubscription<CapturedAudio>? captureTimes;
@@ -317,6 +320,10 @@ class _ActiveTake {
   bool encoderGivenUp = false;
   bool streamOpen = false;
   bool heardSinceAttempt = false;
+  bool soundHeard = false;
+  bool muteAskInFlight = false;
+  bool muteAskFailureLogged = false;
+  Duration? lastMuteAskAt;
   bool trimPending = false;
   int attempt = 0;
   Duration attemptAt;
@@ -388,6 +395,7 @@ class LiveAudioCapture {
     this._encoder = const LiveEncoder(),
     this._chainRunner = runVoiceChainInIsolate,
     this._captureTimes = const Stream<CapturedAudio>.empty(),
+    this._muteReader = const InputMuteReader(),
     Duration Function()? clock,
   }) : _clock = clock ?? _stopwatchClock();
 
@@ -395,6 +403,7 @@ class LiveAudioCapture {
   final LiveEncoder _encoder;
   final VoiceChainRunner _chainRunner;
   final Stream<CapturedAudio> _captureTimes;
+  final InputMuteReader _muteReader;
   final Duration Function() _clock;
   final StreamController<double> _levels = StreamController<double>.broadcast();
   late final Stream<double> _levelStream = _levels.stream;
@@ -470,6 +479,7 @@ class LiveAudioCapture {
       chain: chain,
       encoderId: encoderId,
       config: liveAudioRecordConfig(input),
+      inputId: input.id,
       volume: volume,
       writing: !armed,
       now: _clock(),
@@ -566,9 +576,19 @@ class LiveAudioCapture {
     if (take.heardSinceAttempt) {
       return take.lastChunkAt + _lostAfter;
     }
-    return take.attemptAt +
-        (_hearingNow == MicrophoneHearing.lost ? _lostAfter : _openWithin);
+    return take.attemptAt + (_soundStopped ? _lostAfter : _openWithin);
   }
+
+  bool get _soundStopped => switch (_hearingNow) {
+    MicrophoneHearing.lost || MicrophoneHearing.unplugged => true,
+    MicrophoneHearing.opening ||
+    MicrophoneHearing.listening ||
+    MicrophoneHearing.hearing ||
+    MicrophoneHearing.muted => false,
+  };
+
+  MicrophoneHearing _openHearing(_ActiveTake take) =>
+      take.soundHeard ? MicrophoneHearing.hearing : MicrophoneHearing.listening;
 
   void _check(_ActiveTake take) {
     if (take.closing || take.paused) {
@@ -584,14 +604,41 @@ class LiveAudioCapture {
       return;
     }
     if (!take.heardSinceAttempt) {
-      if (_hearingNow != MicrophoneHearing.lost) {
-        _hear(MicrophoneHearing.cannotHear);
-      }
       _settle(take);
-    } else if (_hearingNow == MicrophoneHearing.hearing) {
-      _hear(MicrophoneHearing.lost);
     }
     _reopen(take);
+    _reportWhySoundStopped(take);
+  }
+
+  void _reportWhySoundStopped(_ActiveTake take) {
+    final int attempt = take.attempt;
+    unawaited(
+      _whySoundStopped(take).then((MicrophoneHearing why) {
+        if (identical(_take, take) &&
+            !take.closing &&
+            take.attempt == attempt &&
+            !take.heardSinceAttempt) {
+          _hear(why);
+          _watch(take);
+        }
+      }),
+    );
+  }
+
+  Future<MicrophoneHearing> _whySoundStopped(_ActiveTake take) async {
+    final List<InputDevice> devices;
+    try {
+      devices = await take.recorder.listInputDevices();
+    } catch (error) {
+      debugPrint('Live audio input list failed: ${_reasonOf(error)}');
+      return MicrophoneHearing.lost;
+    }
+    final String? inputId = take.inputId;
+    final bool inputGone =
+        devices.isEmpty ||
+        (inputId != null &&
+            !devices.any((InputDevice device) => device.id == inputId));
+    return inputGone ? MicrophoneHearing.unplugged : MicrophoneHearing.lost;
   }
 
   void _reopen(_ActiveTake take) {
@@ -646,10 +693,8 @@ class LiveAudioCapture {
       return;
     }
     debugPrint('Live audio microphone stopped, reopening: $error');
-    if (_hearingNow == MicrophoneHearing.hearing) {
-      _hear(MicrophoneHearing.lost);
-    }
     _reopen(take);
+    _reportWhySoundStopped(take);
   }
 
   void beginWriting({PictureStart picture = const PictureStart()}) {
@@ -658,6 +703,10 @@ class LiveAudioCapture {
       return;
     }
     final Duration now = _clock();
+    take.soundHeard = false;
+    if (_hearingNow == MicrophoneHearing.hearing) {
+      _hear(MicrophoneHearing.listening);
+    }
     take
       ..writing = true
       ..trimPending = true
@@ -731,6 +780,7 @@ class LiveAudioCapture {
     take
       ..lastChunkAt = now
       ..lastWrittenAt = now
+      ..quietSince = null
       ..paused = false;
     if (!take.heardSinceAttempt) {
       take.attemptAt = now;
@@ -820,17 +870,63 @@ class LiveAudioCapture {
 
   void _hearChunk(_ActiveTake take, Uint8List pcm, Duration now) {
     if (!_isDigitalSilence(pcm)) {
-      take.quietSince = null;
+      take
+        ..quietSince = null
+        ..soundHeard = true;
       _hear(MicrophoneHearing.hearing);
       return;
     }
     final Duration quietSince = take.quietSince ??=
         now - _durationOf(_samplesOf(pcm));
-    _hear(
-      now - quietSince >= _silentFor
-          ? MicrophoneHearing.cannotHear
-          : MicrophoneHearing.hearing,
+    if (_hearingNow != MicrophoneHearing.muted) {
+      _hear(_openHearing(take));
+    }
+    if (_muteAskDue(take, quietSince, now)) {
+      _askWhetherMuted(take, now);
+    }
+  }
+
+  bool _muteAskDue(_ActiveTake take, Duration quietSince, Duration now) {
+    final Duration? lastAsk = take.lastMuteAskAt;
+    return !take.muteAskInFlight &&
+        now - quietSince >= _quietBeforeMuteAsk &&
+        (lastAsk == null || now - lastAsk >= _muteAskEvery);
+  }
+
+  void _askWhetherMuted(_ActiveTake take, Duration now) {
+    final int attempt = take.attempt;
+    take
+      ..muteAskInFlight = true
+      ..lastMuteAskAt = now;
+    unawaited(
+      _inputMuted(take).then((bool? muted) {
+        take.muteAskInFlight = false;
+        if (muted == null ||
+            !identical(_take, take) ||
+            take.closing ||
+            take.attempt != attempt ||
+            _soundStopped) {
+          return;
+        }
+        if (muted && take.quietSince != null) {
+          _hear(MicrophoneHearing.muted);
+        } else if (!muted && _hearingNow == MicrophoneHearing.muted) {
+          _hear(_openHearing(take));
+        }
+      }),
     );
+  }
+
+  Future<bool?> _inputMuted(_ActiveTake take) async {
+    try {
+      return await _muteReader.inputMuted(take.inputId);
+    } catch (error) {
+      if (!take.muteAskFailureLogged) {
+        take.muteAskFailureLogged = true;
+        debugPrint('Live audio mute state unavailable: ${_reasonOf(error)}');
+      }
+      return null;
+    }
   }
 
   Uint8List _afterWritingBegan(_ActiveTake take, Uint8List pcm, Duration now) {

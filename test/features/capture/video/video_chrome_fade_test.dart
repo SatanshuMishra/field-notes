@@ -542,23 +542,23 @@ void main() {
     _expectFade(tester, find.text(_takeError), 0, 'the take error');
   });
 
-  testWidgets('the controls stay while the microphone cannot be heard', (
+  testWidgets('the controls fade while the take hears only quiet', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
       _app(
         _sheet(
           phase: VideoRecorderPhase.recording,
-          hearing: MicrophoneHearing.cannotHear,
+          hearing: MicrophoneHearing.listening,
         ),
       ),
     );
     await _longHold(tester);
 
-    _expectFade(tester, find.byKey(videoShutterKey), 1, 'the shutter');
+    _expectFade(tester, find.byKey(videoShutterKey), 0, 'the shutter');
   });
 
-  testWidgets('the controls stay while the microphone is opening', (
+  testWidgets('the controls fade while the microphone is opening', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -571,7 +571,7 @@ void main() {
     );
     await _longHold(tester);
 
-    _expectFade(tester, find.byKey(videoShutterKey), 1, 'the shutter');
+    _expectFade(tester, find.byKey(videoShutterKey), 0, 'the shutter');
   });
 
   testWidgets('the controls stay for a screen reader', (
@@ -618,21 +618,22 @@ void main() {
     _expectFade(tester, find.byKey(videoShutterKey), 0, 'the shutter');
   });
 
-  testWidgets('the controls stay while the microphone is lost', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      _app(
-        _sheet(
-          phase: VideoRecorderPhase.recording,
-          hearing: MicrophoneHearing.lost,
-        ),
-      ),
-    );
-    await _longHold(tester);
+  for (final MicrophoneHearing fault in <MicrophoneHearing>[
+    MicrophoneHearing.lost,
+    MicrophoneHearing.unplugged,
+    MicrophoneHearing.muted,
+  ]) {
+    testWidgets('the controls stay while the microphone is ${fault.name}', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(_sheet(phase: VideoRecorderPhase.recording, hearing: fault)),
+      );
+      await _longHold(tester);
 
-    _expectFade(tester, find.byKey(videoShutterKey), 1, 'the shutter');
-  });
+      _expectFade(tester, find.byKey(videoShutterKey), 1, 'the shutter');
+    });
+  }
 
   testWidgets('the controls stay for a desktop screen reader', (
     WidgetTester tester,

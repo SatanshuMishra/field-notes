@@ -73,6 +73,7 @@ class _VoiceComposerConnectorState
   String _suggestedName = '';
   bool _suggestedStored = false;
   bool _naming = false;
+  final TakeHearingLatch _takeHearing = TakeHearingLatch();
   VoicePeakSampler? _sampler;
   StreamSubscription<double>? _levelFeed;
   late final RecordingWakeHold _wakeHold;
@@ -128,6 +129,7 @@ class _VoiceComposerConnectorState
     _stopTicker();
     _cancelBreath();
     _stopFeedingSampler();
+    _takeHearing.dispose();
     _wakeHold.dispose();
     if (!_closing && _phase.isTaking) {
       unawaited(_recorder.cancel().catchError((Object _) {}));
@@ -233,6 +235,7 @@ class _VoiceComposerConnectorState
       await recorder.cancel();
       return;
     }
+    _takeHearing.follow(recorder.hearing, () => recorder.hearingNow);
     _sampler = VoicePeakSampler();
     _feedSampler(recorder);
     setState(() {
@@ -409,6 +412,37 @@ class _VoiceComposerConnectorState
     _finishKept(entryId);
   }
 
+  Future<void> _letGoKept() async {
+    final String? entryId = _keptEntryId;
+    if (entryId == null ||
+        _closing ||
+        _naming ||
+        _phase != VoiceRecorderPhase.kept) {
+      return;
+    }
+    setState(() {
+      _naming = true;
+      _errorMessage = null;
+    });
+    final bool gone = await letGoKeptLog(
+      ProviderScope.containerOf(context, listen: false),
+      entryId: entryId,
+      timeout: widget.saveTimeout,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (!gone) {
+      setState(() {
+        _naming = false;
+        _errorMessage = recorderLetGoFailedMessage;
+      });
+      return;
+    }
+    _closing = true;
+    closeImmersiveRecorder<String>(context, toast: voiceLetGoToastMessage);
+  }
+
   void _finishKept(String entryId) {
     if (_closing) {
       return;
@@ -568,6 +602,8 @@ class _VoiceComposerConnectorState
       day: parseDateKey(widget.date) ?? ref.read(todayClockProvider)(),
       onSave: () => unawaited(_saveName()),
       saving: _naming,
+      silent: !_takeHearing.heard,
+      onLetGo: () => unawaited(_letGoKept()),
     );
   }
 

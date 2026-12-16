@@ -1,10 +1,13 @@
 package dev.satanshumishra.field_notes
 
+import android.content.Context
+import android.media.AudioManager
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import io.flutter.plugin.common.BinaryMessenger
@@ -15,7 +18,7 @@ import java.nio.ByteBuffer
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-class LiveAudioChannel {
+class LiveAudioChannel(private val context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val encoders = HashMap<Int, Encoder>()
     private var nextId = 1
@@ -28,9 +31,17 @@ class LiveAudioChannel {
                 CLOSE_ENCODER -> closeEncoder(call, result)
                 CANCEL_ENCODER -> cancelEncoder(call, result)
                 JOIN_AUDIO -> joinAudio(call, result)
+                INPUT_MUTED -> result.success(inputMuted())
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun inputMuted(): Boolean {
+        val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        if (manager.isMicrophoneMute) return true
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        return manager.activeRecordingConfigurations.any { it.isClientSilenced }
     }
 
     private fun arguments(call: MethodCall): Map<*, *> = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
@@ -447,6 +458,7 @@ class LiveAudioChannel {
         const val CLOSE_ENCODER = "closeEncoder"
         const val CANCEL_ENCODER = "cancelEncoder"
         const val JOIN_AUDIO = "joinAudio"
+        const val INPUT_MUTED = "inputMuted"
         const val ENCODE_FAILED = "encode-failed"
         const val JOIN_FAILED = "join-failed"
         const val ENCODE_FAILED_MESSAGE = "The audio could not be encoded."

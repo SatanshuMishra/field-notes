@@ -5,7 +5,7 @@ import 'package:field_notes/design/feedback/feedback.dart' show DialogHost;
 import 'package:field_notes/design/widgets/widgets.dart'
     show PhoneSheet, StickerCard;
 import 'package:field_notes/domain/models/models.dart';
-import 'package:field_notes/features/capture/audio/cannot_hear_notice.dart';
+import 'package:field_notes/features/capture/audio/hearing_status_line.dart';
 import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
 import 'package:field_notes/features/capture/chooser/capture_chooser.dart';
 import 'package:field_notes/features/capture/chooser/capture_chooser_sheet.dart';
@@ -404,6 +404,7 @@ Future<void> _openVoice(
   WidgetTester tester,
   A11yVariant variant, {
   MicrophoneHearing hearing = MicrophoneHearing.hearing,
+  Duration elapsed = Duration.zero,
   bool kept = false,
 }) async {
   _useSurface(tester, variant);
@@ -413,7 +414,9 @@ Future<void> _openVoice(
         if (kept) ...keptStepOverrides(),
         todayClockProvider.overrideWithValue(_clock),
         voiceRecorderProvider.overrideWith(
-          (Ref ref) => FakeVoiceRecorder()..hearingNow = hearing,
+          (Ref ref) => FakeVoiceRecorder()
+            ..hearingNow = hearing
+            ..elapsed = elapsed,
         ),
         captureServiceProvider.overrideWith((Ref ref) => FakeCaptureService()),
         reflectionPromptsEnabledProvider.overrideWithValue(false),
@@ -549,13 +552,20 @@ Future<void> _pumpVideoNoCamera(
   _requireVideoPhase(tester, VideoRecorderPhase.denied);
 }
 
-Future<void> _pumpVoiceCannotHear(
+Future<void> _pumpVoiceNothingHeard(
   WidgetTester tester,
   A11yVariant variant,
 ) async {
-  await _openVoice(tester, variant, hearing: MicrophoneHearing.cannotHear);
-  await tester.pump(_recorderSettle);
-  _requireVoicePhase(tester, VoiceRecorderPhase.idle);
+  await _openVoice(
+    tester,
+    variant,
+    hearing: MicrophoneHearing.listening,
+    elapsed: nothingHeardAfter + const Duration(seconds: 1),
+  );
+  await _tapRecord(tester);
+  _requireVoicePhase(tester, VoiceRecorderPhase.breathing);
+  await _tapRecord(tester);
+  _requireVoicePhase(tester, VoiceRecorderPhase.recording);
 }
 
 Future<void> _pumpVideoRecording(
@@ -783,9 +793,9 @@ final List<A11yState> captureStates = <A11yState>[
     proof: <A11yProof>[A11yProof(find.byKey(videoTryAgainKey))],
   ),
   A11yState(
-    id: 'c21-voice-cannot-hear',
-    pump: _pumpVoiceCannotHear,
-    proof: <A11yProof>[A11yProof(find.byKey(cannotHearNoticeKey))],
+    id: 'c21-voice-nothing-heard',
+    pump: _pumpVoiceNothingHeard,
+    proof: <A11yProof>[A11yProof(find.text(nothingHeardMessage))],
   ),
   A11yState(
     id: 'c22-voice-kept',

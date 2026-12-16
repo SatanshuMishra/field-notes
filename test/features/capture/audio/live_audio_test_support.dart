@@ -31,14 +31,22 @@ Uint8List pcmAtDbfs(double dbfs, {int samples = 4800}) {
   return data.buffer.asUint8List();
 }
 
+List<InputDevice> builtInInputOnly() => const <InputDevice>[
+  InputDevice(id: 'built-in', label: 'Built-in microphone'),
+];
+
 Uint8List silentPcm(int samples) => Uint8List(samples * _bytesPerSample);
 
 class FakeMicrophone extends Fake implements AudioRecorder {
-  FakeMicrophone({List<String>? events, this.granted = true})
-    : events = events ?? <String>[];
+  FakeMicrophone({
+    List<String>? events,
+    this.granted = true,
+    this.listedInputs = builtInInputOnly,
+  }) : events = events ?? <String>[];
 
   final List<String> events;
   final bool granted;
+  final List<InputDevice> Function() listedInputs;
   final List<RecordConfig> startStreamConfigs = <RecordConfig>[];
   bool hang = false;
   int streamsOpened = 0;
@@ -50,6 +58,9 @@ class FakeMicrophone extends Fake implements AudioRecorder {
 
   @override
   Future<bool> hasPermission({bool request = true}) async => granted;
+
+  @override
+  Future<List<InputDevice>> listInputDevices() async => listedInputs();
 
   @override
   Future<Stream<Uint8List>> startStream(RecordConfig config) async {

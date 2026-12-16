@@ -90,6 +90,7 @@ class _VideoComposerConnectorState
   String _suggestedName = '';
   bool _suggestedStored = false;
   bool _naming = false;
+  final TakeHearingLatch _takeHearing = TakeHearingLatch();
   Uint8List? _keptStill;
   Future<void>? _cameraChange;
   VoiceRecorder? _voiceRecorder;
@@ -424,6 +425,7 @@ class _VideoComposerConnectorState
       if (!mounted) {
         return;
       }
+      _takeHearing.follow(_recorder.hearing, () => _recorder.hearingNow);
       setState(() {
         _preview = _recorder.openSession(deviceId);
         _phase = VideoRecorderPhase.recording;
@@ -479,6 +481,7 @@ class _VideoComposerConnectorState
       unawaited(_cancelVoice(voice));
       return;
     }
+    _takeHearing.follow(voice.hearing, () => voice.hearingNow);
     setState(() {
       _phase = VideoRecorderPhase.recording;
       _elapsed = Duration.zero;
@@ -677,6 +680,37 @@ class _VideoComposerConnectorState
       _suggestedStored = stored;
       _errorMessage = stored ? null : recorderTitleFailedMessage;
     });
+  }
+
+  Future<void> _letGoKept() async {
+    final String? entryId = _keptEntryId;
+    if (entryId == null ||
+        _closing ||
+        _naming ||
+        _phase != VideoRecorderPhase.kept) {
+      return;
+    }
+    setState(() {
+      _naming = true;
+      _errorMessage = null;
+    });
+    final bool gone = await letGoKeptLog(
+      ProviderScope.containerOf(context, listen: false),
+      entryId: entryId,
+      timeout: widget.saveTimeout,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (!gone) {
+      setState(() {
+        _naming = false;
+        _errorMessage = recorderLetGoFailedMessage;
+      });
+      return;
+    }
+    _closing = true;
+    closeImmersiveRecorder<String>(context, toast: videoDiscardedToastMessage);
   }
 
   Future<void> _saveName() {
@@ -946,6 +980,7 @@ class _VideoComposerConnectorState
     _cancelBreath();
     _cancelTimers();
     _stopTicker();
+    _takeHearing.dispose();
     _wakeHold.dispose();
     unawaited(_endUnkeptTake().whenComplete(_release));
     _name.dispose();
@@ -1016,6 +1051,8 @@ class _VideoComposerConnectorState
       day: parseDateKey(widget.date) ?? ref.read(todayClockProvider)(),
       onSave: () => unawaited(_saveName()),
       saving: _naming,
+      silent: !_takeHearing.heard,
+      onLetGo: () => unawaited(_letGoKept()),
     );
   }
 

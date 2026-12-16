@@ -28,7 +28,7 @@ LiveAudioCapture _capture(
 );
 
 void main() {
-  test('a microphone whose start never completes is reported as not hearing within 2 seconds', () {
+  test('a microphone whose start never completes is reported lost within 2 seconds', () {
     fakeAsync((FakeAsync async) {
       final List<FakeMicrophone> microphones = <FakeMicrophone>[];
       final LiveAudioCapture capture = _capture(
@@ -56,8 +56,8 @@ void main() {
 
       async.elapse(const Duration(seconds: 2));
 
-      expect(capture.hearingNow, MicrophoneHearing.cannotHear);
-      expect(heard, contains(MicrophoneHearing.cannotHear));
+      expect(capture.hearingNow, MicrophoneHearing.lost);
+      expect(heard, contains(MicrophoneHearing.lost));
       expect(started, isTrue);
       expect(microphones, hasLength(2));
       expect(microphones.last.startStreamConfigs, hasLength(1));
@@ -67,67 +67,39 @@ void main() {
     });
   });
 
-  test('digital silence is reported as not hearing', () {
-    fakeAsync((FakeAsync async) {
-      final List<FakeMicrophone> microphones = <FakeMicrophone>[];
-      final LiveAudioCapture capture = _capture(
-        async,
-        FakeLiveAudio(writesFiles: false),
-        microphones,
-      );
-      capture.start(
-        input: const AudioInput(id: null, label: 'System default'),
-        profile: InputProfile.studio,
-        volume: 100,
-        path: 'take.m4a',
-        armed: true,
-      );
-      async.flushMicrotasks();
-
-      const int chunksIn2Seconds = 20;
-      for (int chunk = 0; chunk < chunksIn2Seconds; chunk += 1) {
-        async.elapse(_chunkEvery);
-        microphones.last.push(silentPcm(_samplesPerChunk));
+  test(
+    'a capture cancelled while its microphone is lost reads as opening again',
+    () {
+      fakeAsync((FakeAsync async) {
+        final List<FakeMicrophone> microphones = <FakeMicrophone>[];
+        final LiveAudioCapture capture = _capture(
+          async,
+          FakeLiveAudio(writesFiles: false),
+          microphones,
+        );
+        capture.start(
+          input: const AudioInput(id: null, label: 'System default'),
+          profile: InputProfile.studio,
+          volume: 100,
+          path: 'take.m4a',
+          armed: true,
+        );
         async.flushMicrotasks();
-      }
+        async.elapse(const Duration(seconds: 2));
+        expect(capture.hearingNow, MicrophoneHearing.lost);
 
-      expect(capture.hearingNow, MicrophoneHearing.cannotHear);
-      expect(microphones, hasLength(1));
-      capture.dispose();
-      async.flushMicrotasks();
-    });
-  });
+        capture.cancel();
+        async.flushMicrotasks();
 
-  test('a capture cancelled while it cannot hear reads as opening again', () {
-    fakeAsync((FakeAsync async) {
-      final List<FakeMicrophone> microphones = <FakeMicrophone>[];
-      final LiveAudioCapture capture = _capture(
-        async,
-        FakeLiveAudio(writesFiles: false),
-        microphones,
-      );
-      capture.start(
-        input: const AudioInput(id: null, label: 'System default'),
-        profile: InputProfile.studio,
-        volume: 100,
-        path: 'take.m4a',
-        armed: true,
-      );
-      async.flushMicrotasks();
-      _sendSilenceFor2Seconds(async, microphones);
-      expect(capture.hearingNow, MicrophoneHearing.cannotHear);
+        expect(capture.running, isFalse);
+        expect(capture.hearingNow, MicrophoneHearing.opening);
+        capture.dispose();
+        async.flushMicrotasks();
+      });
+    },
+  );
 
-      capture.cancel();
-      async.flushMicrotasks();
-
-      expect(capture.running, isFalse);
-      expect(capture.hearingNow, MicrophoneHearing.opening);
-      capture.dispose();
-      async.flushMicrotasks();
-    });
-  });
-
-  test('a take stopped while it cannot hear reads as opening again', () {
+  test('a take stopped while it hears only quiet reads as opening again', () {
     fakeAsync((FakeAsync async) {
       final List<FakeMicrophone> microphones = <FakeMicrophone>[];
       final LiveAudioCapture capture = _capture(
@@ -143,7 +115,7 @@ void main() {
       );
       async.flushMicrotasks();
       _sendSilenceFor2Seconds(async, microphones);
-      expect(capture.hearingNow, MicrophoneHearing.cannotHear);
+      expect(capture.hearingNow, MicrophoneHearing.listening);
 
       capture.stop();
       async.elapse(const Duration(seconds: 3));
