@@ -91,6 +91,8 @@ final class BloomShape extends BloomPart {
   const BloomShape({
     required this.commands,
     this.close = false,
+    this.penStart,
+    this.penEnd,
     super.fill,
     super.strokeColor,
     super.strokeWidth,
@@ -100,6 +102,8 @@ final class BloomShape extends BloomPart {
 
   final List<BloomCmd> commands;
   final bool close;
+  final double? penStart;
+  final double? penEnd;
 }
 
 sealed class BloomCmd {

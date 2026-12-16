@@ -9,7 +9,11 @@ import 'package:field_notes/design/flowers/flower_palette.dart';
 import 'package:field_notes/design/flowers/garden_plant_geometry.dart';
 import 'package:field_notes/design/flowers/garden_plant_painter.dart';
 import 'package:field_notes/design/flowers/garden_plant_spec.dart';
+import 'package:field_notes/design/flowers/bloom_shading.dart';
+import 'package:field_notes/design/flowers/hand_drawn_bloom.dart';
+import 'package:field_notes/design/flowers/hand_drawn_bloom_painter.dart';
 import 'package:field_notes/design/flowers/root_art.dart';
+import 'package:field_notes/design/log_drawings/log_drawing.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/domain/mood/mood.dart';
 import 'package:field_notes/features/onboarding/onboarding_chapter.dart';
@@ -27,6 +31,15 @@ const Key gardenStakeKey = ValueKey<String>('garden-stake');
 
 Key gardenFlowerKey(FlowerKind kind) =>
     ValueKey<String>('garden-flower-${kind.name}');
+
+Key gardenLogFlowerKey(LogDrawingKind kind) =>
+    ValueKey<String>('garden-log-flower-${kind.name}');
+
+Key gardenLogStakeKey(LogDrawingKind kind) =>
+    ValueKey<String>('garden-log-stake-${kind.name}');
+
+const String gardenVoiceStake = 'your voice';
+const String gardenVideoStake = 'a video';
 
 Key gardenRootsKey(FlowerKind kind) =>
     ValueKey<String>('garden-roots-${kind.name}');
@@ -173,6 +186,8 @@ const double _holeAlpha = 0.75;
 const double _holeDepth = 2.5;
 const double _holeWidth = 0.035;
 const double _holeHeight = 2.6;
+const double _keptHoleShare = 0.22;
+const double _keptHoleHeight = 6;
 const Color _pebbleFill = Color(0xFFB7A68B);
 const Color _pebbleEdge = Color(0xFF7A6A54);
 const double _pebbleEdgeWidth = 0.9;
@@ -196,6 +211,7 @@ typedef _Garden = ({
   bool grown,
   Mood mood,
   bool picked,
+  bool firstLog,
 });
 
 _Garden? _gardenOf(OnboardingFlow flow) => switch (flow) {
@@ -209,6 +225,7 @@ _Garden? _gardenOf(OnboardingFlow flow) => switch (flow) {
       grown: draft.grown,
       mood: draft.mood,
       picked: draft.picked,
+      firstLog: draft.showingFirstLog,
     ),
   OnboardingFlowHidden() || OnboardingFlowMap() => null,
 };
@@ -372,6 +389,138 @@ double gardenHoleBottom(ShellLayout layout) {
 
 double gardenSlide(ShellLayout layout) => _SceneMetrics.of(layout).slide;
 
+typedef GardenStepBack = ({
+  double hillTop,
+  double flowerReach,
+  double drop,
+  double shrink,
+});
+
+const double gardenMostStepBack = 1.5;
+
+const Duration _stepBackLength = Duration(milliseconds: 450);
+const double _phoneMomentDrop = 164;
+const double _phoneMomentScale = 0.4;
+const double _flowerReachShare = 0.8;
+
+typedef _Pose = ({double drop, double flowerScale});
+
+const _Pose _restPose = (drop: 0, flowerScale: 1);
+
+const double _sidebarMomentDrop = 30;
+const double _sidebarMomentScale = 0.735;
+const double _sidebarStepDrop = 37;
+const double _sidebarDropFrom = 578;
+const double _sidebarDropFull = 760;
+
+double _sidebarDropShare(double height) =>
+    ((height - _sidebarDropFrom) / (_sidebarDropFull - _sidebarDropFrom)).clamp(
+      0.0,
+      1.0,
+    );
+
+({double baseDrop, double baseScale, double drop, double shrink}) _momentPoseOf(
+  ShellLayout layout,
+  double height,
+) => switch (layout) {
+  ShellLayout.sidebar => (
+    baseDrop: _sidebarMomentDrop,
+    baseScale: _sidebarMomentScale,
+    drop: _sidebarStepDrop * _sidebarDropShare(height),
+    shrink: 0.32,
+  ),
+  ShellLayout.bottomBar => (
+    baseDrop: _phoneMomentDrop,
+    baseScale: _phoneMomentScale,
+    drop: 0,
+    shrink: 0.3,
+  ),
+};
+
+GardenStepBack gardenStepBackOf(
+  ShellLayout layout, {
+  double height = double.infinity,
+}) {
+  final _SceneMetrics metrics = _SceneMetrics.of(layout);
+  final ({double baseDrop, double baseScale, double drop, double shrink}) pose =
+      _momentPoseOf(layout, height);
+  return (
+    hillTop: gardenHoleBottom(layout) - pose.baseDrop,
+    flowerReach: metrics.flowerBox.height * pose.baseScale * _flowerReachShare,
+    drop: pose.drop,
+    shrink: pose.shrink,
+  );
+}
+
+_Pose _momentPose(ShellLayout layout, double step, double height) {
+  final ({double baseDrop, double baseScale, double drop, double shrink}) pose =
+      _momentPoseOf(layout, height);
+  return (
+    drop: pose.baseDrop + pose.drop * step,
+    flowerScale: pose.baseScale * (1 - pose.shrink * step),
+  );
+}
+
+const Duration _keptMove = Duration(milliseconds: 600);
+const Duration _sinkLength = Duration(milliseconds: 700);
+const Duration _sproutLength = Duration(milliseconds: 900);
+const Duration _voiceSprout = Duration(milliseconds: 550);
+const Duration _videoSprout = Duration(milliseconds: 800);
+const Duration _keptStakeDelay = Duration(milliseconds: 1500);
+const double _sproutFrom = 0.25;
+const double _sidebarKeptReach = 0.48;
+const double _phoneKeptReach = 0.34;
+const double _keptReachStart = 330;
+const double _keptShortest = 100;
+const double _sidebarKeptTallest = 210;
+const double _phoneKeptTallest = 170;
+const double _sidebarKeptSpread = 0.85;
+const double _sidebarStakeClear = 0.45;
+const double _sidebarStakeLeast = 90;
+const double _phoneKeptSpread = 88;
+const double _phoneStakeBelowFoot = 86;
+
+typedef _KeptPlot = ({
+  double height,
+  double spread,
+  double stakeFrom,
+  double stakeBottom,
+});
+
+_KeptPlot _keptPlotOf(ShellLayout layout, double sceneHeight) {
+  final _SceneMetrics metrics = _SceneMetrics.of(layout);
+  switch (layout) {
+    case ShellLayout.sidebar:
+      final double height =
+          ((sceneHeight - _keptReachStart) * _sidebarKeptReach).clamp(
+            _keptShortest,
+            _sidebarKeptTallest,
+          );
+      final double spread = height * _sidebarKeptSpread;
+      return (
+        height: height,
+        spread: spread,
+        stakeFrom:
+            spread + math.max(height * _sidebarStakeClear, _sidebarStakeLeast),
+        stakeBottom: metrics.stakeBottom,
+      );
+    case ShellLayout.bottomBar:
+      final double height = ((sceneHeight - _keptReachStart) * _phoneKeptReach)
+          .clamp(_keptShortest, _phoneKeptTallest);
+      return (
+        height: height,
+        spread: _phoneKeptSpread,
+        stakeFrom: _phoneKeptSpread,
+        stakeBottom: metrics.flowerBottom - _phoneStakeBelowFoot,
+      );
+  }
+}
+
+_Pose _lerpPose(_Pose from, _Pose to, double t) => (
+  drop: from.drop + (to.drop - from.drop) * t,
+  flowerScale: from.flowerScale + (to.flowerScale - from.flowerScale) * t,
+);
+
 enum _Growth { stem, leaf, bloom }
 
 @immutable
@@ -468,9 +617,25 @@ final GardenPlantSpec _peony = gardenPlantSpecFor(FlowerKind.peony);
 
 final List<_PartGroup> _peonyGroups = _groupsOf(_peony);
 
-final BloomPartPainter _peonyPainter = BloomPartPainter(
-  strokeColor: _peony.strokeColor,
-  strokeWidth: _peony.strokeWidth,
+const int _peonyDrawingSeed = 20;
+
+typedef _DrawnGroup = ({_PartGroup group, List<HandDrawnMark> marks});
+
+final List<_DrawnGroup> _peonyDrawn = List<_DrawnGroup>.unmodifiable(
+  <_DrawnGroup>[
+    for (final _PartGroup group in _peonyGroups)
+      (
+        group: group,
+        marks: handDrawnBloom(
+          group.growth == _Growth.bloom
+              ? shadedBloomHead(FlowerKind.peony, group.parts)
+              : group.parts,
+          strokeColor: _peony.strokeColor,
+          strokeWidth: _peony.strokeWidth,
+          seed: _peonyDrawingSeed,
+        ),
+      ),
+  ],
 );
 
 double Function() _sequence(int seed) {
@@ -639,9 +804,10 @@ class _Soil {
 }
 
 class _SoilPainter extends CustomPainter {
-  const _SoilPainter(this.soil);
+  const _SoilPainter(this.soil, {this.hole = 1});
 
   final _Soil soil;
+  final double hole;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -680,7 +846,7 @@ class _SoilPainter extends CustomPainter {
         width: design.width * _holeWidth * 2,
         height: _holeHeight * 2,
       ),
-      Paint()..color = _holeColor.withValues(alpha: _holeAlpha),
+      Paint()..color = _holeColor.withValues(alpha: _holeAlpha * hole),
     );
     for (final _Pebble pebble in soil.pebbles) {
       _paintPebble(canvas, pebble);
@@ -783,7 +949,8 @@ class _SoilPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SoilPainter oldDelegate) => oldDelegate.soil != soil;
+  bool shouldRepaint(_SoilPainter oldDelegate) =>
+      oldDelegate.soil != soil || oldDelegate.hole != hole;
 }
 
 class GardenPeonyPainter extends CustomPainter {
@@ -803,8 +970,8 @@ class GardenPeonyPainter extends CustomPainter {
     final double scale = size.width / GardenPlantSpec.viewBoxWidth;
     canvas.save();
     canvas.scale(scale);
-    for (final _PartGroup group in _peonyGroups) {
-      _paintGroup(canvas, group, elapsed);
+    for (final _DrawnGroup drawn in _peonyDrawn) {
+      _paintGroup(canvas, drawn, elapsed);
     }
     canvas.restore();
     final double drifted = (clock.value - _swayDelay).inMicroseconds.toDouble();
@@ -815,10 +982,11 @@ class GardenPeonyPainter extends CustomPainter {
     }
   }
 
-  void _paintGroup(Canvas canvas, _PartGroup group, double elapsed) {
+  void _paintGroup(Canvas canvas, _DrawnGroup drawn, double elapsed) {
+    final _PartGroup group = drawn.group;
     switch (group.growth) {
       case _Growth.stem:
-        _paintStem(canvas, group, elapsed);
+        _paintStem(canvas, drawn, elapsed);
       case _Growth.leaf:
         final double unfurled = _phase(
           elapsed,
@@ -831,7 +999,7 @@ class GardenPeonyPainter extends CustomPainter {
         final double eased = _springCurve.transform(unfurled);
         _paintPosed(
           canvas,
-          group,
+          drawn,
           scale: eased,
           turn: _unfurlTurn * (1 - eased),
           opacity: eased,
@@ -845,7 +1013,7 @@ class GardenPeonyPainter extends CustomPainter {
           final double eased = _springCurve.transform(opened / _bloomPeakAt);
           _paintPosed(
             canvas,
-            group,
+            drawn,
             scale: _bloomPeak * eased,
             turn: 0,
             opacity: eased,
@@ -856,7 +1024,7 @@ class GardenPeonyPainter extends CustomPainter {
           );
           _paintPosed(
             canvas,
-            group,
+            drawn,
             scale: _bloomPeak + (1 - _bloomPeak) * eased,
             turn: 0,
             opacity: 1,
@@ -865,7 +1033,8 @@ class GardenPeonyPainter extends CustomPainter {
     }
   }
 
-  void _paintStem(Canvas canvas, _PartGroup group, double elapsed) {
+  void _paintStem(Canvas canvas, _DrawnGroup stem, double elapsed) {
+    final _PartGroup group = stem.group;
     final double drawn = _stemCurve.transform(
       _phase(elapsed, _stemStart, _stemDraw),
     );
@@ -887,15 +1056,13 @@ class GardenPeonyPainter extends CustomPainter {
         ),
       );
     }
-    for (final BloomPart part in group.parts) {
-      _peonyPainter.paintOne(canvas, part);
-    }
+    paintHandDrawnMarks(canvas, stem.marks);
     canvas.restore();
   }
 
   void _paintPosed(
     Canvas canvas,
-    _PartGroup group, {
+    _DrawnGroup drawn, {
     required double scale,
     required double turn,
     required double opacity,
@@ -904,7 +1071,7 @@ class GardenPeonyPainter extends CustomPainter {
       return;
     }
     final double alpha = opacity.clamp(0.0, 1.0);
-    final Offset pivot = group.pivot;
+    final Offset pivot = drawn.group.pivot;
     canvas.save();
     canvas.translate(pivot.dx, pivot.dy);
     canvas.rotate(turn * math.pi / 180);
@@ -921,9 +1088,7 @@ class GardenPeonyPainter extends CustomPainter {
         Paint()..color = const Color(0xFF000000).withValues(alpha: alpha),
       );
     }
-    for (final BloomPart part in group.parts) {
-      _peonyPainter.paintOne(canvas, part);
-    }
+    paintHandDrawnMarks(canvas, drawn.marks);
     if (alpha < 1) {
       canvas.restore();
     }
@@ -1197,10 +1362,15 @@ class _RegrowState extends State<_Regrow> with SingleTickerProviderStateMixin {
 }
 
 class _Stake extends StatelessWidget {
-  const _Stake({required this.name, required this.metrics});
+  const _Stake({
+    required this.name,
+    required this.metrics,
+    this.stakeKey = gardenStakeKey,
+  });
 
   final String name;
   final _SceneMetrics metrics;
+  final Key stakeKey;
 
   @override
   Widget build(BuildContext context) {
@@ -1213,7 +1383,7 @@ class _Stake extends StatelessWidget {
       _ => null,
     };
     return Semantics(
-      key: gardenStakeKey,
+      key: stakeKey,
       container: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1341,10 +1511,138 @@ class _RiseInState extends State<_RiseIn> with SingleTickerProviderStateMixin {
   }
 }
 
+class _Sinking extends StatefulWidget {
+  const _Sinking({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Sinking> createState() => _SinkingState();
+}
+
+class _SinkingState extends State<_Sinking>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: _sinkLength,
+  )..addStatusListener(_onStatus);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _clock.value = 1;
+    } else if (_clock.isDismissed) {
+      _clock.forward();
+    }
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_clock.isCompleted) {
+      return const SizedBox.shrink();
+    }
+    return ClipRect(
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) =>
+            AnimatedBuilder(
+              animation: _clock,
+              child: widget.child,
+              builder: (BuildContext context, Widget? child) {
+                final double sunk = Curves.easeIn.transform(_clock.value);
+                return Opacity(
+                  opacity: 1 - sunk,
+                  child: Transform.translate(
+                    offset: Offset(0, constraints.maxHeight * sunk),
+                    child: child,
+                  ),
+                );
+              },
+            ),
+      ),
+    );
+  }
+}
+
+class _Sprout extends StatefulWidget {
+  const _Sprout({required this.delay, required this.foot, required this.child});
+
+  final Duration delay;
+  final Alignment foot;
+  final Widget child;
+
+  @override
+  State<_Sprout> createState() => _SproutState();
+}
+
+class _SproutState extends State<_Sprout> with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: widget.delay + _sproutLength,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _clock.value = 1;
+    } else if (_clock.isDismissed) {
+      _clock.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _clock,
+      child: widget.child,
+      builder: (BuildContext context, Widget? child) {
+        final double grown = Curves.easeOutCubic.transform(
+          _phase(
+            _clock.value * (widget.delay + _sproutLength).inMicroseconds,
+            widget.delay,
+            _sproutLength,
+          ),
+        );
+        if (grown <= 0) {
+          return const SizedBox.shrink();
+        }
+        return Opacity(
+          opacity: grown.clamp(0.0, 1.0),
+          child: Transform.scale(
+            scale: _sproutFrom + (1 - _sproutFrom) * grown,
+            alignment: widget.foot,
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
 class GardenScene extends ConsumerStatefulWidget {
-  const GardenScene({super.key, required this.layout});
+  const GardenScene({super.key, required this.layout, this.stepBack});
 
   final ShellLayout layout;
+  final ValueListenable<double>? stepBack;
 
   @override
   ConsumerState<GardenScene> createState() => _GardenSceneState();
@@ -1523,7 +1821,7 @@ class _GardenSceneState extends ConsumerState<GardenScene>
         builder: (BuildContext context, BoxConstraints constraints) {
           final double width = constraints.maxWidth;
           final double holeX = width / 2;
-          final Widget scene = Stack(
+          Widget sceneFor(_Pose pose) => Stack(
             fit: StackFit.expand,
             clipBehavior: Clip.none,
             children: <Widget>[
@@ -1534,20 +1832,50 @@ class _GardenSceneState extends ConsumerState<GardenScene>
                 height: metrics.soilHeight,
                 child: ExcludeSemantics(
                   child: RepaintBoundary(
-                    child: CustomPaint(
-                      key: gardenSoilKey,
-                      painter: _SoilPainter(_soilFor(width)),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(end: garden.firstLog ? 0 : 1),
+                      duration: _still ? Duration.zero : _sinkLength,
+                      curve: Curves.easeInCubic,
+                      builder: (BuildContext context, double hole, Widget? _) =>
+                          CustomPaint(
+                            key: gardenSoilKey,
+                            painter: _SoilPainter(_soilFor(width), hole: hole),
+                          ),
                     ),
                   ),
                 ),
               ),
-              if (garden.planted) ...<Widget>[
+              if (garden.firstLog) ...<Widget>[
+                if (garden.planted)
+                  Positioned(
+                    left: holeX - metrics.flowerBox.width / 2,
+                    bottom: metrics.flowerBottom,
+                    width: metrics.flowerBox.width,
+                    height: metrics.flowerBox.height,
+                    child: ExcludeSemantics(
+                      child: Transform.scale(
+                        scale: pose.flowerScale,
+                        alignment: Alignment.bottomCenter,
+                        child: _Sinking(child: _flower(garden, metrics)),
+                      ),
+                    ),
+                  ),
+                ..._keptFlowers(
+                  holeX: holeX,
+                  plot: _keptPlotOf(widget.layout, constraints.maxHeight),
+                  metrics: metrics,
+                ),
+              ] else if (garden.planted) ...<Widget>[
                 Positioned(
                   left: holeX - metrics.rootsBox.width / 2,
                   bottom: metrics.rootsBottom,
                   width: metrics.rootsBox.width,
                   height: metrics.rootsBox.height,
-                  child: _roots(garden),
+                  child: Transform.scale(
+                    scale: pose.flowerScale,
+                    alignment: Alignment.topCenter,
+                    child: _roots(garden),
+                  ),
                 ),
                 Positioned(
                   left: holeX - metrics.flowerBox.width / 2,
@@ -1555,19 +1883,23 @@ class _GardenSceneState extends ConsumerState<GardenScene>
                   width: metrics.flowerBox.width,
                   height: metrics.flowerBox.height,
                   child: ExcludeSemantics(
-                    child: ValueListenableBuilder<Duration>(
-                      valueListenable: _swayed,
-                      child: RepaintBoundary(child: _flower(garden, metrics)),
-                      builder:
-                          (
-                            BuildContext context,
-                            Duration swayed,
-                            Widget? art,
-                          ) => Transform.rotate(
-                            angle: _swayAngle(swayed),
-                            alignment: Alignment.bottomCenter,
-                            child: art,
-                          ),
+                    child: Transform.scale(
+                      scale: pose.flowerScale,
+                      alignment: Alignment.bottomCenter,
+                      child: ValueListenableBuilder<Duration>(
+                        valueListenable: _swayed,
+                        child: RepaintBoundary(child: _flower(garden, metrics)),
+                        builder:
+                            (
+                              BuildContext context,
+                              Duration swayed,
+                              Widget? art,
+                            ) => Transform.rotate(
+                              angle: _swayAngle(swayed),
+                              alignment: Alignment.bottomCenter,
+                              child: art,
+                            ),
+                      ),
                     ),
                   ),
                 ),
@@ -1614,19 +1946,153 @@ class _GardenSceneState extends ConsumerState<GardenScene>
                 ),
             ],
           );
-          return AnimatedBuilder(
+          Widget slid(Widget scene, double drop) => AnimatedBuilder(
             animation: _slide,
             child: scene,
             builder: (BuildContext context, Widget? child) =>
                 Transform.translate(
                   key: gardenSlideKey,
-                  offset: Offset(0, -_slideShown),
+                  offset: Offset(0, drop - _slideShown),
                   child: child,
+                ),
+          );
+          final ValueListenable<double>? stepBack = widget.stepBack;
+          if (garden.chapter != OnboardingChapter.moment) {
+            return slid(sceneFor(_restPose), 0);
+          }
+          return ValueListenableBuilder<double>(
+            valueListenable:
+                stepBack ?? const AlwaysStoppedAnimation<double>(0),
+            builder: (BuildContext context, double target, Widget? _) =>
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: target),
+                  duration: _still ? Duration.zero : _stepBackLength,
+                  curve: Curves.easeOutCubic,
+                  builder: (BuildContext context, double step, Widget? _) =>
+                      TweenAnimationBuilder<double>(
+                        tween: Tween<double>(
+                          begin: 1,
+                          end: garden.firstLog ? 1 : 0,
+                        ),
+                        duration: _still ? Duration.zero : _keptMove,
+                        curve: Curves.easeInOutCubic,
+                        builder:
+                            (BuildContext context, double kept, Widget? _) {
+                              final _Pose pose = _lerpPose(
+                                _momentPose(
+                                  widget.layout,
+                                  step,
+                                  constraints.maxHeight,
+                                ),
+                                _restPose,
+                                kept,
+                              );
+                              return slid(sceneFor(pose), pose.drop);
+                            },
+                      ),
                 ),
           );
         },
       ),
     );
+  }
+
+  List<Widget> _keptFlowers({
+    required double holeX,
+    required _KeptPlot plot,
+    required _SceneMetrics metrics,
+  }) {
+    final bool phone = widget.layout == ShellLayout.bottomBar;
+    Widget flower(LogDrawingKind kind, double footX, Duration delay) {
+      final LogDrawingArt art = logDrawingArt(kind, LogDrawingCut.planted);
+      final Offset foot =
+          art.foot ?? Offset(art.viewBox.width / 2, art.viewBox.height);
+      final double scale = plot.height / art.viewBox.height;
+      return Positioned(
+        left: footX - foot.dx * scale,
+        bottom: metrics.flowerBottom - (art.viewBox.height - foot.dy) * scale,
+        width: art.viewBox.width * scale,
+        height: plot.height,
+        child: _Sprout(
+          delay: delay,
+          foot: Alignment(
+            foot.dx / art.viewBox.width * 2 - 1,
+            foot.dy / art.viewBox.height * 2 - 1,
+          ),
+          child: LogDrawing(
+            key: gardenLogFlowerKey(kind),
+            kind: kind,
+            cut: LogDrawingCut.planted,
+            width: art.viewBox.width * scale,
+            height: plot.height,
+          ),
+        ),
+      );
+    }
+
+    Widget hole(double footX, Duration delay) {
+      final double width = plot.height * _keptHoleShare;
+      return Positioned(
+        left: footX - width / 2,
+        bottom: metrics.flowerBottom - _keptHoleHeight / 2,
+        width: width,
+        height: _keptHoleHeight,
+        child: _Sprout(
+          delay: delay,
+          foot: Alignment.center,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: const OvalBorder(),
+              color: _holeColor.withValues(alpha: _holeAlpha),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget stake(LogDrawingKind kind, String name, double x, double tilt) =>
+        Positioned(
+          left: x - _stakeSlot / 2,
+          width: _stakeSlot,
+          bottom: plot.stakeBottom,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: _RiseIn(
+              delay: _keptStakeDelay,
+              duration: _stakeRise,
+              child: Transform.rotate(
+                angle: tilt * math.pi / 180,
+                alignment: Alignment.bottomCenter,
+                child: _Stake(
+                  name: name,
+                  metrics: metrics,
+                  stakeKey: gardenLogStakeKey(kind),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    final double voiceX = holeX - plot.spread;
+    final double videoX = holeX + plot.spread;
+    return <Widget>[
+      hole(voiceX, _voiceSprout),
+      hole(videoX, _videoSprout),
+      flower(LogDrawingKind.voice, voiceX, _voiceSprout),
+      flower(LogDrawingKind.video, videoX, _videoSprout),
+      stake(
+        LogDrawingKind.voice,
+        gardenVoiceStake,
+        phone ? voiceX : holeX - plot.stakeFrom,
+        -_stakeTilt,
+      ),
+      stake(
+        LogDrawingKind.video,
+        gardenVideoStake,
+        phone ? videoX : holeX + plot.stakeFrom,
+        _stakeTilt,
+      ),
+    ];
   }
 
   Widget _roots(_Garden garden) {

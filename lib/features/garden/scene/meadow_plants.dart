@@ -258,6 +258,8 @@ MeadowPlant _plant(
     random: random,
     driftHue: drift.hue,
     driftLightness: drift.lightness,
+    day: day.index,
+    drawingScale: scale,
   );
   final double swayPhase =
       -(_swayPeriod - (u * 2.4 + point.x / meadowWorldWidth * 1.6)) +
