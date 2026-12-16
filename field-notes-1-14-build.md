@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: active
-Updated: 2026-12-16T02:17:51.296Z
+Updated: 2026-12-16T02:17:55.522Z
 Next ids: c9 D2 R1 S1
 
 ## Goal
@@ -20,11 +20,11 @@ Ship everything the owner approved on the 1.14 canvas (artifact 81d697cc-3566-4d
 
 ## Where things stand
 
-The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). The one spec review's 12 findings are fixed in the record and spec, and every probe passes; six tests that read other lines of MainActivity.kt are listed unaffected, and a feasibility rerun is confirming file ownership. GLOSSARY.md, ADRs 0015 and 0016, facts.json and the run's do-not-flag.md are written, and the drive supervisor is loaded.
+The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas.
 
 ## Next step
 
-The drive entered build and runs it next.
+The drive holds run ship-1-14-canvas on feat/ship-1-14-canvas; act only when pipeline drive wait returns (merge requests, a draft pull request or a park).
 
 ## Decisions in force
 
@@ -40,3 +40,4 @@ The drive entered build and runs it next.
 - Prototype drawings: /private/tmp/claude-501/s/569118709128/scratchpad/art holds n.mjs (log flowers), hf.mjs (hand-drawn stroke recipe), deep2.mjs (mood flower shading)
 - Spruce night bug: lib/features/garden/scene/meadow_forest.dart:116 clips the night tip with a plain triangle
 - Spec package: docs/specs/ship-1-14-canvas.{md,decisions.md,record.json,items.json} and docs/specs/ship-1-14-canvas.mock/ (board PNGs, log_flowers.json, prototype art code)
+- Run home: ~/.mitosis/fireplace/ship-1-14-canvas/ (charter, run.zsh, facts.json, do-not-flag.md)
