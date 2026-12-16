@@ -58,9 +58,25 @@ _Avoid_: Modal, dialog (for these)
 The act that saves a take as a log.
 _Avoid_: Save, finish
 
+**Log drawing**:
+The hand-drawn picture of a kind of log, drawn from fixed path data: a leaf quill for a note, a morning glory for voice and a daisy with a lens for video, in small, large and planted cuts.
+_Avoid_: icon, glyph, scrap
+
+**Hand-drawn line**:
+How every mood flower is drawn: each fill washed slightly off-register under pen outlines that thin, thicken and wobble a little, the same for a given flower every time.
+_Avoid_: sketch filter, ink effect
+
+**First log**:
+The onboarding page after Keep this: the first note shown as a Today card, then the mood flower leaving the hill while the voice and video flowers grow with their signs.
+_Avoid_: other ways panel, summary page
+
 **Hearing**:
-Whether an open recorder is receiving sound from the microphone: opening, hearing, can't hear (nothing arrives, or only digital silence) or lost (sound stopped mid-take and is being reopened). A take cannot start while the recorder can't hear.
-_Avoid_: Mic status, signal
+Whether an open recorder is receiving sound from the microphone: opening, listening (sound arrives but none of it has carried a voice or noise since the microphone opened or the take began), hearing (sound has come through since then), lost (sound stopped arriving while the input is still there, and is being reopened), unplugged (the chosen input is gone) or muted (the system has muted the input). Quiet is never a fault: a take can always start, and only lost, unplugged and muted warn.
+_Avoid_: Mic status, signal, can't hear
+
+**Silent take**:
+A kept take in which the recorder never reached hearing; its naming step says no sound came through and offers Let it go and Save anyway.
+_Avoid_: empty take, blank recording
 
 **Input profile**:
 How the microphone is treated while recording: Voice Isolation or Studio.
@@ -157,8 +173,12 @@ The land a year grows on when it has no land pick, drawn from the install's mead
 _Avoid_: default meadow, random land
 
 **Candidate land**:
-One land in the picker's stable list, which starts at the land the picker opens on; Previous meadow, Next meadow and A random meadow move through it.
+One land in the picker's stable list, which starts at the land the picker opens on; A random meadow adds one to the meadow history.
 _Avoid_: option, suggestion
+
+**Meadow history**:
+The lands a person has seen in the picker, in order, starting with their own: Shuffle adds one at the end and moves to it, and Previous meadow and Next meadow walk only this list, so both are disabled until the first shuffle.
+_Avoid_: undo stack, browsing history
 
 **Next-year button**:
 The taped label at the top right of the Meadow from December 25 until 11 pm on December 31: a coral circle with the bloom on a hill and a strip of paper tape lettered with the coming year, quiet glass once a land pick is kept. It opens the next-year picker.
