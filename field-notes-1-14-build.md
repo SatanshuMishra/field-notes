@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T16:46:20.042Z
+Updated: 2026-12-16T17:06:42.574Z
 Next ids: c9 D8 R3 S2
 
 ## Goal
@@ -24,7 +24,7 @@ The unattended interphase spec ship-1-14-canvas is written and checked: 21 crite
 
 ## Next step
 
-The drive entered lead and runs it next.
+The drive parked at lead for the owner: The android check on PR 424 failed on a Maven Central 429 before compiling, which is a runner network fault. The failed job was rerun, and on the same head 2ebfc5c0 android, macos and windows now all pass. The drive will not retry ci-fix for this failure, and no code change is correct, so the run waits for the owner to resume it from ci-fix (or awaiting-merge) now that the checks are green.; it resumes on pipeline drive event --name resume.
 
 ## Decisions in force
 
