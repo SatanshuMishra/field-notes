@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: active
-Updated: 2026-12-16T01:24:00.024Z
+Updated: 2026-12-16T01:58:31.437Z
 Next ids: c9 D1 R1 S1
 
 ## Goal
@@ -20,11 +20,11 @@ Ship everything the owner approved on the 1.14 canvas (artifact 81d697cc-3566-4d
 
 ## Where things stand
 
-Not started.
+The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). It is with the one spec review; GLOSSARY.md and ADRs 0015 and 0016 are written for hand-off.
 
 ## Next step
 
-Invoke interphase:prototype with the request and Interview me first; once the run home exists, write its do-not-flag.md closing the kind 'tests not migrated to new design'.
+Fix the spec reviewer's findings, re-render and check the spec, verify the guard, hand off the record, then set up the run (facts.json, do-not-flag.md closing 'tests not migrated to new design', pipeline setup) and start the drive.
 
 ## Decisions in force
 
@@ -37,3 +37,4 @@ Invoke interphase:prototype with the request and Interview me first; once the ru
 - Canvas: artifact 81d697cc-3566-4d72-a02e-c1dab66b445d holds every approved board; page Mood flowers holds the flower boards
 - Prototype drawings: /private/tmp/claude-501/s/569118709128/scratchpad/art holds n.mjs (log flowers), hf.mjs (hand-drawn stroke recipe), deep2.mjs (mood flower shading)
 - Spruce night bug: lib/features/garden/scene/meadow_forest.dart:116 clips the night tip with a plain triangle
+- Spec package: docs/specs/ship-1-14-canvas.{md,decisions.md,record.json,items.json} and docs/specs/ship-1-14-canvas.mock/ (board PNGs, log_flowers.json, prototype art code)
