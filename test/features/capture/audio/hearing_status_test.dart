@@ -226,12 +226,15 @@ Future<_ComposerRig> _keepTake(
   await startVoiceTake(tester);
   await _settle(tester);
   if (heardSound) {
-    rig.voice.hearingNow = MicrophoneHearing.hearing;
-    rig.voice.hearings.add(MicrophoneHearing.hearing);
-    await tester.pump();
-    rig.voice.hearingNow = MicrophoneHearing.listening;
-    rig.voice.hearings.add(MicrophoneHearing.listening);
-    await tester.pump();
+    for (final MicrophoneHearing next in const <MicrophoneHearing>[
+      MicrophoneHearing.hearing,
+      MicrophoneHearing.lost,
+      MicrophoneHearing.hearing,
+    ]) {
+      rig.voice.hearingNow = next;
+      rig.voice.hearings.add(next);
+      await tester.pump();
+    }
   }
   await tester.tap(find.byKey(voiceSavePillKey));
   await _settle(tester);

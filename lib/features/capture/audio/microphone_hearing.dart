@@ -38,10 +38,15 @@ class TakeHearingLatch {
   ) {
     unawaited(_feed?.cancel());
     _heard = hearingNow() == MicrophoneHearing.hearing;
-    _feed = hearing.listen((MicrophoneHearing _) {
-      if (hearingNow() == MicrophoneHearing.hearing) {
-        _heard = true;
-      }
+    _feed = hearing.listen((MicrophoneHearing next) {
+      _heard = switch (next) {
+        MicrophoneHearing.hearing => true,
+        MicrophoneHearing.listening => false,
+        MicrophoneHearing.opening ||
+        MicrophoneHearing.lost ||
+        MicrophoneHearing.unplugged ||
+        MicrophoneHearing.muted => _heard,
+      };
     });
   }
 

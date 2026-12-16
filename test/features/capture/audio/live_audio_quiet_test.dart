@@ -1,4 +1,3 @@
-
 import 'package:fake_async/fake_async.dart';
 import 'package:field_notes/domain/settings/input_profile.dart';
 import 'package:field_notes/features/capture/audio/audio_inputs.dart';
@@ -370,4 +369,62 @@ void main() {
       rig.close();
     });
   });
+
+  test('a take latch armed before the take begins writing forgets sound heard before it', () {
+    fakeAsync((FakeAsync async) {
+      final _Rig rig = _Rig(async);
+      final TakeHearingLatch latch = TakeHearingLatch();
+      rig.feed(const Duration(seconds: 2), _loud);
+      expect(rig.now, MicrophoneHearing.hearing);
+
+      latch.follow(rig.capture.hearing, () => rig.capture.hearingNow);
+      rig.feed(const Duration(milliseconds: 300), _zeros);
+      rig.capture.beginWriting();
+      rig.feed(const Duration(seconds: 20), _zeros);
+
+      expect(latch.heard, isFalse);
+      latch.dispose();
+      rig.close();
+    });
+  });
+
+  test(
+    'a take latch armed before writing still keeps sound heard in the take',
+    () {
+      fakeAsync((FakeAsync async) {
+        final _Rig rig = _Rig(async);
+        final TakeHearingLatch latch = TakeHearingLatch();
+        rig.feed(const Duration(seconds: 2), _loud);
+
+        latch.follow(rig.capture.hearing, () => rig.capture.hearingNow);
+        rig.capture.beginWriting();
+        rig.feed(const Duration(seconds: 1), _zeros);
+        rig.feed(const Duration(milliseconds: 200), _loud);
+        rig.feed(const Duration(seconds: 20), _zeros);
+
+        expect(latch.heard, isTrue);
+        latch.dispose();
+        rig.close();
+      });
+    },
+  );
+
+  test(
+    'a take latch armed after writing began ignores sound heard while warm',
+    () {
+      fakeAsync((FakeAsync async) {
+        final _Rig rig = _Rig(async);
+        final TakeHearingLatch latch = TakeHearingLatch();
+        rig.feed(const Duration(seconds: 2), _loud);
+
+        rig.capture.beginWriting();
+        latch.follow(rig.capture.hearing, () => rig.capture.hearingNow);
+        rig.feed(const Duration(seconds: 20), _zeros);
+
+        expect(latch.heard, isFalse);
+        latch.dispose();
+        rig.close();
+      });
+    },
+  );
 }
