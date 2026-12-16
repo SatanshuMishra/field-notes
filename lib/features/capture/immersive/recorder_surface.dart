@@ -57,6 +57,7 @@ const double _silentNoteGap = 18;
 const double _letGoMinHeight = 48;
 const double _letGoTextSize = 15;
 const EdgeInsets _letGoPadding = EdgeInsets.symmetric(horizontal: 14);
+const double _footStackGap = 8;
 const BorderRadius _letGoRadius = BorderRadius.all(Radius.circular(24));
 const String recorderTitleFailedMessage =
     'Could not save your title. Try again.';
@@ -509,7 +510,10 @@ class _Stage extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        ?centre,
+        if (centre != null)
+          Flexible(
+            child: FittedBox(fit: BoxFit.scaleDown, child: centre),
+          ),
         if (status != null)
           Padding(
             padding: EdgeInsets.symmetric(
@@ -1303,8 +1307,7 @@ class RecorderNameSave extends StatelessWidget {
                     Flexible(
                       child: Text(
                         label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                         style: context.textStyles.buttonSans.copyWith(
                           fontSize: _saveTextSize,
                           color: ink,
@@ -1346,7 +1349,7 @@ class RecorderNameLetGo extends StatelessWidget {
             heightFactor: 1,
             child: Text(
               letGoConfirmLabel,
-              maxLines: 1,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: TypographyTokens.sans,
                 fontSize: _letGoTextSize,
@@ -1372,11 +1375,12 @@ class RecorderNameFoot extends StatelessWidget {
     if (!kept.silent || kept.onLetGo == null) {
       return RecorderNameSave(kept: kept);
     }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return OverflowBar(
+      spacing: gap,
+      overflowSpacing: _footStackGap,
+      overflowAlignment: OverflowBarAlignment.end,
       children: <Widget>[
         RecorderNameLetGo(kept: kept),
-        SizedBox(width: gap),
         RecorderNameSave(kept: kept),
       ],
     );

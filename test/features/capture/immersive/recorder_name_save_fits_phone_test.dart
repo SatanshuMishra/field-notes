@@ -17,22 +17,34 @@ const List<Size> _phones = <Size>[
   Size(320, 640),
 ];
 
-void _usePhone(WidgetTester tester, Size size) {
+const List<(Size, double)> _largeTextPhones = <(Size, double)>[
+  (Size(412, 915), 1.5),
+  (Size(360, 780), 1.3),
+  (Size(360, 780), 1.5),
+  (Size(320, 640), 1.3),
+  (Size(320, 640), 1.5),
+];
+
+void _usePhone(WidgetTester tester, Size size, {double textScale = 1}) {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
 RecorderKeptName _keptName(
   TextEditingController name, {
   required bool silent,
+  VoidCallback? onSave,
+  VoidCallback? onLetGo,
 }) => RecorderKeptName(
   controller: name,
   suggestedName: 'Wednesday afternoon',
   day: DateTime(2026, 12, 16),
-  onSave: () {},
+  onSave: onSave ?? () {},
   silent: silent,
-  onLetGo: silent ? () {} : null,
+  onLetGo: silent ? (onLetGo ?? () {}) : null,
 );
 
 Widget _app(Widget sheet) => ProviderScope(
@@ -87,6 +99,50 @@ void _expectBothFit(WidgetTester tester, Size phone) {
   expect(save.height, greaterThanOrEqualTo(48));
   expect(letGo.height, greaterThanOrEqualTo(48));
   expect(find.text(letGoConfirmLabel), findsOneWidget);
+}
+
+void _expectBothWholeOnScreen(WidgetTester tester, Size phone) {
+  final Rect save = tester.getRect(find.byKey(recorderNameSaveKey));
+  final Rect letGo = tester.getRect(find.byKey(recorderNameLetGoKey));
+  for (final Rect button in <Rect>[save, letGo]) {
+    expect(button.left, greaterThanOrEqualTo(0));
+    expect(button.right, lessThanOrEqualTo(phone.width));
+    expect(button.top, greaterThanOrEqualTo(0));
+    expect(button.bottom, lessThanOrEqualTo(phone.height));
+    expect(button.height, greaterThanOrEqualTo(48));
+  }
+  expect(save.overlaps(letGo), isFalse);
+  final Finder letGoText = find.descendant(
+    of: find.byKey(recorderNameLetGoKey),
+    matching: find.text(letGoConfirmLabel),
+  );
+  final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(
+    letGoText,
+  );
+  expect(paragraph.didExceedMaxLines, isFalse);
+  expect(
+    tester.getRect(letGoText).right,
+    lessThanOrEqualTo(letGo.right + 0.5),
+    reason: 'Let it go runs past its own button',
+  );
+}
+
+Future<void> _expectEdgesPress(
+  WidgetTester tester, {
+  required List<int> saves,
+  required List<int> letGos,
+}) async {
+  final Rect save = tester.getRect(find.byKey(recorderNameSaveKey));
+  await tester.tapAt(Offset(save.right - 3, save.center.dy));
+  await tester.pump();
+  expect(saves, hasLength(1), reason: 'the right end of Save does not save');
+  await tester.tapAt(Offset(save.left + 3, save.center.dy));
+  await tester.pump();
+  expect(saves, hasLength(2), reason: 'the left end of Save does not save');
+  final Rect letGo = tester.getRect(find.byKey(recorderNameLetGoKey));
+  await tester.tapAt(letGo.center);
+  await tester.pump();
+  expect(letGos, hasLength(1));
 }
 
 void _expectOrbWholeOrAbsent(WidgetTester tester, {required Key beside}) {
@@ -187,6 +243,82 @@ void main() {
         expect(tester.takeException(), isNull);
         _expectWholeLabel(tester, recorderNameSaveAnywayLabel);
         _expectBothFit(tester, phone);
+      },
+    );
+  }
+  for (final (Size phone, double scale) in _largeTextPhones) {
+    final String size =
+        '${phone.width.toInt()}x${phone.height.toInt()} phone at ${scale}x text';
+
+    testWidgets(
+      'a silent video take on a $size keeps Let it go and Save anyway whole and pressable',
+      (WidgetTester tester) async {
+        final TextEditingController name = TextEditingController();
+        addTearDown(name.dispose);
+        final List<int> saves = <int>[];
+        final List<int> letGos = <int>[];
+        _usePhone(tester, phone, textScale: scale);
+        await tester.pumpWidget(
+          _app(
+            VideoRecorderSheet(
+              phase: VideoRecorderPhase.kept,
+              cameraOn: false,
+              elapsed: const Duration(minutes: 1, seconds: 11),
+              hearing: MicrophoneHearing.listening,
+              kept: _keptName(
+                name,
+                silent: true,
+                onSave: () => saves.add(1),
+                onLetGo: () => letGos.add(1),
+              ),
+              onStart: () {},
+              onStop: () {},
+              onLeave: () {},
+            ),
+          ),
+        );
+        await _settle(tester);
+
+        expect(tester.takeException(), isNull);
+        _expectWholeLabel(tester, recorderNameSaveAnywayLabel);
+        _expectBothWholeOnScreen(tester, phone);
+        _expectOrbWholeOrAbsent(tester, beside: recorderNameLetGoKey);
+        await _expectEdgesPress(tester, saves: saves, letGos: letGos);
+      },
+    );
+
+    testWidgets(
+      'a silent voice take on a $size keeps Let it go and Save anyway whole and pressable',
+      (WidgetTester tester) async {
+        final TextEditingController name = TextEditingController();
+        addTearDown(name.dispose);
+        final List<int> saves = <int>[];
+        final List<int> letGos = <int>[];
+        _usePhone(tester, phone, textScale: scale);
+        await tester.pumpWidget(
+          _app(
+            VoiceRecorderSheet(
+              phase: VoiceRecorderPhase.kept,
+              elapsed: const Duration(seconds: 48),
+              hearing: MicrophoneHearing.listening,
+              kept: _keptName(
+                name,
+                silent: true,
+                onSave: () => saves.add(1),
+                onLetGo: () => letGos.add(1),
+              ),
+              onStart: () {},
+              onStop: () {},
+              onCancel: () {},
+            ),
+          ),
+        );
+        await _settle(tester);
+
+        expect(tester.takeException(), isNull);
+        _expectWholeLabel(tester, recorderNameSaveAnywayLabel);
+        _expectBothWholeOnScreen(tester, phone);
+        await _expectEdgesPress(tester, saves: saves, letGos: letGos);
       },
     );
   }

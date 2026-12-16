@@ -930,23 +930,31 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
     if (!sidebar) {
       final double orbRoom =
           videoShutterDiameter(sidebar: false) + _bottomBarControlGap;
-      return Row(
-        children: <Widget>[
-          Expanded(
-            child: LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints room) =>
-                  room.maxWidth < orbRoom
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsets.only(
-                        right: _bottomBarControlGap,
+      return LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints bar) => Row(
+          children: <Widget>[
+            Expanded(
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints room) =>
+                    room.maxWidth < orbRoom
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(
+                          right: _bottomBarControlGap,
+                        ),
+                        child: Center(
+                          heightFactor: 1,
+                          child: _shutter(sidebar),
+                        ),
                       ),
-                      child: Center(heightFactor: 1, child: _shutter(sidebar)),
-                    ),
+              ),
             ),
-          ),
-          RecorderNameFoot(kept: kept),
-        ],
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: bar.maxWidth),
+              child: RecorderNameFoot(kept: kept),
+            ),
+          ],
+        ),
       );
     }
     return Row(
