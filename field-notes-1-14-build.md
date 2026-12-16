@@ -1,7 +1,7 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: active
-Updated: 2026-12-16T02:17:55.522Z
-Next ids: c9 D2 R1 S1
+Updated: 2026-12-16T02:18:18.202Z
+Next ids: c9 D2 R3 S1
 
 ## Goal
 
@@ -31,6 +31,9 @@ The drive holds run ship-1-14-canvas on feat/ship-1-14-canvas; act only when pip
 - D1 hand-off: build the ship-1-14-canvas spec unattended through the full lane: Hand the spec to mitosis in one full-lane run: five MSPs (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note), the onboarding one stacked on log-drawings and hand-drawn-flowers, with the do-not-flag entry 'tests not migrated to new design' lifted as the owner asked.
 
 ## Open risks
+
+- R1 The native mute readers (macOS, Windows, Android) are proven only on real hardware; the lab's microphones are silent and flutter test runs no native code. Bears on c4.
+- R2 The open mac-mic-reopen-crash investigation targets the same live_audio_capture.dart; whichever lands second merges around the other. Bears on c4.
 
 ## Settled, do not reopen
 
