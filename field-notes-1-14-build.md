@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: active
-Updated: 2026-12-16T02:14:28.630Z
+Updated: 2026-12-16T02:16:12.487Z
 Next ids: c9 D2 R1 S1
 
 ## Goal
@@ -20,7 +20,7 @@ Ship everything the owner approved on the 1.14 canvas (artifact 81d697cc-3566-4d
 
 ## Where things stand
 
-The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). The one spec review's 12 findings are fixed in the record and spec, and every probe passes; a feasibility rerun is confirming file ownership. GLOSSARY.md, ADRs 0015 and 0016, facts.json and the run's do-not-flag.md are written, and the drive supervisor is loaded.
+The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). The one spec review's 12 findings are fixed in the record and spec, and every probe passes; six tests that read other lines of MainActivity.kt are listed unaffected, and a feasibility rerun is confirming file ownership. GLOSSARY.md, ADRs 0015 and 0016, facts.json and the run's do-not-flag.md are written, and the drive supervisor is loaded.
 
 ## Next step
 
