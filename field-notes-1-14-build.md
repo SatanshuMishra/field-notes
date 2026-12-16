@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T18:27:24.594Z
+Updated: 2026-12-16T18:27:29.818Z
 Next ids: c9 D10 R3 S3
 
 ## Goal
@@ -20,7 +20,7 @@ Ship everything the owner approved on the 1.14 canvas (artifact 81d697cc-3566-4d
 
 ## Where things stand
 
-The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps in five pull requests (meadow-arrows, recorder-quiet, log-drawings, hand-drawn-flowers, onboarding-note, the last stacked on log-drawings and hand-drawn-flowers). The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas: all four first-wave MSPs (recorder-quiet, meadow-arrows, log-drawings, hand-drawn-flowers) were built, and review is green for all four. The owner merged meadow-arrows #422, recorder-quiet #423, log-drawings #424 and hand-drawn-flowers #425 into feat/ship-1-14-canvas, and the drive is in post-merge. onboarding-note is not built.
+The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps, which mitosis built as four pull requests, with the onboarding-note Steps (onboarding-write-page, onboarding-first-log) inside hand-drawn-flowers. The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas: all four first-wave MSPs (recorder-quiet, meadow-arrows, log-drawings, hand-drawn-flowers) were built, and review is green for all four. The owner merged meadow-arrows #422, recorder-quiet #423, log-drawings #424 and hand-drawn-flowers #425 into feat/ship-1-14-canvas, so every Step is on the feature branch, and the drive is in post-merge running the whole suite and the platform builds on it.
 
 ## Next step
 
