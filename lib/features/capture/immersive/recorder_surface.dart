@@ -1377,7 +1377,7 @@ class RecorderNameFoot extends StatelessWidget {
       children: <Widget>[
         RecorderNameLetGo(kept: kept),
         SizedBox(width: gap),
-        Flexible(child: RecorderNameSave(kept: kept)),
+        RecorderNameSave(kept: kept),
       ],
     );
   }
