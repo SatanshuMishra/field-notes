@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T16:37:23.362Z
+Updated: 2026-12-16T16:39:10.209Z
 Next ids: c9 D8 R3 S2
 
 ## Goal
@@ -24,7 +24,7 @@ The unattended interphase spec ship-1-14-canvas is written and checked: 21 crite
 
 ## Next step
 
-The drive entered ship and runs it next.
+The drive entered awaiting-merge; the drive watches the pull requests' CI and asks the owner to merge once every check passed; it resumes on pipeline drive event --name merged.
 
 ## Decisions in force
 
