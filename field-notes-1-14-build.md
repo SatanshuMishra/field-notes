@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T19:32:29.322Z
+Updated: 2026-12-16T19:54:05.587Z
 Next ids: c9 D13 R3 S3
 
 ## Goal
@@ -24,7 +24,7 @@ The unattended interphase spec ship-1-14-canvas is written and checked: 21 crite
 
 ## Next step
 
-The drive entered review and runs it next.
+The drive entered validate and runs it next.
 
 ## Decisions in force
 
