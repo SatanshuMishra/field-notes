@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-16T18:03:36.097Z
+Updated: 2026-12-16T18:04:13.094Z
 Next ids: c9 D10 R3 S2
 
 ## Goal
@@ -24,7 +24,7 @@ The unattended interphase spec ship-1-14-canvas is written and checked: 21 crite
 
 ## Next step
 
-The drive parked at lead for the owner: The Android failure on PR 424 was a Maven Central 429 rate limit on the CI runner, outside anything this run can change. The failed job was rerun, and android, macos and windows all pass on head 2ebfc5c0. The owner has since merged all four part PRs (422, 423, 424, 425) into feat/ship-1-14-canvas, and no FEATURE PR is open yet. The drive will not retry ci-fix for this failure and no code change is correct, so the run waits for the owner to resume it from post-merge.; it resumes on pipeline drive event --name resume.
+The drive entered post-merge and runs it next.
 
 ## Decisions in force
 
