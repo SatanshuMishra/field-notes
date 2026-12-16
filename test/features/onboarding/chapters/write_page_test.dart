@@ -202,6 +202,25 @@ void main() {
     },
   );
 
+  testWidgets('Keep this enables at the first word and never on blank space', (
+    WidgetTester tester,
+  ) async {
+    for (final _Page page in <_Page>[_desktop, _phone]) {
+      await _on(page, () async {
+        await _pumpWritePage(tester, page, writer: FakeNoteWriter());
+
+        await _enter(tester, '   \n ');
+        expect(_keepThis(tester).enabled, isFalse, reason: '$page blank');
+        expect(_wordsReading('0 words'), findsOneWidget, reason: '$page');
+
+        await _enter(tester, ' a ');
+        expect(_keepThis(tester).enabled, isTrue, reason: '$page one letter');
+        expect(_wordsReading('1 word'), findsOneWidget, reason: '$page');
+        await _unmount(tester);
+      });
+    }
+  });
+
   testWidgets('Back keeps the words', (WidgetTester tester) async {
     await _on(_desktop, () async {
       await _pumpWritePage(tester, _desktop, writer: FakeNoteWriter());

@@ -29,8 +29,6 @@ const String _lineError = "Couldn't save this line. Keep typing to try again.";
 
 const Duration _linePause = Duration(milliseconds: 600);
 
-const int _minimumNoteCharacters = 2;
-
 typedef _Line = ({int run, String date, String text});
 const double _minimumMonthFill = 0.2;
 const int _daysInYear = 365;
@@ -267,8 +265,7 @@ bool _taskDone(OnboardingChapter chapter, OnboardingDraft draft) =>
     switch (chapter) {
       OnboardingChapter.opening => draft.planted && draft.grown,
       OnboardingChapter.day => true,
-      OnboardingChapter.moment =>
-        draft.noteText.trim().length >= _minimumNoteCharacters,
+      OnboardingChapter.moment => draft.noteText.trim().isNotEmpty,
       OnboardingChapter.month =>
         draft.monthFill >= _minimumMonthFill || draft.monthReached,
       OnboardingChapter.year =>

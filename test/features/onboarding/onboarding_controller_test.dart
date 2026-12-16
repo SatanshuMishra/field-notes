@@ -219,12 +219,12 @@ void main() {
 
     expect(_chapter(container), OnboardingChapter.moment);
     expect(controller.canAdvance, isFalse);
-    controller.setNote('a');
-    expect(controller.canAdvance, isFalse);
     controller.setNote('  ');
     expect(controller.canAdvance, isFalse);
-    controller.setNote(' a ');
+    controller.setNote(' \n\t ');
     expect(controller.canAdvance, isFalse);
+    controller.setNote(' a ');
+    expect(controller.canAdvance, isTrue);
     controller.setNote('ab');
     expect(controller.canAdvance, isTrue);
     controller.next();
@@ -660,7 +660,7 @@ void main() {
 
       controller.openFirstLog();
       expect(_draft(container).showingFirstLog, isFalse);
-      controller.setNote('A');
+      controller.setNote(' \n ');
       controller.openFirstLog();
       expect(_draft(container).showingFirstLog, isFalse);
 
