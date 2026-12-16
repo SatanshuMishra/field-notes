@@ -122,6 +122,8 @@ abstract interface class VideoRecorder {
 
   MicrophoneHearing get hearingNow;
 
+  bool get takeHeardSound;
+
   bool get supportsPause;
 
   Future<List<VideoCaptureDevice>> listDevices();

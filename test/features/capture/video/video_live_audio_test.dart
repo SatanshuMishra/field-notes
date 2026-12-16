@@ -313,6 +313,9 @@ class _ViewCapturingRecorder implements VideoRecorder {
   MicrophoneHearing get hearingNow => _inner.hearingNow;
 
   @override
+  bool get takeHeardSound => _inner.takeHeardSound;
+
+  @override
   bool get supportsPause => _inner.supportsPause;
 
   @override

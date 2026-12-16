@@ -73,7 +73,7 @@ class _VoiceComposerConnectorState
   String _suggestedName = '';
   bool _suggestedStored = false;
   bool _naming = false;
-  final TakeHearingLatch _takeHearing = TakeHearingLatch();
+  bool _takeHeardSound = true;
   VoicePeakSampler? _sampler;
   StreamSubscription<double>? _levelFeed;
   late final RecordingWakeHold _wakeHold;
@@ -129,7 +129,6 @@ class _VoiceComposerConnectorState
     _stopTicker();
     _cancelBreath();
     _stopFeedingSampler();
-    _takeHearing.dispose();
     _wakeHold.dispose();
     if (!_closing && _phase.isTaking) {
       unawaited(_recorder.cancel().catchError((Object _) {}));
@@ -235,7 +234,6 @@ class _VoiceComposerConnectorState
       await recorder.cancel();
       return;
     }
-    _takeHearing.follow(recorder.hearing, () => recorder.hearingNow);
     _sampler = VoicePeakSampler();
     _feedSampler(recorder);
     setState(() {
@@ -313,6 +311,7 @@ class _VoiceComposerConnectorState
       _errorMessage = null;
     });
     final VoiceRecorder recorder = _recorder;
+    _takeHeardSound = recorder.takeHeardSound;
     final Future<VoiceRecording> stopping = recorder.stop();
     final Future<String> saving = stopping.then(
       (VoiceRecording recording) => _capture(
@@ -602,7 +601,7 @@ class _VoiceComposerConnectorState
       day: parseDateKey(widget.date) ?? ref.read(todayClockProvider)(),
       onSave: () => unawaited(_saveName()),
       saving: _naming,
-      silent: !_takeHearing.heard,
+      silent: !_takeHeardSound,
       onLetGo: () => unawaited(_letGoKept()),
     );
   }

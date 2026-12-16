@@ -39,6 +39,8 @@ abstract interface class VoiceRecorder {
 
   MicrophoneHearing get hearingNow;
 
+  bool get takeHeardSound;
+
   Future<bool> hasPermission();
 
   Future<void> open();

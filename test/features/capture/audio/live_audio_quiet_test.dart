@@ -370,61 +370,113 @@ void main() {
     });
   });
 
-  test('a take latch armed before the take begins writing forgets sound heard before it', () {
+  test('a take forgets sound heard while warm before it begins writing', () {
     fakeAsync((FakeAsync async) {
       final _Rig rig = _Rig(async);
-      final TakeHearingLatch latch = TakeHearingLatch();
       rig.feed(const Duration(seconds: 2), _loud);
       expect(rig.now, MicrophoneHearing.hearing);
 
-      latch.follow(rig.capture.hearing, () => rig.capture.hearingNow);
       rig.feed(const Duration(milliseconds: 300), _zeros);
       rig.capture.beginWriting();
       rig.feed(const Duration(seconds: 20), _zeros);
 
-      expect(latch.heard, isFalse);
-      latch.dispose();
+      expect(rig.capture.takeHeardSound, isFalse);
+      rig.close();
+    });
+  });
+
+  test('a take keeps sound heard after it begins writing', () {
+    fakeAsync((FakeAsync async) {
+      final _Rig rig = _Rig(async);
+      rig.feed(const Duration(seconds: 2), _loud);
+
+      rig.capture.beginWriting();
+      rig.feed(const Duration(seconds: 1), _zeros);
+      rig.feed(const Duration(milliseconds: 200), _loud);
+      rig.feed(const Duration(seconds: 20), _zeros);
+
+      expect(rig.capture.takeHeardSound, isTrue);
+      rig.close();
+    });
+  });
+
+  test('a take that begins writing right after warm sound and hears none reports none', () {
+    fakeAsync((FakeAsync async) {
+      final _Rig rig = _Rig(async);
+      rig.feed(const Duration(seconds: 2), _loud);
+
+      rig.capture.beginWriting();
+      rig.feed(const Duration(seconds: 20), _zeros);
+
+      expect(rig.capture.takeHeardSound, isFalse);
       rig.close();
     });
   });
 
   test(
-    'a take latch armed before writing still keeps sound heard in the take',
+    'a take that begins writing while muted after warm sound heard no sound',
     () {
+      _answerInputMuted((MethodCall call) => true);
       fakeAsync((FakeAsync async) {
         final _Rig rig = _Rig(async);
-        final TakeHearingLatch latch = TakeHearingLatch();
         rig.feed(const Duration(seconds: 2), _loud);
+        rig.feed(const Duration(milliseconds: 540), _zeros);
+        expect(rig.now, MicrophoneHearing.muted);
 
-        latch.follow(rig.capture.hearing, () => rig.capture.hearingNow);
         rig.capture.beginWriting();
-        rig.feed(const Duration(seconds: 1), _zeros);
-        rig.feed(const Duration(milliseconds: 200), _loud);
         rig.feed(const Duration(seconds: 20), _zeros);
 
-        expect(latch.heard, isTrue);
-        latch.dispose();
+        expect(rig.now, MicrophoneHearing.muted);
+        expect(rig.capture.takeHeardSound, isFalse);
         rig.close();
       });
     },
   );
 
-  test(
-    'a take latch armed after writing began ignores sound heard while warm',
-    () {
-      fakeAsync((FakeAsync async) {
-        final _Rig rig = _Rig(async);
-        final TakeHearingLatch latch = TakeHearingLatch();
-        rig.feed(const Duration(seconds: 2), _loud);
+  test('a take that begins writing after its sound stopped heard no sound', () {
+    fakeAsync((FakeAsync async) {
+      final _Rig rig = _Rig(async);
+      rig.feed(const Duration(seconds: 2), _loud);
+      rig.waitFor(MicrophoneHearing.lost, _reportedWithin);
+      expect(rig.now, MicrophoneHearing.lost);
 
-        rig.capture.beginWriting();
-        latch.follow(rig.capture.hearing, () => rig.capture.hearingNow);
-        rig.feed(const Duration(seconds: 20), _zeros);
+      rig.capture.beginWriting();
+      async.elapse(const Duration(seconds: 20));
+      async.flushMicrotasks();
 
-        expect(latch.heard, isFalse);
-        latch.dispose();
-        rig.close();
-      });
-    },
-  );
+      expect(rig.capture.takeHeardSound, isFalse);
+      rig.close();
+    });
+  });
+
+  test('a take that heard sound and was then muted still heard sound', () {
+    _answerInputMuted((MethodCall call) => true);
+    fakeAsync((FakeAsync async) {
+      final _Rig rig = _Rig(async, writing: true);
+      rig.feed(const Duration(seconds: 2), _loud);
+      rig.feed(const Duration(seconds: 20), _zeros);
+
+      expect(rig.now, MicrophoneHearing.muted);
+      expect(rig.capture.takeHeardSound, isTrue);
+      rig.close();
+    });
+  });
+
+  test('a new take starts with no sound heard', () {
+    fakeAsync((FakeAsync async) {
+      final _Rig rig = _Rig(async, writing: true);
+      rig.feed(const Duration(seconds: 1), _loud);
+      expect(rig.capture.takeHeardSound, isTrue);
+
+      rig.capture.start(
+        input: _usb,
+        profile: InputProfile.studio,
+        volume: 100,
+        path: 'next.m4a',
+      );
+
+      expect(rig.capture.takeHeardSound, isFalse);
+      rig.close();
+    });
+  });
 }

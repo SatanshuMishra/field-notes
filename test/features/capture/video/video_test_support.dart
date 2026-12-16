@@ -125,6 +125,7 @@ class FakeVideoRecorder implements VideoRecorder, CameraControls {
   final StreamController<MicrophoneHearing> _hearing =
       StreamController<MicrophoneHearing>.broadcast();
   MicrophoneHearing _hearingNow = MicrophoneHearing.hearing;
+  bool _takeHeardSound = true;
 
   @override
   Stream<MicrophoneHearing> get hearing => _hearing.stream;
@@ -132,8 +133,12 @@ class FakeVideoRecorder implements VideoRecorder, CameraControls {
   @override
   MicrophoneHearing get hearingNow => _hearingNow;
 
+  @override
+  bool get takeHeardSound => _takeHeardSound;
+
   void hear(MicrophoneHearing next) {
     _hearingNow = next;
+    _takeHeardSound = _takeHeardSound || next == MicrophoneHearing.hearing;
     _hearing.add(next);
   }
 
@@ -168,6 +173,7 @@ class FakeVideoRecorder implements VideoRecorder, CameraControls {
   @override
   Future<void> start() async {
     startCalls++;
+    _takeHeardSound = _hearingNow == MicrophoneHearing.hearing;
     final VideoRecorderException? error = startError;
     if (error != null) {
       throw error;
@@ -288,6 +294,9 @@ class DeferredReadyVideoRecorder implements VideoRecorder {
 
   @override
   MicrophoneHearing get hearingNow => MicrophoneHearing.hearing;
+
+  @override
+  bool get takeHeardSound => true;
 
   @override
   bool get supportsPause => false;

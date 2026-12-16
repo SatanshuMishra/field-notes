@@ -411,6 +411,7 @@ class LiveAudioCapture {
       StreamController<MicrophoneHearing>.broadcast();
   late final Stream<MicrophoneHearing> _hearingStream = _hearing.stream;
   MicrophoneHearing _hearingNow = MicrophoneHearing.opening;
+  bool _takeHeardSound = false;
   AudioRecorder? _recorder;
   _ActiveTake? _take;
   int _generation = 0;
@@ -422,6 +423,8 @@ class LiveAudioCapture {
   Stream<MicrophoneHearing> get hearing => _hearingStream;
 
   MicrophoneHearing get hearingNow => _hearingNow;
+
+  bool get takeHeardSound => _takeHeardSound;
 
   bool get running => _take != null;
 
@@ -452,6 +455,7 @@ class LiveAudioCapture {
     bool armed = false,
   }) async {
     final int generation = ++_generation;
+    _takeHeardSound = false;
     final AudioRecorder recorder = _microphone;
     final RunningVoiceChain chain = await _chainRunner(
       profile: profile,
@@ -704,6 +708,7 @@ class LiveAudioCapture {
     }
     final Duration now = _clock();
     take.soundHeard = false;
+    _takeHeardSound = false;
     if (_hearingNow == MicrophoneHearing.hearing) {
       _hear(MicrophoneHearing.listening);
     }
@@ -873,6 +878,7 @@ class LiveAudioCapture {
       take
         ..quietSince = null
         ..soundHeard = true;
+      _takeHeardSound = _takeHeardSound || take.writing;
       _hear(MicrophoneHearing.hearing);
       return;
     }

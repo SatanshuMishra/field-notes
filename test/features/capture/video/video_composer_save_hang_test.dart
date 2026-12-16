@@ -34,6 +34,9 @@ class _HangingStopRecorder implements VideoRecorder {
   MicrophoneHearing get hearingNow => MicrophoneHearing.hearing;
 
   @override
+  bool get takeHeardSound => true;
+
+  @override
   bool get supportsPause => false;
 
   @override

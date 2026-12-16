@@ -90,7 +90,7 @@ class _VideoComposerConnectorState
   String _suggestedName = '';
   bool _suggestedStored = false;
   bool _naming = false;
-  final TakeHearingLatch _takeHearing = TakeHearingLatch();
+  bool _takeHeardSound = true;
   Uint8List? _keptStill;
   Future<void>? _cameraChange;
   VoiceRecorder? _voiceRecorder;
@@ -425,7 +425,6 @@ class _VideoComposerConnectorState
       if (!mounted) {
         return;
       }
-      _takeHearing.follow(_recorder.hearing, () => _recorder.hearingNow);
       setState(() {
         _preview = _recorder.openSession(deviceId);
         _phase = VideoRecorderPhase.recording;
@@ -481,7 +480,6 @@ class _VideoComposerConnectorState
       unawaited(_cancelVoice(voice));
       return;
     }
-    _takeHearing.follow(voice.hearing, () => voice.hearingNow);
     setState(() {
       _phase = VideoRecorderPhase.recording;
       _elapsed = Duration.zero;
@@ -612,6 +610,9 @@ class _VideoComposerConnectorState
     });
     String? entryId;
     final bool voiceTake = !_cameraOn;
+    _takeHeardSound = voiceTake
+        ? _voice.takeHeardSound
+        : _recorder.takeHeardSound;
     final Duration stopTimeout =
         widget.saveTimeout + mediaWorkBudget(_elapsed) * 2;
     final Future<void> stopping;
@@ -980,7 +981,6 @@ class _VideoComposerConnectorState
     _cancelBreath();
     _cancelTimers();
     _stopTicker();
-    _takeHearing.dispose();
     _wakeHold.dispose();
     unawaited(_endUnkeptTake().whenComplete(_release));
     _name.dispose();
@@ -1051,7 +1051,7 @@ class _VideoComposerConnectorState
       day: parseDateKey(widget.date) ?? ref.read(todayClockProvider)(),
       onSave: () => unawaited(_saveName()),
       saving: _naming,
-      silent: !_takeHearing.heard,
+      silent: !_takeHeardSound,
       onLetGo: () => unawaited(_letGoKept()),
     );
   }
