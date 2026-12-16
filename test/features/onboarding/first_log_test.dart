@@ -6,6 +6,7 @@ import 'package:field_notes/domain/mood/mood.dart';
 import 'package:field_notes/domain/settings/week_start.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
 import 'package:field_notes/features/entry_cards/compact/compact_log_card.dart';
+import 'package:field_notes/features/entry_cards/compact/log_actions_pill.dart';
 import 'package:field_notes/features/note_engine/reader/note_reader_view.dart'
     show NoteReaderView;
 import 'package:field_notes/features/onboarding/chapters/first_log_page.dart';
@@ -196,6 +197,23 @@ void main() {
       );
       await _unmount(tester);
     });
+  });
+
+  testWidgets('the Today card on the first log leaves its top right clear', (
+    WidgetTester tester,
+  ) async {
+    for (final _Page page in <_Page>[_desktop, _phone]) {
+      await _on(page, () async {
+        await _pumpWritten(tester, page);
+        await _keepThis(tester);
+
+        expect(_inCard(find.byType(CompactLogCard)), findsOneWidget);
+        expect(_inCard(find.byType(LogCardActions)), findsNothing);
+        expect(_inCard(find.byKey(logActionsOpenKey)), findsNothing);
+        expect(_inCard(find.byKey(logActionsMoreKey)), findsNothing);
+        await _unmount(tester);
+      });
+    }
   });
 
   testWidgets('only the voice and video flowers grow with their signs', (

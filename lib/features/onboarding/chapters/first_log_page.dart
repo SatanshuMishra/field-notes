@@ -263,6 +263,7 @@ class _KeptCard extends StatelessWidget {
             entry: entry,
             resolver: const _NoMedia(),
             density: CompactLogDensity.feed,
+            actions: CompactLogActions.none,
             onOpen: _nothing,
             onDelete: _nothing,
           ),
