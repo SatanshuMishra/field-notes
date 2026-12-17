@@ -39,6 +39,7 @@ const double _kickerGap = 8;
 const double _chipSpacing = 6;
 const double _chipRunSpacing = 8;
 const double _pillMaxWidth = 620;
+const double _resultsTopGap = 18;
 const double _listMaxWidth = 740;
 const double _cardWidth = 720;
 const double _cardEdge = 16;
@@ -49,8 +50,6 @@ const EdgeInsets _pillPadding = EdgeInsets.symmetric(
   horizontal: 16,
   vertical: 10,
 );
-
-final Color _cardBarrier = Palette.toolbarInk.withValues(alpha: 0.42);
 
 class FindDesktopPage extends ConsumerStatefulWidget {
   const FindDesktopPage({super.key});
@@ -94,7 +93,7 @@ class _FindDesktopPageState extends ConsumerState<FindDesktopPage> {
       context: context,
       barrierDismissible: true,
       barrierLabel: findKeepPicksLabel,
-      barrierColor: _cardBarrier,
+      barrierColor: findDimScrim(context),
       transitionDuration: motion,
       pageBuilder: (
         BuildContext dialogContext,
@@ -199,6 +198,7 @@ class _DesktopResults extends ConsumerWidget {
       onClearAll: session.clearAll,
       onOpenLog: (String id) => findOpenLog(context, results, id),
       leading: pill,
+      listTopGap: _resultsTopGap,
       maxListWidth: _listMaxWidth,
     );
   }
@@ -250,6 +250,7 @@ class _Pill extends ConsumerWidget {
             borderRadius: radius,
             hint: findChangeHint,
             focusNode: focusNode,
+            width: FindSummaryWidth.hugsPicks,
           ),
         ),
       ),

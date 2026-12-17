@@ -71,6 +71,13 @@ const EdgeInsets _picksBarPadding = EdgeInsets.symmetric(
 const int _phoneCrowdLimit = 2;
 const double _sheetTopPadding = 6;
 
+const Color _darkDimScrim = Color(0x73000000);
+
+Color findDimScrim(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? _darkDimScrim
+    : phoneSheetBarrierColor;
+
 String findShowLabel(FindPicks chosen, FindResults? found) {
   if (chosen.isEmpty || found == null) {
     return 'Show logs';
@@ -357,6 +364,7 @@ class _FindPhonePageState extends ConsumerState<FindPhonePage> {
     final bool? applied = await showPhoneSheet<bool>(
       context,
       barrierLabel: findKeepPicksLabel,
+      barrierColor: findDimScrim(context),
       builder: (BuildContext sheetContext) => const _FilterSheet(),
     );
     if (!mounted || applied == true) {
@@ -385,16 +393,22 @@ class _FindPhonePageState extends ConsumerState<FindPhonePage> {
       child: findPageHeader,
     );
     if (mode == FindMode.opening) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          header,
-          const Spacer(),
-          Padding(
-            padding: EdgeInsets.only(bottom: insetBottom + _trayGap),
-            child: const _FilterTray(),
-          ),
-        ],
+      return Padding(
+        padding: EdgeInsets.only(bottom: insetBottom + _trayGap),
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints room) =>
+              SingleChildScrollView(
+                reverse: true,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: room.maxHeight),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[header, const _FilterTray()],
+                  ),
+                ),
+              ),
+        ),
       );
     }
     return Column(
@@ -448,6 +462,7 @@ class _PhoneResults extends ConsumerWidget {
       onSort: session.setSort,
       onClearAll: session.clearAll,
       onOpenLog: (String id) => findOpenLog(context, results, id),
+      headerScrollsWithList: true,
       padding: const EdgeInsets.fromLTRB(_pageInset, 10, _pageInset, 12),
     );
   }
@@ -500,31 +515,40 @@ class _FilterSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final FieldNotesColors colors = context.colors;
+    final EdgeInsets padding = MediaQuery.paddingOf(context);
     final double bottom =
-        MediaQuery.paddingOf(context).bottom +
+        padding.bottom +
         MediaQuery.viewInsetsOf(context).bottom +
         _sheetBottomGap;
-    return DecoratedBox(
-      key: findSheetKey,
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: colors.line, width: Shapes.outlineWidth),
-        ),
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(Shapes.radiusSheet),
-        ),
-      ),
+    return Padding(
+      padding: EdgeInsets.only(top: padding.top + phoneSheetTopClearance),
       child: DecoratedBox(
+        key: findSheetKey,
+        position: DecorationPosition.foreground,
         decoration: BoxDecoration(
-          color: colors.cardWarm,
+          border: Border(
+            top: BorderSide(color: colors.line, width: Shapes.outlineWidth),
+          ),
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(Shapes.radiusSheet),
           ),
         ),
-        child: Padding(
-          padding: EdgeInsets.only(top: _sheetTopPadding, bottom: bottom),
-          child: _FilterTray(onShown: () => Navigator.of(context).pop(true)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.cardWarm,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(Shapes.radiusSheet),
+            ),
+          ),
+          child: Padding(
+            padding: EdgeInsets.only(top: _sheetTopPadding, bottom: bottom),
+            child: SingleChildScrollView(
+              reverse: true,
+              child: _FilterTray(
+                onShown: () => Navigator.of(context).pop(true),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -633,6 +657,26 @@ class _MoodsRowState extends ConsumerState<_MoodsRow> {
   final Map<Mood, GlobalKey> _chipKeys = <Mood, GlobalKey>{
     for (final Mood mood in moodOrder) mood: GlobalKey(debugLabel: mood.id),
   };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (Duration _) => _openAtFirstPickedMood(),
+    );
+  }
+
+  void _openAtFirstPickedMood() {
+    final int first = moodOrder.indexWhere(widget.chosen.moods.contains);
+    if (!mounted || first < 0) {
+      return;
+    }
+    final Mood leadIn = moodOrder[math.max(0, first - 1)];
+    final BuildContext? chip = _chipKeys[leadIn]?.currentContext;
+    if (chip != null) {
+      Scrollable.ensureVisible(chip);
+    }
+  }
 
   void _toggle(Mood mood) {
     ref.read(findSessionProvider.notifier).toggleMood(mood);

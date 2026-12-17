@@ -76,7 +76,7 @@ final class FindPicks {
   final Set<Mood> moods;
   final String words;
 
-  bool get hasWords => words.trim().isNotEmpty;
+  bool get hasWords => findWordsOf(words).isNotEmpty;
 
   bool get isEmpty => kinds.isEmpty && moods.isEmpty && !hasWords;
 
@@ -365,9 +365,11 @@ String foldForFind(String text) {
 }
 
 final RegExp _whitespace = RegExp(r'\s+');
+final RegExp _doubleQuoteMarks = RegExp('["\u201C\u201D\u201E\u201F]');
 
 List<String> findWordsOf(String words) => <String>[
-  for (final String word in words.replaceAll('"', '').split(_whitespace))
+  for (final String word
+      in words.replaceAll(_doubleQuoteMarks, '').split(_whitespace))
     if (word.isNotEmpty) word,
 ];
 

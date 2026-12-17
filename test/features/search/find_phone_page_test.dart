@@ -330,10 +330,12 @@ void main() {
 
       final Rect sheet = tester.getRect(_sheet);
       expect(sheet.bottom, _phone.height);
+      final Color dimming = findDimScrim(
+        tester.element(find.byType(FindPhonePage)),
+      );
       expect(
         find.byWidgetPredicate(
-          (Widget widget) =>
-              widget is ModalBarrier && widget.color == phoneSheetBarrierColor,
+          (Widget widget) => widget is ModalBarrier && widget.color == dimming,
         ),
         findsOneWidget,
       );

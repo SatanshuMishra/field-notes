@@ -15,13 +15,17 @@ const double _drawingGap = 6;
 const double _itemGap = 16;
 const double _iconGap = 14;
 
-String findQuotedWords(String words) => '“${words.trim()}”';
+String findShownWords(String words) => findWordsOf(words).join(' ');
+
+String findQuotedWords(String words) => '“${findShownWords(words)}”';
 
 List<String> findPickNames(FindPicks picks) => <String>[
-  if (picks.hasWords) picks.words.trim(),
+  if (picks.hasWords) findShownWords(picks.words),
   for (final EntryType kind in picks.orderedKinds) findKindLabel(kind),
   for (final Mood mood in picks.orderedMoods) mood.label,
 ];
+
+enum FindSummaryWidth { fillsRow, hugsPicks }
 
 class FindPicksSummary extends StatelessWidget {
   const FindPicksSummary({
@@ -33,6 +37,7 @@ class FindPicksSummary extends StatelessWidget {
     this.borderRadius = BorderRadius.zero,
     this.hint,
     this.focusNode,
+    this.width = FindSummaryWidth.fillsRow,
   });
 
   final FindPicks picks;
@@ -42,12 +47,14 @@ class FindPicksSummary extends StatelessWidget {
   final BorderRadius borderRadius;
   final String? hint;
   final FocusNode? focusNode;
+  final FindSummaryWidth width;
 
   @override
   Widget build(BuildContext context) {
     final FieldNotesColors colors = context.colors;
     final FieldNotesTextStyles textStyles = context.textStyles;
     final bool crowded = picks.count > crowdLimit;
+    final bool hugs = width == FindSummaryWidth.hugsPicks;
     final TextStyle itemStyle = textStyles.labelSans;
     return Pressable(
       label: '$findChangeFiltersLabel: ${findPickNames(picks).join(', ')}',
@@ -58,10 +65,12 @@ class FindPicksSummary extends StatelessWidget {
       child: Padding(
         padding: padding,
         child: Row(
+          mainAxisSize: hugs ? MainAxisSize.min : MainAxisSize.max,
           children: <Widget>[
             Icon(Icons.tune, size: _iconSize, color: colors.mutedDeep),
             const SizedBox(width: _iconGap),
-            Expanded(
+            Flexible(
+              fit: hugs ? FlexFit.loose : FlexFit.tight,
               child: ClipRect(
                 child: UnconstrainedBox(
                   alignment: AlignmentDirectional.centerStart,
@@ -69,6 +78,7 @@ class FindPicksSummary extends StatelessWidget {
                   clipBehavior: Clip.hardEdge,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
+                    spacing: _itemGap,
                     children: <Widget>[
                       if (picks.hasWords)
                         _SummaryItem(
@@ -121,17 +131,14 @@ class _SummaryItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final Widget? shownDrawing = drawing;
     final String? shownLabel = label;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: _itemGap),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          ?shownDrawing,
-          if (shownDrawing != null && shownLabel != null)
-            const SizedBox(width: _drawingGap),
-          if (shownLabel != null) Text(shownLabel, maxLines: 1, style: style),
-        ],
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        ?shownDrawing,
+        if (shownDrawing != null && shownLabel != null)
+          const SizedBox(width: _drawingGap),
+        if (shownLabel != null) Text(shownLabel, maxLines: 1, style: style),
+      ],
     );
   }
 }

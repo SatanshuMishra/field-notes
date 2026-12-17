@@ -50,7 +50,7 @@ const String findClearAllLabel = 'clear all';
 
 const double _loadAheadExtent = 320;
 const double _headerGap = 12;
-const double _headerToList = 0;
+const double _leadingGap = 20;
 const double _flowerExtent = 26;
 const double _flowerColumn = 36;
 const double _groupGap = 14;
@@ -96,7 +96,7 @@ class FindResultsHeader extends StatelessWidget {
             children: <Widget>[
               if (shownLeading != null) ...<Widget>[
                 Flexible(flex: 3, child: shownLeading),
-                const SizedBox(width: _headerGap * 2),
+                const SizedBox(width: _leadingGap),
               ],
               Flexible(
                 flex: 2,
@@ -213,6 +213,8 @@ class FindResultsList extends StatefulWidget {
     required this.onOpenLog,
     this.leading,
     this.showsHeader = true,
+    this.headerScrollsWithList = false,
+    this.listTopGap = 0,
     this.padding = EdgeInsets.zero,
     this.maxListWidth = double.infinity,
   });
@@ -226,6 +228,8 @@ class FindResultsList extends StatefulWidget {
   final ValueChanged<String> onOpenLog;
   final Widget? leading;
   final bool showsHeader;
+  final bool headerScrollsWithList;
+  final double listTopGap;
   final EdgeInsets padding;
   final double maxListWidth;
 
@@ -265,6 +269,22 @@ class _FindResultsListState extends State<FindResultsList> {
     return false;
   }
 
+  bool _onMetrics(ScrollMetricsNotification notification) {
+    if (notification.depth == 0) {
+      _showMoreWhileShort();
+    }
+    return false;
+  }
+
+  void _showMoreWhileShort() {
+    if (!mounted || !_scroll.hasClients) {
+      return;
+    }
+    if (_scroll.position.extentAfter < _loadAheadExtent) {
+      _showMore();
+    }
+  }
+
   void _showMore() {
     if (!_moreRemain || _awaitingLayout) {
       return;
@@ -278,37 +298,57 @@ class _FindResultsListState extends State<FindResultsList> {
 
   @override
   Widget build(BuildContext context) {
-    final Widget list = NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: SingleChildScrollView(
-        key: findResultsScrollKey,
-        controller: _scroll,
-        padding: EdgeInsets.fromLTRB(
-          widget.padding.left,
-          _headerToList,
-          widget.padding.right,
-          widget.padding.bottom,
-        ),
-        child: Align(
-          alignment: AlignmentDirectional.topStart,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: widget.maxListWidth),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                ..._groups(context),
-                const SizedBox(height: _footerGap),
-                if (_moreRemain)
-                  _LoadingFooter(sort: widget.sort)
-                else
-                  _EndFooter(logCount: widget.results.logCount),
-              ],
+    if (_moreRemain) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (Duration _) => _showMoreWhileShort(),
+      );
+    }
+    final Widget header = FindResultsHeader(
+      logCount: widget.results.logCount,
+      dayCount: widget.results.dayCount,
+      sort: widget.sort,
+      onSort: widget.onSort,
+      onClearAll: widget.onClearAll,
+      leading: widget.leading,
+    );
+    final bool headerInList =
+        widget.showsHeader && widget.headerScrollsWithList;
+    final Widget list = NotificationListener<ScrollMetricsNotification>(
+      onNotification: _onMetrics,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: SingleChildScrollView(
+          key: findResultsScrollKey,
+          controller: _scroll,
+          padding: EdgeInsets.fromLTRB(
+            widget.padding.left,
+            headerInList ? widget.padding.top : 0,
+            widget.padding.right,
+            widget.padding.bottom,
+          ),
+          child: Align(
+            alignment: AlignmentDirectional.topStart,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: widget.maxListWidth),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (headerInList) header,
+                  SizedBox(height: widget.listTopGap),
+                  ..._groups(context),
+                  const SizedBox(height: _footerGap),
+                  if (_moreRemain)
+                    _LoadingFooter(sort: widget.sort)
+                  else
+                    _EndFooter(logCount: widget.results.logCount),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
-    if (!widget.showsHeader) {
+    if (!widget.showsHeader || headerInList) {
       return list;
     }
     return Column(
@@ -321,14 +361,7 @@ class _FindResultsListState extends State<FindResultsList> {
             widget.padding.right,
             0,
           ),
-          child: FindResultsHeader(
-            logCount: widget.results.logCount,
-            dayCount: widget.results.dayCount,
-            sort: widget.sort,
-            onSort: widget.onSort,
-            onClearAll: widget.onClearAll,
-            leading: widget.leading,
-          ),
+          child: header,
         ),
         Expanded(child: list),
       ],

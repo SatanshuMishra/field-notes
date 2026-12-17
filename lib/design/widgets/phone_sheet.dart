@@ -47,6 +47,7 @@ Future<T?> showPhoneSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   String barrierLabel = 'Dismiss',
+  Color barrierColor = phoneSheetBarrierColor,
   bool useRootNavigator = true,
   RouteSettings? routeSettings,
 }) {
@@ -55,7 +56,7 @@ Future<T?> showPhoneSheet<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: barrierLabel,
-    barrierColor: phoneSheetBarrierColor,
+    barrierColor: barrierColor,
     transitionDuration: still ? Duration.zero : phoneSheetEntrance,
     useRootNavigator: useRootNavigator,
     routeSettings: routeSettings,
