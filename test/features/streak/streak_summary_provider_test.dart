@@ -69,6 +69,71 @@ void main() {
       },
     );
 
+    test(
+      'a voice or video log added to yesterday after midnight keeps the run',
+      () async {
+        for (final EntryType type in <EntryType>[
+          EntryType.voice,
+          EntryType.video,
+        ]) {
+          final db = newTestDatabase();
+          addTearDown(db.close);
+          final container = newTestContainer(
+            db,
+            overrides: [
+              streakClockProvider.overrideWithValue(
+                () => DateTime(2026, 7, 15, 1, 30),
+              ),
+            ],
+          );
+          await _seedEntry(container, '2026-07-13');
+          final int yesterdayEvening = DateTime(
+            2026,
+            7,
+            14,
+            21,
+          ).millisecondsSinceEpoch;
+          final int afterMidnight = DateTime(
+            2026,
+            7,
+            15,
+            1,
+          ).millisecondsSinceEpoch;
+          final day = await DriftJournalRepository(
+            db,
+            recorder: container.read(changeRecorderProvider),
+            clock: () => yesterdayEvening,
+          ).createDay(date: '2026-07-14', mood: Mood.calm);
+
+          final sub = container.listen(
+            streakSummaryProvider,
+            (_, _) {},
+            fireImmediately: true,
+          );
+          addTearDown(sub.close);
+          await pumpEventQueue();
+          expect(
+            container.read(streakSummaryProvider).lateNightDay,
+            DateTime(2026, 7, 14),
+            reason: '${type.id} before the log',
+          );
+
+          await DriftJournalRepository(
+            db,
+            recorder: container.read(changeRecorderProvider),
+            clock: () => afterMidnight,
+          ).createEntry(dayId: day.id, type: type, mediaId: 'media-${type.id}');
+          await pumpEventQueue();
+
+          expect(
+            container.read(streakSummaryProvider),
+            const StreakSummary(current: 2, longest: 2),
+            reason: '${type.id} after the log',
+          );
+        }
+      },
+    );
+
     test('a day with logs and no bloom does not count', () async {
       final db = newTestDatabase();
       addTearDown(db.close);

@@ -15,7 +15,10 @@ import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/domain/models/models.dart';
+import 'package:field_notes/features/capture/chooser/capture_chooser.dart';
+import 'package:field_notes/features/capture/chooser/capture_routes_provider.dart';
 import 'package:field_notes/features/capture/core/capture_date.dart';
+import 'package:field_notes/features/capture/core/capture_route.dart';
 import 'package:field_notes/features/capture/text/text_composer.dart';
 import 'package:field_notes/features/capture/text/text_composer_sheet.dart'
     show ComposerExit;
@@ -50,7 +53,7 @@ const String dayDetailEntriesErrorMessage = "Couldn't load this day's entries.";
 const String dayDetailMediaErrorMessage = "Couldn't load your media library.";
 const String dayDetailDeleteErrorMessage =
     "Couldn't delete that entry. Please try again.";
-const String dayDetailAddNoteLabel = 'Add a note';
+const String dayDetailAddLogLabel = 'Add a log';
 
 const Key dayDetailPanelKey = ValueKey<String>('day-detail-panel');
 const Key dayDetailListPaneKey = ValueKey<String>('day-detail-list-pane');
@@ -93,6 +96,12 @@ const double _sheetPlusGap = 7;
 
 const int _focusScanFrames = 32;
 const double _focusAlignment = 0.1;
+
+final CaptureRoute _noteBackToTheDay = CaptureRoute(
+  type: EntryType.text,
+  open: (BuildContext context, String date) =>
+      showTextComposer(context, date, exit: ComposerExit.back),
+);
 
 class DayDetailPanel extends ConsumerStatefulWidget {
   const DayDetailPanel({
@@ -387,9 +396,12 @@ class _DayDetailPanelState extends ConsumerState<DayDetailPanel> {
 
   void _stepTo(Entry target) => unawaited(_open(target));
 
-  Future<void> _addNote() async {
+  Future<void> _addLog() async {
+    final CaptureRouteRegistry routes = ref
+        .read(captureRoutesProvider)
+        .withRoute(_noteBackToTheDay);
     await _handOver(
-      () => showTextComposer(context, _date, exit: ComposerExit.back),
+      () => openCapture(context, ref, date: _date, routes: routes),
     );
   }
 
@@ -670,8 +682,8 @@ class _DayDetailPanelState extends ConsumerState<DayDetailPanel> {
         ),
         Expanded(
           child: _SheetFooterButton(
-            key: dayDetailAddNoteKey,
-            label: dayDetailAddNoteLabel,
+            key: dayDetailAddLogKey,
+            label: dayDetailAddLogLabel,
             fill: Palette.coral,
             labelColor: Palette.onAccent,
             shadow: context.shadows.emphasis,
@@ -681,7 +693,7 @@ class _DayDetailPanelState extends ConsumerState<DayDetailPanel> {
               color: Palette.onAccent,
               size: _sheetPlusExtent,
             ),
-            onPressed: _addNote,
+            onPressed: _addLog,
           ),
         ),
       ],
@@ -817,7 +829,7 @@ class _DayDetailPanelState extends ConsumerState<DayDetailPanel> {
         if (_sheet)
           _SheetEntryCount(count: count)
         else
-          DayDetailEntriesBar(entryCount: count, onAddNote: _addNote),
+          DayDetailEntriesBar(entryCount: count, onAddLog: _addLog),
         if (entriesAsync.hasError) ...<Widget>[
           const SizedBox(height: _messageGap),
           const _DayDetailMessage(text: dayDetailEntriesErrorMessage),

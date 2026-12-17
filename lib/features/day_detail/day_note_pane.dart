@@ -25,7 +25,7 @@ import 'day_detail_header.dart'
 const String dayNotePanePrompt = 'Choose a log to read it here.';
 const String dayNotePaneHint = 'Logs open on this side.';
 const String dayNotePaneEmptyTitle = 'Nothing logged this day yet.';
-const String dayNotePaneEmptyHint = "Add a note to start the day's page.";
+const String dayNotePaneEmptyHint = "Add a log to start the day's page.";
 
 const Key dayNotePaneKey = ValueKey<String>('day-note-pane');
 const Key dayPaneOpenFullKey = ValueKey<String>('day-pane-open-full');
