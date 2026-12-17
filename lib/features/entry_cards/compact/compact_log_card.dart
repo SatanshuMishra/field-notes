@@ -138,13 +138,6 @@ const BorderRadius _cardRadius = BorderRadius.all(
   Radius.circular(Shapes.radiusMd),
 );
 
-TextStyle _dayStampStyle(FieldNotesColors colors) => TextStyle(
-  fontFamily: TypographyTokens.accent,
-  fontSize: 11,
-  fontWeight: FontWeight.w600,
-  color: colors.sage,
-);
-
 void _absorbGesture() {}
 
 final class _DensityStyle {
@@ -546,7 +539,7 @@ class _CompactLogCardState extends State<CompactLogCard> {
                     surface: colors.cardWarm,
                     borderRadius: _cardRadius,
                     shadow: highlighted ? style.hoverShadow : style.restShadow,
-                    padding: style.padding,
+                    padding: _cardPadding(style),
                     rotationDegrees: tilt,
                     child: child!,
                   ),
@@ -566,6 +559,18 @@ class _CompactLogCardState extends State<CompactLogCard> {
   }
 
   bool get _actionsShown => widget.actions == CompactLogActions.shown;
+
+  EdgeInsets _cardPadding(_DensityStyle style) {
+    if (widget.density != CompactLogDensity.day || !_actionsShown) {
+      return style.padding;
+    }
+    final double targetGrowth =
+        minIconTargetOn(Theme.of(context).platform) -
+        minIconTargetOn(TargetPlatform.macOS);
+    return style.padding.copyWith(
+      top: math.max(0, style.padding.top - targetGrowth / 2),
+    );
+  }
 
   Widget _cardActions({required bool withOpen}) {
     return _PlayerZone(
@@ -610,7 +615,7 @@ class _CompactLogCardState extends State<CompactLogCard> {
             Expanded(
               child: _boundedText(
                 stamp.isEmpty ? type : '$stamp · $type',
-                style: _dayStampStyle(context.colors),
+                style: context.textStyles.stampAccent,
               ),
             ),
             if (_actionsShown) _cardActions(withOpen: true),

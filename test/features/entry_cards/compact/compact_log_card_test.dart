@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:field_notes/app/theme/app_theme.dart';
+import 'package:field_notes/design/tokens/tokens.dart';
+import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/entry_cards/cards/note_body.dart';
 import 'package:field_notes/features/entry_cards/cards/voice_body.dart';
@@ -88,6 +91,52 @@ String _visibleText(WidgetTester tester) => tester
     )
     .visibleText
     .text;
+
+const String _dayStamp = '8:30 AM · morning · note';
+
+Future<void> _pumpDayCardOn(
+  WidgetTester tester,
+  TargetPlatform platform,
+) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: fieldNotesTheme(platform: platform),
+      home: Scaffold(
+        body: ListView(
+          padding: const EdgeInsets.all(24),
+          children: <Widget>[
+            CompactLogCard(
+              entry: _entry(type: EntryType.text, textContent: 'A short one.'),
+              resolver: FakeMediaResolver(),
+              density: CompactLogDensity.day,
+              onOpen: () {},
+              onEdit: () {},
+              onDelete: () {},
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+Future<double> _dayStampGapOn(
+  WidgetTester tester,
+  TargetPlatform platform,
+) async {
+  await _pumpDayCardOn(tester, platform);
+  final double cardTop = tester
+      .getTopLeft(
+        find.descendant(
+          of: find.byType(CompactLogCard),
+          matching: find.byType(StickerCard),
+        ),
+      )
+      .dy;
+  return tester.getTopLeft(find.text(_dayStamp)).dy - cardTop;
+}
 
 void main() {
   testWidgets('a short note card draws through the engine and stays tap to '
@@ -402,5 +451,27 @@ void main() {
         expect(find.byType(LogCardActions), drawn, reason: '$density $actions');
       }
     }
+  });
+
+  testWidgets('the day stamp is written as large as the day kicker', (
+    WidgetTester tester,
+  ) async {
+    await _pumpDayCardOn(tester, TargetPlatform.android);
+
+    final TextStyle? style = tester.widget<Text>(find.text(_dayStamp)).style;
+    expect(style?.fontFamily, TypographyTokens.stampAccent.fontFamily);
+    expect(style?.fontSize, TypographyTokens.stampAccent.fontSize);
+  });
+
+  testWidgets('a phone keeps the day stamp as close to the card top as a Mac', (
+    WidgetTester tester,
+  ) async {
+    final double macGap = await _dayStampGapOn(tester, TargetPlatform.macOS);
+    final double phoneGap = await _dayStampGapOn(
+      tester,
+      TargetPlatform.android,
+    );
+
+    expect(phoneGap, closeTo(macGap, 1));
   });
 }
