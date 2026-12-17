@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: active
-Updated: 2026-12-17T09:25:33.104Z
+Updated: 2026-12-17T09:42:38.054Z
 Next ids: c1 D1 R1 S1
 
 ## Goal
@@ -11,11 +11,11 @@ Ship the owner-approved filter-first Find a day (canvas 81d697cc, page "Find a d
 
 ## Where things stand
 
-interphase prototype run under slug find-a-day-filters-first is in its intent round; grounding done (readiness clear, receipts config committed, one do-not-flag entry put to the owner).
+interphase run find-a-day-filters-first is unattended after the owner's intent answers; spec, record and items are rendered and checked (25 criteria, 6 Steps in MSPs find-engine, find-phone, find-desktop) and the spec reviewer is reading them.
 
 ## Next step
 
-Wait for the owner's answers to the intent round (Q1 to Q5), save them to docs/specs/find-a-day-filters-first.decisions.md, then ask the first frontier round.
+Apply the spec reviewer's real findings to docs/specs/find-a-day-filters-first.record.json and the spec, re-render and re-check, then hand off (guard verify, status handed-off) and run pipeline setup.
 
 ## Decisions in force
 
