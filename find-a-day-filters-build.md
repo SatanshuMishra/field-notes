@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: active
-Updated: 2026-12-17T09:57:00.054Z
+Updated: 2026-12-17T11:14:13.021Z
 Next ids: c1 D2 R2 S1
 
 ## Goal
@@ -15,7 +15,7 @@ The spec docs/specs/find-a-day-filters-first.md is handed off (6 Steps in MSPs f
 
 ## Next step
 
-The drive entered build and runs it next.
+The drive entered review and runs it next.
 
 ## Decisions in force
 
