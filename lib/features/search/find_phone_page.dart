@@ -654,6 +654,7 @@ class _MoodsRow extends ConsumerStatefulWidget {
 }
 
 class _MoodsRowState extends ConsumerState<_MoodsRow> {
+  final ScrollController _row = ScrollController();
   final Map<Mood, GlobalKey> _chipKeys = <Mood, GlobalKey>{
     for (final Mood mood in moodOrder) mood: GlobalKey(debugLabel: mood.id),
   };
@@ -666,24 +667,22 @@ class _MoodsRowState extends ConsumerState<_MoodsRow> {
     );
   }
 
+  @override
+  void dispose() {
+    _row.dispose();
+    super.dispose();
+  }
+
   void _openAtFirstPickedMood() {
     final int first = moodOrder.indexWhere(widget.chosen.moods.contains);
     if (!mounted || first < 0) {
       return;
     }
-    final Mood leadIn = moodOrder[math.max(0, first - 1)];
-    final BuildContext? chip = _chipKeys[leadIn]?.currentContext;
-    if (chip != null) {
-      Scrollable.ensureVisible(chip);
-    }
+    _revealWithinRow(moodOrder[math.max(0, first - 1)]);
   }
 
   void _toggle(Mood mood) {
     ref.read(findSessionProvider.notifier).toggleMood(mood);
-    final BuildContext? chip = _chipKeys[mood]?.currentContext;
-    if (chip == null) {
-      return;
-    }
     final Duration duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : Motion.press;
@@ -692,12 +691,26 @@ class _MoodsRowState extends ConsumerState<_MoodsRow> {
           ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
           ScrollPositionAlignmentPolicy.keepVisibleAtStart,
         ]) {
-      Scrollable.ensureVisible(
-        chip,
-        duration: duration,
-        alignmentPolicy: policy,
-      );
+      _revealWithinRow(mood, duration: duration, alignmentPolicy: policy);
     }
+  }
+
+  void _revealWithinRow(
+    Mood mood, {
+    Duration duration = Duration.zero,
+    ScrollPositionAlignmentPolicy alignmentPolicy =
+        ScrollPositionAlignmentPolicy.explicit,
+  }) {
+    final RenderObject? chip = _chipKeys[mood]?.currentContext
+        ?.findRenderObject();
+    if (chip == null || !chip.attached || !_row.hasClients) {
+      return;
+    }
+    _row.position.ensureVisible(
+      chip,
+      duration: duration,
+      alignmentPolicy: alignmentPolicy,
+    );
   }
 
   @override
@@ -714,6 +727,7 @@ class _MoodsRowState extends ConsumerState<_MoodsRow> {
       ),
       child: SingleChildScrollView(
         key: findMoodsRowKey,
+        controller: _row,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: _pageInset),
         child: Row(

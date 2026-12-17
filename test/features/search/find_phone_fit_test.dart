@@ -4,6 +4,7 @@ import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/search/find_phone_page.dart';
 import 'package:field_notes/features/search/find_pick_chip.dart';
 import 'package:field_notes/features/search/find_results_list.dart';
+import 'package:field_notes/features/search/find_session.dart';
 import 'package:field_notes/features/search/search_entries_provider.dart';
 import 'package:field_notes/features/today/today_providers.dart';
 import 'package:field_notes/state/journal_providers.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/find_sample_journal.dart';
 
 const Size _phone = Size(384, 832);
+const Size _landscape = Size(832, 384);
 const double _statusBar = 34;
 const double _tabBarInset = 72;
 
@@ -22,27 +24,34 @@ final Finder _sheet = find.byKey(findSheetKey);
 
 Future<void> _pumpPhone(
   WidgetTester tester, {
+  Size size = _phone,
   double keyboard = 0,
   double textScale = 1,
+  List<Mood> picked = const <Mood>[],
 }) async {
   final FindSampleJournal sample = findSampleJournal();
-  tester.view.physicalSize = _phone;
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final ProviderContainer container = ProviderContainer(
+    overrides: [
+      allDaysProvider.overrideWith(
+        (Ref ref) => Stream<List<Day>>.value(sample.days),
+      ),
+      searchAllEntriesProvider.overrideWith(
+        (Ref ref) => Stream<List<Entry>>.value(sample.entries),
+      ),
+      todayClockProvider.overrideWith(
+        (Ref ref) =>
+            () => DateTime(2026, 12, 17, 9),
+      ),
+    ],
+  );
+  addTearDown(container.dispose);
+  picked.forEach(container.read(findSessionProvider.notifier).toggleMood);
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        allDaysProvider.overrideWith(
-          (Ref ref) => Stream<List<Day>>.value(sample.days),
-        ),
-        searchAllEntriesProvider.overrideWith(
-          (Ref ref) => Stream<List<Entry>>.value(sample.entries),
-        ),
-        todayClockProvider.overrideWith(
-          (Ref ref) =>
-              () => DateTime(2026, 12, 17, 9),
-        ),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: fieldNotesTheme(
@@ -95,6 +104,30 @@ void _expectShowAboveKeyboard(WidgetTester tester, double keyboard) {
     tester.getRect(_showButton).bottom,
     lessThanOrEqualTo(_phone.height - keyboard),
   );
+}
+
+FindSession _session(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(FindPhonePage)))
+        .read(findSessionProvider.notifier);
+
+void _expectFieldAndShowAboveTabBar(WidgetTester tester, Size size) {
+  final double visibleBottom = size.height - _tabBarInset;
+  expect(tester.getRect(_showButton).bottom, lessThanOrEqualTo(visibleBottom));
+  expect(
+    tester.getRect(find.byKey(findFieldKey)).bottom,
+    lessThanOrEqualTo(visibleBottom),
+  );
+}
+
+void _expectMoodInRow(WidgetTester tester, String label, {Finder? within}) {
+  final Finder moods = find.byKey(findMoodsRowKey);
+  final Finder row = within == null
+      ? moods
+      : find.descendant(of: within, matching: moods);
+  final Rect rowRect = tester.getRect(row);
+  final Rect chip = tester.getRect(_chip(label, within: row));
+  expect(chip.left, greaterThanOrEqualTo(rowRect.left));
+  expect(chip.right, lessThanOrEqualTo(rowRect.right));
 }
 
 Future<void> _applied(
@@ -171,6 +204,51 @@ void main() {
       tester.getRect(_chip('Happy', within: moods)).right,
       lessThanOrEqualTo(row.left),
     );
+  });
+
+  for (final Mood mood in <Mood>[Mood.calm, Mood.angry]) {
+    testWidgets(
+      'a landscape opening with ${mood.label} picked keeps the field and Show in view',
+      (WidgetTester tester) async {
+        await _pumpPhone(tester, size: _landscape, picked: <Mood>[mood]);
+        _expectFieldAndShowAboveTabBar(tester, _landscape);
+        _expectMoodInRow(tester, mood.label);
+      },
+    );
+  }
+
+  testWidgets('picking a mood in landscape keeps the field and Show in view', (
+    WidgetTester tester,
+  ) async {
+    await _pumpPhone(tester, size: _landscape);
+    await tester.tap(_chip('Calm'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(
+      ProviderScope.containerOf(tester.element(find.byType(FindPhonePage)))
+          .read(findSessionProvider)
+          .chosen
+          .moods,
+      contains(Mood.calm),
+    );
+    _expectFieldAndShowAboveTabBar(tester, _landscape);
+  });
+
+  testWidgets('the landscape sheet opens with Show in view', (
+    WidgetTester tester,
+  ) async {
+    await _pumpPhone(tester, size: _landscape, picked: <Mood>[Mood.calm]);
+    _session(tester).show();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(findPicksBarKey));
+    await tester.pumpAndSettle();
+    expect(_sheet, findsOneWidget);
+    final Rect sheet = tester.getRect(_sheet);
+    final Rect show = tester.getRect(
+      find.descendant(of: _sheet, matching: _showButton),
+    );
+    expect(show.bottom, lessThanOrEqualTo(sheet.bottom));
+    expect(show.bottom, lessThanOrEqualTo(_landscape.height - _tabBarInset));
+    _expectMoodInRow(tester, 'Calm', within: _sheet);
   });
 
   testWidgets('the sheet dims the page behind it in the dark theme', (
