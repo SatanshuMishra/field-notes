@@ -1,7 +1,7 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: parked
-Updated: 2026-12-17T20:49:24.504Z
-Next ids: c1 D4 R2 S2
+Updated: 2026-12-17T20:49:25.126Z
+Next ids: c1 D5 R2 S2
 
 ## Goal
 
@@ -22,6 +22,7 @@ The drive entered review and runs it next.
 - D1 hand-off: build the find-a-day-filters-first spec unattended through the full lane: Hand the spec to the drive now: pipeline setup with facts.json, close the do-not-flag entry, then drive start and one background wait.
 - D2 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D3 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
+- D4 lead: integrate unproven: review: The suite now writes a JUnit report, so lighthouse can class the four golden failures that also fail on core as already there; the profile's inline converter is new code for review.
 
 ## Open risks
 
