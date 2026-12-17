@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-17T00:40:17.066Z
+Updated: 2026-12-17T00:40:51.747Z
 Next ids: c9 D16 R3 S3
 
 ## Goal
@@ -24,7 +24,7 @@ The unattended interphase spec ship-1-14-canvas is written and checked: 21 crite
 
 ## Next step
 
-The drive parked at lead for the owner: lead: the lead call failed twice for the same input: git fetch exited with code 128: fatal: couldn't find remote ref feat/ship-1-14-canvas; it resumes on pipeline drive event --name resume.
+The drive entered awaiting-feature-merge; the drive watches the pull requests' CI and asks the owner to merge once every check passed; it resumes on pipeline drive event --name feature-merged.
 
 ## Decisions in force
 
