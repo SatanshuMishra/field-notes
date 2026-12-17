@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-17T00:41:04.347Z
+Updated: 2026-12-17T00:41:16.154Z
 Next ids: c9 D16 R3 S3
 
 ## Goal
@@ -20,11 +20,11 @@ Ship everything the owner approved on the 1.14 canvas (artifact 81d697cc-3566-4d
 
 ## Where things stand
 
-The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps, which mitosis built as four pull requests, with the onboarding-note Steps (onboarding-write-page, onboarding-first-log) inside hand-drawn-flowers. The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas: all four first-wave MSPs (recorder-quiet, meadow-arrows, log-drawings, hand-drawn-flowers) were built, and review is green for all four. Every Step is on main: the owner merged the four part PRs (#422-#425) into feat/ship-1-14-canvas and the FEATURE PR #426 into main (merge 15db1fdf), and the owner's checkout is fast-forwarded to it. The FEATURE PR says lighthouse found one defect (the phone's empty Save anyway button), fixed after it ran and not retested in the product, and left three paths unproven (native mute reading, voice recording, playback). The drive is in lead on a Maven Central 429 Android CI flake that a rerun already turned green, so it refused feature-merged until it rests.
+The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps, which mitosis built as four pull requests, with the onboarding-note Steps (onboarding-write-page, onboarding-first-log) inside hand-drawn-flowers. The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas: all four first-wave MSPs (recorder-quiet, meadow-arrows, log-drawings, hand-drawn-flowers) were built, and review is green for all four. Every Step is on main: the owner merged the four part PRs (#422-#425) into feat/ship-1-14-canvas and the FEATURE PR #426 into main (merge 15db1fdf), and the owner's checkout is fast-forwarded to it. The FEATURE PR says lighthouse found one defect (the phone's empty Save anyway button), fixed after it ran and not retested in the product, and left three paths unproven (native mute reading, voice recording, playback). The drive took feature-merged and runs clean-up.
 
 ## Next step
 
-The drive entered clean-up and runs it next.
+When the drive wait returns at ready-pr after clean-up, tick c1-c8 with the merged PR evidence (#426, merge 15db1fdf) and close the thread; on any other rest, tell the owner its next sentence.
 
 ## Decisions in force
 
@@ -48,7 +48,7 @@ The drive entered clean-up and runs it next.
 
 ## Settled, do not reopen
 
-- S2 A plain drive resume returns a run to the state it parked from, so a run the lead parks with condition owner after an unfixable ci-fix loops back to the lead; resuming it into post-merge took setting the drive record's parked field to post-merge (backup drive-state.before-post-merge-resume.json in the run home).
+- S2 A plain drive resume returns a run to the state it parked from, so a run the lead parks with condition owner after an unfixable ci-fix loops back to the lead; resuming it into post-merge took setting the drive record's parked field to post-merge (backup drive-state.before-post-merge-resume.json in the run home). GitHub deletes the merged FEATURE branch, so a lead still running after the FEATURE merge fails on git fetch and parks; setting parked to awaiting-feature-merge and resuming, then sending feature-merged, moved it to clean-up (backup drive-state.before-feature-merged-resume.json).
 
 - S1 mitosis reconciles an MSP from its commit history, so a Worker write it restored or a test the lead moved back out still halts ship; the drive excuses only lead-changed and records-commit paths. Cleared once by rewriting the branch history (old tip kept at refs/backups/ship-1-14-canvas/hand-drawn-flowers, state backups *.before-rewrite.json in the run home); the lasting fix belongs in the drive.
 
