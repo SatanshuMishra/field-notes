@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: active
-Updated: 2026-12-17T09:22:22.595Z
+Updated: 2026-12-17T09:25:33.104Z
 Next ids: c1 D1 R1 S1
 
 ## Goal
@@ -11,11 +11,11 @@ Ship the owner-approved filter-first Find a day (canvas 81d697cc, page "Find a d
 
 ## Where things stand
 
-Not started.
+interphase prototype run under slug find-a-day-filters-first is in its intent round; grounding done (readiness clear, receipts config committed, one do-not-flag entry put to the owner).
 
 ## Next step
 
-Run lighthouse readiness, then invoke interphase:prototype with the request and "Interview me first."
+Wait for the owner's answers to the intent round (Q1 to Q5), save them to docs/specs/find-a-day-filters-first.decisions.md, then ask the first frontier round.
 
 ## Decisions in force
 
