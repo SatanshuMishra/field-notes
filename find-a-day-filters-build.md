@@ -1,7 +1,7 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: active
-Updated: 2026-12-17T13:23:06.494Z
-Next ids: c1 D3 R2 S1
+Updated: 2026-12-17T13:23:06.738Z
+Next ids: c1 D4 R2 S1
 
 ## Goal
 
@@ -21,6 +21,7 @@ The drive entered review and runs it next.
 
 - D1 hand-off: build the find-a-day-filters-first spec unattended through the full lane: Hand the spec to the drive now: pipeline setup with facts.json, close the do-not-flag entry, then drive start and one background wait.
 - D2 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
+- D3 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
