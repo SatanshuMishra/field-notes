@@ -932,6 +932,7 @@ class _UpdateAction extends StatelessWidget {
             curve: Curves.easeOut,
             builder: (BuildContext context, double filled, Widget? child) =>
                 Stack(
+                  fit: StackFit.passthrough,
                   children: <Widget>[
                     DecoratedBox(
                       decoration: BoxDecoration(

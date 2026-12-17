@@ -249,6 +249,52 @@ void main() {
     await _expectEachStep(tester, updates, sizeText: '41 MB');
   });
 
+  testWidgets('the downloading label sits level across the fill', (
+    WidgetTester tester,
+  ) async {
+    for (final bool phone in <bool>[true, false]) {
+      final _FixedUpdates updates = _FixedUpdates(
+        UpdateAvailable(_release, _checkedAt),
+      );
+      await _pumpAlone(tester, updates: updates, phone: phone);
+      await _show(tester, updates, _downloading);
+      final String where = phone ? 'phone sheet' : 'desktop panel';
+
+      final List<Rect> labels = <Rect>[
+        for (final Element label in _inAction(
+          find.text('Downloading 42%'),
+        ).evaluate())
+          tester.getRect(find.byElementPredicate((Element e) => e == label)),
+      ];
+      expect(labels, hasLength(2), reason: where);
+      expect(
+        labels.first.center.dy,
+        closeTo(labels.last.center.dy, _tolerance),
+        reason: '$where track and fill labels at different heights',
+      );
+      expect(
+        labels.first.height,
+        closeTo(labels.last.height, _tolerance),
+        reason: where,
+      );
+
+      final Rect action = tester.getRect(find.byKey(updateNotesActionKey));
+      final Rect track = tester.getRect(
+        find
+            .descendant(
+              of: find.byKey(updateNotesActionKey),
+              matching: find.byType(DecoratedBox),
+            )
+            .at(1),
+      );
+      expect(
+        track.height,
+        closeTo(action.height, _tolerance),
+        reason: '$where track shorter than the button',
+      );
+    }
+  });
+
   testWidgets('each step is announced and the busy button is not pressable', (
     WidgetTester tester,
   ) async {
