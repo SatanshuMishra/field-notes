@@ -6,6 +6,23 @@ Write the entries in plain English for the people who use Field Notes: say clear
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-17
+
+This release lets you add a voice or video log to an earlier day, and tidies a few details in setup and updates.
+
+### New
+
+- When you look at an earlier day, Add a log now lets you write a note, record your voice or record a video for that day, instead of only writing. A voice or video log you add to yesterday before 4 am keeps your streak going, just as a note does.
+
+### Improved
+
+- The note you write while setting up Field Notes is now saved with the title "My first field note", so it shows with that title on Today.
+
+### Fixed
+
+- During setup, the voice and video flowers on the "Your first log." page now grow out of the soil instead of floating just above it.
+- On phones, the "Downloading" label on the update button no longer looks squashed on the part the progress bar hasn't reached yet.
+
 ## [1.14.0] - 2026-12-16
 
 This release makes your first note the start of your journal, redraws every flower by hand, and lets you pause while you record without being told something is wrong.
