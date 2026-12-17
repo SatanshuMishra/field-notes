@@ -292,6 +292,40 @@ void main() {
     expect(_inSheet(find.text('2 logs that day')), findsOneWidget);
   });
 
+  for (final (String device, TargetPlatform platform)
+      in <(String, TargetPlatform)>[
+        ('phone', TargetPlatform.android),
+        ('desktop', TargetPlatform.macOS),
+      ]) {
+    testWidgets(
+      'on a $device the day stays in view under New log until a room opens',
+      (WidgetTester tester) async {
+        final bool phone = platform == TargetPlatform.android;
+        phone ? _usePhone(tester) : _useDesktop(tester);
+        await _openDay(tester, platform: platform);
+        final Finder addLog = phone
+            ? _inFooter(find.byKey(dayDetailAddLogKey))
+            : find.byKey(dayDetailAddLogKey);
+
+        await tester.tap(addLog);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(captureChooserRowKey(EntryType.text)),
+          findsOneWidget,
+        );
+        expect(find.text(_dayTitle), findsOneWidget);
+        expect(find.text('2 logs that day'), findsOneWidget);
+
+        await tester.tap(find.byKey(captureChooserRowKey(EntryType.text)));
+        await tester.pumpAndSettle();
+
+        expect(composerTitled(newNoteTitle), findsOneWidget);
+        expect(find.text('2 logs that day'), findsNothing);
+      },
+    );
+  }
+
   testWidgets('Close in the footer and a scrim tap both close the day sheet', (
     WidgetTester tester,
   ) async {

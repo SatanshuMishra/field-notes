@@ -400,9 +400,23 @@ class _DayDetailPanelState extends ConsumerState<DayDetailPanel> {
     final CaptureRouteRegistry routes = ref
         .read(captureRoutesProvider)
         .withRoute(_noteBackToTheDay);
-    await _handOver(
-      () => openCapture(context, ref, date: _date, routes: routes),
+    await openCapture(
+      context,
+      ref,
+      date: _date,
+      routes: _roomsThatCoverTheDay(routes),
     );
+  }
+
+  CaptureRouteRegistry _roomsThatCoverTheDay(CaptureRouteRegistry routes) {
+    return CaptureRouteRegistry(<CaptureRoute>[
+      for (final CaptureRoute route in routes.routes)
+        CaptureRoute(
+          type: route.type,
+          open: (BuildContext context, String date) =>
+              _handOver(() => route.open(context, date)),
+        ),
+    ]);
   }
 
   Future<void> _edit(Entry entry) async {
