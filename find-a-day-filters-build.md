@@ -1,7 +1,7 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: active
-Updated: 2026-12-17T09:42:38.054Z
-Next ids: c1 D1 R1 S1
+Updated: 2026-12-17T09:44:16.422Z
+Next ids: c1 D1 R2 S1
 
 ## Goal
 
@@ -15,11 +15,13 @@ interphase run find-a-day-filters-first is unattended after the owner's intent a
 
 ## Next step
 
-Apply the spec reviewer's real findings to docs/specs/find-a-day-filters-first.record.json and the spec, re-render and re-check, then hand off (guard verify, status handed-off) and run pipeline setup.
+When the spec reviewer reports, apply its real findings to docs/specs/find-a-day-filters-first.record.json and the spec, re-render and re-check, hand off, then run pipeline setup with ~/.mitosis/fireplace/find-a-day-filters-first/facts.json.
 
 ## Decisions in force
 
 ## Open risks
+
+- R1 pipeline versioning reads pubspec 1.0.0 while releases are tagged v1.15.0, so the drive's bump commit and clean-up tag would land in the wrong series; the owner's flow is a changelog PR then a manual tag.
 
 ## Settled, do not reopen
 
