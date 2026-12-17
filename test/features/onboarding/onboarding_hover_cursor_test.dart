@@ -12,7 +12,7 @@ import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/onboarding/chapters/day_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/month_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/opening_chapter.dart';
-import 'package:field_notes/features/onboarding/chapters/other_ways_panel.dart';
+import 'package:field_notes/features/onboarding/chapters/first_log_page.dart';
 import 'package:field_notes/features/onboarding/chapters/reminder_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/theme_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/tour_chapter.dart';
@@ -481,19 +481,16 @@ Future<void> _phoneRows(WidgetTester tester, TestGesture mouse) async {
     await _walkTo(tester, OnboardingChapter.moment);
     _controller(tester)
       ..setNote('A first line')
-      ..openOtherWays();
+      ..openFirstLog();
     await _settle(tester);
-    await _expectRows(tester, mouse, <_Row>[
-      _Row(
-        'phone other ways',
-        find.byKey(otherWaysSpeakKey),
-        'Say it out loud',
-        _dark,
-        _Shape.rounded,
-        22,
-      ),
-    ]);
-    _controller(tester).closeOtherWays();
+    await mouse.moveTo(tester.getCenter(find.byKey(firstLogCardKey)));
+    await tester.pump();
+    expect(
+      _cursor(),
+      SystemMouseCursors.basic,
+      reason: 'the first log card is not a control',
+    );
+    _controller(tester).closeFirstLog();
     await _settle(tester);
 
     await _walkTo(tester, OnboardingChapter.month);

@@ -46,7 +46,7 @@
   "suite": {
     "command": "flutter pub get && dart run build_runner build --delete-conflicting-outputs && flutter test",
     "junit": null,
-    "rerun": "flutter test --name {names_regex}",
+    "rerun": null,
     "isolated": true
   },
   "setup": {
@@ -68,7 +68,7 @@
         "android/app/src/main/kotlin"
       ],
       "driver": "VM lab (lab skill): a debug or profile build of the worktree installed in a lab instance, one platform at a time with Windows first, driven through its Dart VM service with the smoke entry point's ext.smoke.* extensions (copy ~/.mitosis/field-notes/voice-and-day-panel/smoke-macos/lib/main_smoke.dart into the build copy and build with -t lib/main_smoke.dart); SMOKE_FAKE_MIC=1 streams recorded speech where the guest has no microphone",
-      "available": true,
+      "available": false,
       "sign_in": {
         "method": "none",
         "command": null
@@ -264,47 +264,47 @@
   ],
   "test_data": "No backend. A fresh install starts empty; seeded installs and integration_test/fixtures supply realistic journals and media, and the smoke entry point seeds through ext.smoke.seed; all test data is disposable.",
   "measured": {
-    "commit": "cc49bba4c2bc667513b24013a6c6d47fa618c981",
-    "measured_at": "2026-12-10T17:15:23.699Z",
-    "setup_seconds": 40.251,
-    "build_seconds": 82.54,
+    "commit": "67c136af6f363589009602a047db0486a1c36727",
+    "measured_at": "2026-12-16T20:18:14.630Z",
+    "setup_seconds": 58.253,
+    "build_seconds": 73.708,
     "start_seconds": null,
     "ready": null,
     "drivers": {
       "Voice recorder": {
-        "seconds": 2.039,
-        "exit": 0
+        "seconds": 120.749,
+        "exit": 2
       },
       "Video recorder": {
-        "seconds": 0.823,
+        "seconds": 42.645,
         "exit": 0
       },
       "Voice and video playback on cards and in the log viewer": {
-        "seconds": 1.039,
+        "seconds": 0.671,
         "exit": 0
       },
       "Past-day pop-up and Android day sheet": {
-        "seconds": 1.06,
+        "seconds": 0.564,
         "exit": 0
       },
       "Settings, Voice section (input and output)": {
-        "seconds": 0.862,
+        "seconds": 0.553,
         "exit": 0
       },
       "Today screen and text notes": {
-        "seconds": 0.652,
+        "seconds": 0.557,
         "exit": 0
       },
       "Garden and Meadow": {
-        "seconds": 0.607,
+        "seconds": 0.556,
         "exit": 0
       },
       "Search, reminders, onboarding, data export and updates": {
-        "seconds": 0.604,
+        "seconds": 0.562,
         "exit": 0
       },
       "Device sync relay": {
-        "seconds": 0.128,
+        "seconds": 0.126,
         "exit": 0
       }
     }

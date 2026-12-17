@@ -2,11 +2,11 @@ import 'package:field_notes/app/app.dart';
 import 'package:field_notes/domain/mood/mood.dart';
 import 'package:field_notes/app/shell/app_shell.dart';
 import 'package:field_notes/app/shell/shell_layout.dart';
-import 'package:field_notes/design/motion/waveform_bob.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
+import 'package:field_notes/features/onboarding/chapters/garden_scene.dart';
 import 'package:field_notes/features/onboarding/chapters/moment_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/month_chapter.dart';
-import 'package:field_notes/features/onboarding/chapters/other_ways_panel.dart';
+import 'package:field_notes/features/onboarding/chapters/first_log_page.dart';
 import 'package:field_notes/features/onboarding/onboarding.dart';
 import 'package:field_notes/features/reminders/reminder_providers.dart';
 import 'package:field_notes/state/repository_providers.dart';
@@ -28,28 +28,8 @@ const double _gestureBar = 24;
 
 const String _kicker = 'a moment';
 const String _noteTitle = 'Write a little about today.';
-const String _otherTitle = 'Some days are easier said.';
-const String _savedHint = 'saved to today ✓';
-const String _toast =
-    'Voice, video and photos all live on Today. Try them after setup.';
-
-const List<Key> _blocks = <Key>[
-  otherWaysSpeakKey,
-  otherWaysFilmKey,
-  otherWaysSnapKey,
-];
-
-const List<Color> _blockFills = <Color>[
-  Color(0xFFB8566A),
-  Color(0xFF2F2A25),
-  Color(0xFF4C5B4C),
-];
-
-const List<Key> _mediaKeys = <Key>[
-  momentVoiceKey,
-  momentVideoKey,
-  momentPhotosKey,
-];
+const String _firstLogTitle = 'Your first log.';
+const String _note = 'A first line';
 
 Future<void> _onLayout(ShellLayout layout, Future<void> Function() body) async {
   debugDefaultTargetPlatformOverride = switch (layout) {
@@ -159,21 +139,18 @@ Future<void> _fling(WidgetTester tester, Finder from, double dx) async {
   await _rest(tester);
 }
 
-void _expectOnOtherWays(
+void _expectOnFirstLog(
   WidgetTester tester,
   ProviderContainer container, {
   required String reason,
 }) {
-  expect(find.text(_otherTitle), findsOneWidget, reason: reason);
+  expect(find.text(_firstLogTitle), findsOneWidget, reason: reason);
   expect(find.text(_noteTitle), findsNothing, reason: reason);
   expect(find.byType(EditableText), findsNothing, reason: reason);
+  expect(find.byType(FirstLogPage), findsOneWidget, reason: reason);
   expect(_running(container).chapter, OnboardingChapter.moment, reason: reason);
-  expect(_running(container).draft.showingOtherWays, isTrue, reason: reason);
-  expect(
-    tester.getSemantics(find.byKey(onboardingPrimaryKey)),
-    isSemantics(label: 'Continue', isEnabled: true),
-    reason: reason,
-  );
+  expect(_running(container).draft.showingFirstLog, isTrue, reason: reason);
+  expect(_running(container).draft.noteText, _note, reason: reason);
 }
 
 void _expectOnNote(
@@ -182,10 +159,15 @@ void _expectOnNote(
   required String reason,
 }) {
   expect(find.text(_noteTitle), findsOneWidget, reason: reason);
-  expect(find.text(_otherTitle), findsNothing, reason: reason);
+  expect(find.text(_firstLogTitle), findsNothing, reason: reason);
   expect(find.byType(EditableText), findsOneWidget, reason: reason);
+  expect(
+    tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+    _note,
+    reason: reason,
+  );
   expect(_running(container).chapter, OnboardingChapter.moment, reason: reason);
-  expect(_running(container).draft.showingOtherWays, isFalse, reason: reason);
+  expect(_running(container).draft.showingFirstLog, isFalse, reason: reason);
 }
 
 void main() {
@@ -203,8 +185,6 @@ void main() {
         );
         tester.view.physicalSize = short;
         await _openMoment(tester, container);
-        await tester.tap(find.byKey(momentFieldKey));
-        await tester.pump();
         tester.view.viewInsets = const FakeViewPadding(bottom: keyboard);
         tester.view.padding = const FakeViewPadding(top: _statusBar);
         await _settle(tester);
@@ -216,18 +196,15 @@ void main() {
         final Rect field = tester.getRect(find.byKey(momentFieldKey));
         expect(tester.takeException(), isNull);
         expect(bar.bottom, lessThanOrEqualTo(above));
-        expect(field.height, greaterThanOrEqualTo(32 * scale - 0.5));
+        expect(field.height, greaterThanOrEqualTo(28 * scale - 0.5));
         expect(field.top, greaterThanOrEqualTo(_statusBar));
-        expect(
-          tester.getRect(find.byKey(momentCardKey)).bottom,
-          lessThanOrEqualTo(bar.top),
-        );
+        expect(field.bottom, lessThanOrEqualTo(bar.top));
         await _unmount(tester);
       });
     });
   }
 
-  testWidgets('on the phone the controls and note card rise above the '
+  testWidgets('on the phone the controls and the field rise above the '
       'keyboard', (WidgetTester tester) async {
     const double keyboard = 300;
     await _onLayout(ShellLayout.bottomBar, () async {
@@ -237,8 +214,6 @@ void main() {
       );
       _controller(container).chooseMood(Mood.calm);
       await _openMoment(tester, container);
-      await tester.tap(find.byKey(momentFieldKey));
-      await tester.pump();
       tester.view.viewInsets = const FakeViewPadding(bottom: keyboard);
       tester.view.padding = const FakeViewPadding(top: _statusBar);
       await _settle(tester);
@@ -246,14 +221,14 @@ void main() {
       final double above = _phone.height - keyboard;
       final Rect bar = tester.getRect(find.byKey(onboardingControlBarKey));
       expect(bar.bottom, above - 8);
+      final Rect field = tester.getRect(find.byKey(momentFieldKey));
+      expect(field.bottom, lessThan(bar.top));
+      expect(field.top, greaterThan(_statusBar));
       expect(
-        tester.getRect(find.byKey(onboardingCueKey)).bottom,
-        lessThanOrEqualTo(above),
+        tester.getRect(find.byKey(gardenSoilKey)).top,
+        lessThan(above),
+        reason: 'the hill stays in view above the keyboard',
       );
-      final Rect card = tester.getRect(find.byKey(momentCardKey));
-      expect(card.bottom, moreOrLessEquals(above - 72 - 12));
-      expect(card.bottom, lessThan(bar.top));
-      expect(card.top, greaterThan(_statusBar));
 
       tester.view.resetViewInsets();
       tester.view.padding = const FakeViewPadding(
@@ -265,16 +240,12 @@ void main() {
         tester.getRect(find.byKey(onboardingControlBarKey)).bottom,
         _phone.height - _gestureBar - 8,
       );
-      expect(
-        tester.getRect(find.byKey(momentCardKey)).bottom,
-        moreOrLessEquals(_phone.height - _gestureBar - 72 - 12),
-      );
       expect(tester.takeException(), isNull);
       await _unmount(tester);
     });
   });
 
-  testWidgets('the phone note card fills the step without the media tiles', (
+  testWidgets('the write page sets its heading and field on the page', (
     WidgetTester tester,
   ) async {
     await _onLayout(ShellLayout.bottomBar, () async {
@@ -285,43 +256,20 @@ void main() {
       await _openMoment(tester, container);
       expect(tester.getRect(find.text(_kicker)).top, _statusBar + 48);
       final Rect title = tester.getRect(find.text(_noteTitle));
-      final Rect card = tester.getRect(find.byKey(momentCardKey));
-      expect(card.top, moreOrLessEquals(title.bottom + 14));
-      expect(
-        card.bottom,
-        moreOrLessEquals(_phone.height - _gestureBar - 72 - 12),
-      );
-      expect(card.left, 16);
-      expect(card.right, _phone.width - 16);
-      final Rect bar = tester.getRect(find.byKey(onboardingControlBarKey));
-      expect(card.bottom, lessThan(bar.top));
-
       final Rect field = tester.getRect(find.byKey(momentFieldKey));
-      expect(field.top, greaterThan(card.top));
-      expect(field.bottom, lessThan(card.bottom));
-      expect(field.height, greaterThan(card.height * 0.6));
+      expect(field.top, greaterThan(title.bottom));
+      expect(field.left, 20);
+      expect(field.right, _phone.width - 20);
       final EditableText editable = tester.widget<EditableText>(
         find.byType(EditableText),
       );
       expect(editable.expands, isTrue);
+      expect(editable.maxLines, isNull);
       expect(editable.style.fontSize, 18);
       expect(
         editable.style.fontSize! * editable.style.height!,
-        moreOrLessEquals(32),
+        moreOrLessEquals(28),
       );
-      expect(editable.strutStyle.fontSize, 18);
-      expect(editable.strutStyle.height, moreOrLessEquals(32 / 18));
-
-      _controller(container).setNote('The fog lifted over the harbour');
-      await tester.pump(const Duration(milliseconds: 700));
-      await _rest(tester);
-      expect(find.text(_savedHint), findsOneWidget);
-      expect(tester.widget<Text>(find.text(_savedHint)).style?.fontSize, 15);
-      expect(find.textContaining('More than one way'), findsNothing);
-      expect(find.byKey(momentMediaKey), findsNothing);
-      for (final Key key in _mediaKeys) {
-        expect(find.byKey(key), findsNothing);
-      }
       expect(tester.takeException(), isNull);
       await _unmount(tester);
     });
@@ -332,169 +280,85 @@ void main() {
         ShellLayout.sidebar,
       );
       await _openMoment(tester, container, note: 'The fog lifted');
-      await tester.pump(const Duration(seconds: 2));
       await _rest(tester);
       final Rect frame = tester.getRect(find.byType(OnboardingFrame));
       expect(tester.getRect(find.text(_kicker)).top - frame.top, 52);
-      expect(find.text(_savedHint), findsOneWidget);
-      expect(find.byKey(momentMediaKey), findsOneWidget);
-      for (final Key key in _mediaKeys) {
-        expect(find.byKey(key), findsOneWidget);
-      }
-      expect(
-        find.text("And there's more than one way to keep a memory."),
-        findsOneWidget,
-      );
+      final Rect field = tester.getRect(find.byKey(momentFieldKey));
+      expect(field.width, lessThanOrEqualTo(690));
+      expect(field.center.dx, moreOrLessEquals(frame.center.dx, epsilon: 1));
+      expect(find.text('There’s no wrong way to say it.'), findsOneWidget);
       await _unmount(tester);
     });
   });
 
-  testWidgets(
-    'the phone shows Other ways after the note and going back retraces both',
-    (WidgetTester tester) async {
-      await _onLayout(ShellLayout.bottomBar, () async {
-        final ProviderContainer container = await _pumpApp(
-          tester,
-          ShellLayout.bottomBar,
-        );
-        await _openMoment(tester, container, note: 'A first line');
-        _expectOnNote(tester, container, reason: 'note');
+  testWidgets('the first log follows the note and going back retraces both', (
+    WidgetTester tester,
+  ) async {
+    await _onLayout(ShellLayout.bottomBar, () async {
+      final ProviderContainer container = await _pumpApp(
+        tester,
+        ShellLayout.bottomBar,
+      );
+      await _openMoment(tester, container, note: _note);
+      _expectOnNote(tester, container, reason: 'note');
 
-        await _fling(tester, find.text(_noteTitle), -120);
-        _expectOnOtherWays(tester, container, reason: 'after the note');
-        expect(
-          tester.getSemantics(
-            find.descendant(
-              of: find.byKey(onboardingProgressKey),
-              matching: find.bySemanticsLabel('A moment'),
-            ),
-          ),
-          isSemantics(label: 'A moment', isSelected: true),
-        );
-
-        final Rect title = tester.getRect(find.text(_otherTitle));
-        expect(tester.getRect(find.text(_kicker)).top, _statusBar + 48);
-        final List<Rect> blocks = <Rect>[
-          for (final Key key in _blocks) tester.getRect(find.byKey(key)),
-        ];
-        expect(blocks.first.top, moreOrLessEquals(title.bottom + 14));
-        expect(
-          blocks.last.bottom,
-          moreOrLessEquals(_phone.height - _gestureBar - 72 - 12),
-        );
-        for (final (int index, Rect block) in blocks.indexed) {
-          expect(block.left, 12, reason: 'block $index');
-          expect(block.right, _phone.width - 12, reason: 'block $index');
-          expect(
-            block.height,
-            moreOrLessEquals(blocks.first.height, epsilon: 1),
-            reason: 'block $index',
-          );
-          if (index > 0) {
-            expect(
-              block.top - blocks[index - 1].bottom,
-              moreOrLessEquals(9),
-              reason: 'block $index gap',
-            );
-          }
-          final BoxDecoration face =
-              tester
-                      .widget<Container>(
-                        find
-                            .descendant(
-                              of: find.byKey(_blocks[index]),
-                              matching: find.byType(Container),
-                            )
-                            .first,
-                      )
-                      .decoration!
-                  as BoxDecoration;
-          expect(
-            face.color!.toARGB32(),
-            _blockFills[index].toARGB32(),
-            reason: 'block $index fill',
-          );
-          expect(
-            face.borderRadius,
-            const BorderRadius.all(Radius.circular(22)),
-          );
-        }
-        for (final String text in <String>[
-          'speak',
-          'Say it out loud',
-          'On a walk, in the car. Hold it like a call.',
-          'film',
-          'Point and keep',
-          'Flip to the front camera, or turn it off and just talk.',
-          'snap',
-          'Add a photo',
-          'Straight from the camera, or one from earlier.',
-          '0:12',
-        ]) {
-          expect(find.text(text), findsOneWidget, reason: text);
-        }
-        final WaveformBars wave = tester.widget<WaveformBars>(
+      await tester.tap(find.byKey(onboardingPrimaryKey));
+      await _rest(tester);
+      _expectOnFirstLog(tester, container, reason: 'after Keep this');
+      expect(
+        tester.getSemantics(
           find.descendant(
-            of: find.byKey(otherWaysSpeakKey),
-            matching: find.byType(WaveformBars),
+            of: find.byKey(onboardingProgressKey),
+            matching: find.bySemanticsLabel('A moment'),
           ),
-        );
-        expect(wave.heights, hasLength(14));
-        expect(wave.maxHeight, 64);
-        expect(wave.animate, isTrue);
+        ),
+        isSemantics(label: 'A moment', isSelected: true),
+      );
+      expect(tester.getRect(find.text(_kicker)).top, _statusBar + 48);
 
-        await tester.tap(find.byKey(otherWaysFilmKey));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(find.text(_toast), findsOneWidget);
-        _expectOnOtherWays(tester, container, reason: 'after a tap');
-        await tester.pump(const Duration(milliseconds: 2600));
-        expect(find.text(_toast), findsOneWidget);
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(find.text(_toast), findsNothing);
+      await _fling(tester, find.text(_firstLogTitle), -120);
+      expect(_running(container).chapter, OnboardingChapter.month);
+      expect(find.byType(MonthChapter), findsOneWidget);
 
-        await _fling(tester, find.text(_otherTitle), -120);
-        expect(_running(container).chapter, OnboardingChapter.month);
-        expect(find.byType(MonthChapter), findsOneWidget);
+      await tester.tap(find.byKey(onboardingBackKey));
+      await _rest(tester);
+      _expectOnFirstLog(tester, container, reason: 'back from Calendar');
+      await tester.tap(find.byKey(onboardingBackKey));
+      await _rest(tester);
+      _expectOnNote(tester, container, reason: 'back from the first log');
 
-        await tester.tap(find.byKey(onboardingBackKey));
-        await _rest(tester);
-        _expectOnOtherWays(tester, container, reason: 'back from Calendar');
-        await tester.tap(find.byKey(onboardingBackKey));
-        await _rest(tester);
-        _expectOnNote(tester, container, reason: 'back from Other ways');
+      await _fling(tester, find.text(_noteTitle), -120);
+      _expectOnFirstLog(tester, container, reason: 'swiped on again');
+      await _fling(tester, find.text(_firstLogTitle), -120);
+      expect(_running(container).chapter, OnboardingChapter.month);
+      await _fling(tester, find.text('Give it a few weeks.'), 120);
+      _expectOnFirstLog(tester, container, reason: 'swiped back');
+      await _fling(tester, find.text(_firstLogTitle), 120);
+      _expectOnNote(tester, container, reason: 'swiped back again');
+      await _fling(tester, find.text(_noteTitle), 120);
+      expect(_running(container).chapter, OnboardingChapter.day);
+      await _unmount(tester);
+    });
 
-        await _fling(tester, find.text(_noteTitle), -120);
-        _expectOnOtherWays(tester, container, reason: 'swiped on again');
-        await _fling(tester, find.text(_otherTitle), -120);
-        expect(_running(container).chapter, OnboardingChapter.month);
-        await _fling(tester, find.text('Give it a few weeks.'), 120);
-        _expectOnOtherWays(tester, container, reason: 'swiped back');
-        await _fling(tester, find.text(_otherTitle), 120);
-        _expectOnNote(tester, container, reason: 'swiped back again');
-        await _fling(tester, find.text(_noteTitle), 120);
-        expect(_running(container).chapter, OnboardingChapter.day);
-        await _unmount(tester);
-      });
-
-      await _onLayout(ShellLayout.sidebar, () async {
-        final ProviderContainer container = await _pumpApp(
-          tester,
-          ShellLayout.sidebar,
-        );
-        await _openMoment(tester, container, note: 'A first line');
-        await tester.tap(find.byKey(onboardingPrimaryKey));
-        await _rest(tester);
-        expect(_running(container).chapter, OnboardingChapter.month);
-        expect(find.text(_otherTitle), findsNothing);
-        await tester.tap(find.byKey(onboardingBackKey));
-        await _rest(tester);
-        expect(_running(container).chapter, OnboardingChapter.moment);
-        expect(find.text(_noteTitle), findsOneWidget);
-        expect(find.text(_otherTitle), findsNothing);
-        expect(_running(container).draft.showingOtherWays, isFalse);
-        await _unmount(tester);
-      });
-    },
-  );
+    await _onLayout(ShellLayout.sidebar, () async {
+      final ProviderContainer container = await _pumpApp(
+        tester,
+        ShellLayout.sidebar,
+      );
+      await _openMoment(tester, container, note: _note);
+      await tester.tap(find.byKey(onboardingPrimaryKey));
+      await _rest(tester);
+      _expectOnFirstLog(tester, container, reason: 'desktop Keep this');
+      await tester.tap(find.byKey(onboardingPrimaryKey));
+      await _rest(tester);
+      expect(_running(container).chapter, OnboardingChapter.month);
+      await tester.tap(find.byKey(onboardingBackKey));
+      await _rest(tester);
+      _expectOnFirstLog(tester, container, reason: 'desktop back');
+      await tester.tap(find.byKey(onboardingBackKey));
+      await _rest(tester);
+      _expectOnNote(tester, container, reason: 'desktop back again');
+      await _unmount(tester);
+    });
+  });
 }

@@ -1,5 +1,5 @@
 import 'package:field_notes/design/interaction/min_target.dart';
-import 'package:field_notes/design/icons/capture_icons.dart';
+import 'package:field_notes/design/log_drawings/log_drawing.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/domain/models/models.dart';
@@ -14,29 +14,23 @@ const String todayCaptureTitle = 'capture a moment';
 
 const double _titleGap = 10;
 const double _rowGap = 8;
-const double _iconSize = 17;
+const double _drawingHeight = 28;
 
-CaptureGlyph _captureGlyphFor(EntryType type) {
-  switch (type) {
-    case EntryType.text:
-      return CaptureGlyph.pencil;
-    case EntryType.voice:
-      return CaptureGlyph.mic;
-    case EntryType.video:
-      return CaptureGlyph.video;
-  }
-}
+LogDrawingKind _drawingKindFor(EntryType type) => switch (type) {
+  EntryType.text => LogDrawingKind.note,
+  EntryType.voice => LogDrawingKind.voice,
+  EntryType.video => LogDrawingKind.video,
+};
+
+LogDrawingCut _drawingCutFor(StickerButtonVariant variant) =>
+    variant == StickerButtonVariant.primary
+    ? LogDrawingCut.smallOnRose
+    : LogDrawingCut.small;
 
 StickerButtonVariant _captureVariantFor(EntryType type) {
   return type == EntryType.text
       ? StickerButtonVariant.primary
       : StickerButtonVariant.secondary;
-}
-
-Color _captureIconColor(StickerButtonVariant variant, FieldNotesColors colors) {
-  return variant == StickerButtonVariant.primary
-      ? Palette.onAccent
-      : colors.ink;
 }
 
 class TodayCaptureButtons extends ConsumerStatefulWidget {
@@ -85,10 +79,10 @@ class _TodayCaptureButtonsState extends ConsumerState<TodayCaptureButtons> {
     final Widget button = StickerButton(
       label: option.label,
       variant: variant,
-      icon: CaptureIcon(
-        glyph: _captureGlyphFor(option.type),
-        color: _captureIconColor(variant, context.colors),
-        size: _iconSize,
+      icon: LogDrawing(
+        kind: _drawingKindFor(option.type),
+        cut: _drawingCutFor(variant),
+        height: _drawingHeight,
       ),
       labelStyle: context.textStyles.captureLabelSans,
       onPressed: () => _openRoute(route),

@@ -11,7 +11,7 @@ import '../audio/live_audio_test_support.dart';
 import 'video_test_support.dart' show cameraMacosChannel, sendMacMovieStart;
 
 const Duration _fileWorkWait = Duration(milliseconds: 5);
-const int _fileWorkTurns = 40;
+const Duration _fileWorkDeadline = Duration(seconds: 10);
 
 class _NativeCamera {
   final List<String> methods = <String>[];
@@ -64,7 +64,8 @@ Future<CameraMacosVideoRecorder> _startedRecorder(
     recorder.openSession('built-in-id');
     recorder.start().then((_) => started = true);
   });
-  for (int turn = 0; turn < _fileWorkTurns && !started; turn += 1) {
+  final Stopwatch fileWork = Stopwatch()..start();
+  while (fileWork.elapsed < _fileWorkDeadline && !started) {
     await Future<void>.delayed(_fileWorkWait);
     async.flushMicrotasks();
   }

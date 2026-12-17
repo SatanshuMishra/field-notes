@@ -90,6 +90,7 @@ class _VideoComposerConnectorState
   String _suggestedName = '';
   bool _suggestedStored = false;
   bool _naming = false;
+  bool _takeHeardSound = true;
   Uint8List? _keptStill;
   Future<void>? _cameraChange;
   VoiceRecorder? _voiceRecorder;
@@ -609,6 +610,9 @@ class _VideoComposerConnectorState
     });
     String? entryId;
     final bool voiceTake = !_cameraOn;
+    _takeHeardSound = voiceTake
+        ? _voice.takeHeardSound
+        : _recorder.takeHeardSound;
     final Duration stopTimeout =
         widget.saveTimeout + mediaWorkBudget(_elapsed) * 2;
     final Future<void> stopping;
@@ -677,6 +681,37 @@ class _VideoComposerConnectorState
       _suggestedStored = stored;
       _errorMessage = stored ? null : recorderTitleFailedMessage;
     });
+  }
+
+  Future<void> _letGoKept() async {
+    final String? entryId = _keptEntryId;
+    if (entryId == null ||
+        _closing ||
+        _naming ||
+        _phase != VideoRecorderPhase.kept) {
+      return;
+    }
+    setState(() {
+      _naming = true;
+      _errorMessage = null;
+    });
+    final bool gone = await letGoKeptLog(
+      ProviderScope.containerOf(context, listen: false),
+      entryId: entryId,
+      timeout: widget.saveTimeout,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (!gone) {
+      setState(() {
+        _naming = false;
+        _errorMessage = recorderLetGoFailedMessage;
+      });
+      return;
+    }
+    _closing = true;
+    closeImmersiveRecorder<String>(context, toast: videoDiscardedToastMessage);
   }
 
   Future<void> _saveName() {
@@ -1016,6 +1051,8 @@ class _VideoComposerConnectorState
       day: parseDateKey(widget.date) ?? ref.read(todayClockProvider)(),
       onSave: () => unawaited(_saveName()),
       saving: _naming,
+      silent: !_takeHeardSound,
+      onLetGo: () => unawaited(_letGoKept()),
     );
   }
 

@@ -73,6 +73,8 @@ List<String> _described(List<BloomPart> parts) => parts.map(_describe).toList();
 
 class _PaintLog implements Canvas {
   final List<int> colours = <int>[];
+  final List<PaintingStyle> styles = <PaintingStyle>[];
+  final List<Rect> pathBounds = <Rect>[];
   int draws = 0;
 
   @override
@@ -83,12 +85,38 @@ class _PaintLog implements Canvas {
       for (final Object? argument in invocation.positionalArguments) {
         if (argument is Paint) {
           colours.add(argument.color.toARGB32());
+          styles.add(argument.style);
+        }
+        if (argument is Path) {
+          pathBounds.add(argument.getBounds());
         }
       }
     }
     return null;
   }
 }
+
+_PaintLog _painted(MeadowPlantArt art) {
+  final _PaintLog log = _PaintLog();
+  paintMeadowPlantArt(log, art);
+  return log;
+}
+
+MeadowPlantArt _drawnArt(
+  Mood mood, {
+  int entries = 1,
+  int day = 0,
+  double drawingScale = 1,
+}) => buildMeadowPlantArt(
+  mood: mood,
+  entries: entries,
+  valence: meadowValence(mood),
+  random: MeadowRandom(7),
+  driftHue: 2,
+  driftLightness: 0.01,
+  day: day,
+  drawingScale: drawingScale,
+);
 
 void _expectPaintable(MeadowPlantArt art, String reason) {
   expect(art.bounds.isEmpty, isFalse, reason: reason);
@@ -270,6 +298,41 @@ void main() {
       );
       expect(log.colours, isNot(contains(FlowerColors.peonyCore.toARGB32())));
       expect(log.colours, contains(FlowerColors.gardenLeafStroke.toARGB32()));
+    },
+  );
+  test('plants are drawn by hand with shaded heads and green buds', () {
+    final MeadowPlantArt rose = _drawnArt(Mood.love);
+    final _PaintLog roseLog = _painted(rose);
+    expect(roseLog.draws, greaterThan(10));
+    expect(roseLog.styles.toSet(), <PaintingStyle>{PaintingStyle.fill});
+    expect(
+      roseLog.colours,
+      contains(rose.shift.apply(const Color(0xFFC95B69)).toARGB32()),
+    );
+
+    final _PaintLog budLog = _painted(_drawnArt(Mood.tired, entries: 3));
+    expect(budLog.colours, contains(const Color(0xFF7F9A4F).toARGB32()));
+    expect(budLog.colours, contains(const Color(0xFF4E6A34).toARGB32()));
+  });
+
+  test(
+    'the hand-drawn line follows the day and grows where plants are small',
+    () {
+      expect(_drawnArt(Mood.happy).handAmount, 1);
+      expect(_drawnArt(Mood.happy, drawingScale: 0.25).handAmount, 2);
+      expect(_drawnArt(Mood.happy, drawingScale: 0.1).handAmount, 2.2);
+
+      final List<Rect> dayTen = _painted(_drawnArt(Mood.happy, day: 10))
+          .pathBounds;
+      expect(_painted(_drawnArt(Mood.happy, day: 10)).pathBounds, dayTen);
+      expect(
+        _painted(_drawnArt(Mood.happy, day: 11)).pathBounds,
+        isNot(dayTen),
+      );
+      expect(
+        _painted(_drawnArt(Mood.happy, day: 10, drawingScale: 0.1)).pathBounds,
+        isNot(dayTen),
+      );
     },
   );
 }

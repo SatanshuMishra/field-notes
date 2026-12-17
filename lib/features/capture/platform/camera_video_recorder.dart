@@ -254,6 +254,8 @@ class _LiveSound {
 
   MicrophoneHearing get hearingNow => _capture.hearingNow;
 
+  bool get takeHeardSound => _capture.takeHeardSound;
+
   Future<bool> hasPermission() => _capture.hasPermission();
 
   bool holdsSound(String path) => _capture.running && _armedPath == path;
@@ -565,6 +567,9 @@ abstract class _CameraPackageVideoRecorder
 
   @override
   MicrophoneHearing get hearingNow => _sound.hearingNow;
+
+  @override
+  bool get takeHeardSound => _sound.takeHeardSound;
 
   Future<void> _warmMicrophone() =>
       _sound.warmQuietly(input: _soundInput, permission: _sound.hasPermission);
@@ -1540,6 +1545,9 @@ class CameraMacosVideoRecorder implements VideoRecorder, AudioInputSelectable {
 
   @override
   MicrophoneHearing get hearingNow => _sound.hearingNow;
+
+  @override
+  bool get takeHeardSound => _sound.takeHeardSound;
 
   @override
   bool get supportsPause => true;

@@ -2,10 +2,12 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:field_notes/design/flowers/bloom_part.dart';
-import 'package:field_notes/design/flowers/bloom_part_painter.dart';
+import 'package:field_notes/design/flowers/bloom_shading.dart';
 import 'package:field_notes/design/flowers/flower_palette.dart';
 import 'package:field_notes/design/flowers/garden_plant_geometry.dart';
 import 'package:field_notes/design/flowers/garden_plant_spec.dart';
+import 'package:field_notes/design/flowers/hand_drawn_bloom.dart';
+import 'package:field_notes/design/flowers/hand_drawn_bloom_painter.dart';
 import 'package:field_notes/domain/mood/mood.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
 
@@ -20,6 +22,14 @@ const List<Color> _leafGreens = <Color>[
 ];
 const Color _calmLeafPale = Color(0xFF9FB07A);
 const Color _clear = Color(0x00000000);
+const Color _budFill = Color(0xFF7F9A4F);
+const Color _budInk = Color(0xFF4E6A34);
+const double _budInkWidth = 1.7;
+const int _firstDrawingSeed = 1000;
+const int _drawingSeedPerDay = 37;
+const double _handAmountAtUnitScale = 0.5;
+const double _leastHandAmount = 1;
+const double _mostHandAmount = 2.2;
 const double _veinOpacity = 0.8;
 const double _degrees = math.pi / 180;
 const double _turn = math.pi * 2;
@@ -212,6 +222,8 @@ class MeadowPlantArt {
     required this.shift,
     required this.nodDegrees,
     required this.bounds,
+    this.day = 0,
+    this.drawingScale = 1,
   });
 
   final List<MeadowPlantLayer> layers;
@@ -219,6 +231,13 @@ class MeadowPlantArt {
   final MeadowColourShift shift;
   final double nodDegrees;
   final Rect bounds;
+  final int day;
+  final double drawingScale;
+
+  double get handAmount => (_handAmountAtUnitScale / drawingScale).clamp(
+    _leastHandAmount,
+    _mostHandAmount,
+  );
 
   List<MeadowPlantShape> get shapes =>
       List<MeadowPlantShape>.unmodifiable(layers.whereType<MeadowPlantShape>());
@@ -236,6 +255,8 @@ MeadowPlantArt buildMeadowPlantArt({
   required MeadowRandom random,
   double driftHue = 0,
   double driftLightness = 0,
+  int day = 0,
+  double drawingScale = 1,
 }) {
   final double height =
       (0.9 + 0.07 * math.min(entries, 3)) * random.between(0.94, 1.06);
@@ -275,6 +296,8 @@ MeadowPlantArt buildMeadowPlantArt({
     shift: grower.shift,
     nodDegrees: grower.nod,
     bounds: _artBounds(layers),
+    day: day,
+    drawingScale: drawingScale,
   );
 }
 
@@ -284,23 +307,21 @@ void paintMeadowPlantArt(Canvas canvas, MeadowPlantArt art) {
       : art.shift.apply;
   canvas.save();
   canvas.clipRect(meadowPlantBox);
-  for (final MeadowPlantLayer layer in art.layers) {
-    final bool moved = !layer.transform.isIdentity;
+  for (final _DrawnLayer drawn in _drawnLayersOf(art)) {
+    final MeadowPlantTransform transform = drawn.layer.transform;
+    final bool moved = !transform.isIdentity;
     if (moved) {
       canvas.save();
-      layer.transform.applyTo(canvas);
+      transform.applyTo(canvas);
     }
-    switch (layer) {
-      case MeadowPlantShape():
-        _shapePainter.paintOne(canvas, layer.part);
-      case MeadowHeadPlacement():
-        final GardenPlantSpec spec = gardenPlantSpecFor(layer.kind);
-        BloomPartPainter(
-          strokeColor: spec.strokeColor,
-          strokeWidth: spec.strokeWidth,
-          recolour: recolour,
-        ).paintAll(canvas, layer.parts);
-    }
+    paintHandDrawnMarks(
+      canvas,
+      drawn.marks,
+      recolour: switch (drawn.layer) {
+        MeadowPlantShape() => null,
+        MeadowHeadPlacement() => recolour,
+      },
+    );
     if (moved) {
       canvas.restore();
     }
@@ -308,10 +329,52 @@ void paintMeadowPlantArt(Canvas canvas, MeadowPlantArt art) {
   canvas.restore();
 }
 
-const BloomPartPainter _shapePainter = BloomPartPainter(
-  strokeColor: _clear,
-  strokeWidth: 0,
+typedef _DrawnLayer = ({MeadowPlantLayer layer, List<HandDrawnMark> marks});
+
+final Expando<List<_DrawnLayer>> _drawnLayers = Expando<List<_DrawnLayer>>(
+  'meadow plant hand drawing',
 );
+
+List<_DrawnLayer> _drawnLayersOf(MeadowPlantArt art) =>
+    _drawnLayers[art] ??= _drawLayers(art);
+
+List<_DrawnLayer> _drawLayers(MeadowPlantArt art) {
+  final double amount = art.handAmount;
+  final int firstSeed = _firstDrawingSeed + art.day * _drawingSeedPerDay;
+  return List<_DrawnLayer>.unmodifiable(<_DrawnLayer>[
+    for (int i = 0; i < art.layers.length; i++)
+      (
+        layer: art.layers[i],
+        marks: _drawLayer(
+          art.layers[i],
+          seed: firstSeed + i + 1,
+          amount: amount,
+        ),
+      ),
+  ]);
+}
+
+List<HandDrawnMark> _drawLayer(
+  MeadowPlantLayer layer, {
+  required int seed,
+  required double amount,
+}) => switch (layer) {
+  MeadowPlantShape(:final BloomPart part) => handDrawnBloom(
+    <BloomPart>[part],
+    strokeColor: _clear,
+    strokeWidth: 0,
+    seed: seed,
+    amount: amount,
+  ),
+  MeadowHeadPlacement(:final FlowerKind kind, :final List<BloomPart> parts) =>
+    handDrawnBloom(
+      shadedBloomHead(kind, parts),
+      strokeColor: gardenPlantSpecFor(kind).strokeColor,
+      strokeWidth: gardenPlantSpecFor(kind).strokeWidth,
+      seed: seed,
+      amount: amount,
+    ),
+};
 
 enum _LeafKind { strap, lobed, broad }
 
@@ -895,9 +958,9 @@ final class _Grower {
             rotationDeg: turn * rr(20, 40),
             pivotX: tip.dx,
             pivotY: tip.dy,
-            fill: FlowerColors.gardenLeafPale,
-            strokeColor: FlowerColors.gardenLeafStroke,
-            strokeWidth: 1.6,
+            fill: _budFill,
+            strokeColor: _budInk,
+            strokeWidth: _budInkWidth,
           ),
         ),
       ]);

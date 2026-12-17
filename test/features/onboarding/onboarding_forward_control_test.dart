@@ -196,7 +196,7 @@ void main() {
   testWidgets('a waiting page shows a faint forward circle and names its '
       'task', (WidgetTester tester) async {
     await _onPhone(tester, () async {
-      await _walkTo(tester, OnboardingChapter.moment);
+      await _walkTo(tester, OnboardingChapter.month);
       expect(
         tester.getSemantics(_forward),
         isSemantics(hasEnabledState: true, isEnabled: false),
@@ -204,13 +204,50 @@ void main() {
       expect(_coralFace, findsNothing);
       await tester.tap(_forward);
       await _settle(tester);
-      expect(_chapter(tester), OnboardingChapter.moment);
-      expect(_middle('Write a line or two'), findsOneWidget);
+      expect(_chapter(tester), OnboardingChapter.month);
+      expect(_middle('Drag the slider below'), findsOneWidget);
       final TextStyle style = tester
-          .widget<Text>(_middle('Write a line or two'))
+          .widget<Text>(_middle('Drag the slider below'))
           .style!;
       expect(style.fontFamily, TypographyTokens.serif);
       expect(style.fontStyle, FontStyle.italic);
+      expect(find.textContaining('swipe to continue'), findsNothing);
+    });
+  });
+
+  testWidgets('the waiting write page holds Keep this and counts no words', (
+    WidgetTester tester,
+  ) async {
+    await _onPhone(tester, () async {
+      await _walkTo(tester, OnboardingChapter.moment);
+      expect(
+        tester.getSemantics(_forward),
+        isSemantics(
+          label: onboardingKeepThisLabel,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      expect(_coralFace, findsNothing);
+      await tester.tap(_forward);
+      await _settle(tester);
+      expect(_chapter(tester), OnboardingChapter.moment);
+      expect(
+        (_container(tester).read(
+          onboardingControllerProvider,
+        ) as OnboardingFlowRunning).draft.showingFirstLog,
+        isFalse,
+      );
+      expect(find.byKey(onboardingCueKey), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(onboardingWordCountKey),
+          matching: find.text('0 words'),
+          matchRoot: true,
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('swipe to continue'), findsNothing);
     });
   });

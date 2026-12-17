@@ -24,15 +24,8 @@ import '../../capture/core/capture_test_support.dart'
 
 const String _kicker = 'a moment';
 const String _title = 'Write a little about today.';
-const String _placeholder = 'What happened today?';
-const String _waitingHint = 'write anything at all to keep going';
-const String _savedHint = 'saved to today ✓';
-const String _clockLine = 'Today · 9:41 AM';
-const String _lineError = "Couldn't save this line. Keep typing to try again.";
-const String _sidebarLead = "And there's more than one way to keep a memory.";
-const String _sidebarFoot =
-    "You'll find these on every log, once you're set up.";
-const String _phoneTilesLead = 'More than one way to keep a memory';
+const String _placeholder = 'Start writing…';
+const String _lineError = 'Couldn’t save this line. Keep typing to try again.';
 
 const Duration _pause = Duration(milliseconds: 600);
 const Duration _slowSave = Duration(seconds: 2);
@@ -48,18 +41,12 @@ const OnboardingDraft _draft = OnboardingDraft(
   mood: Mood.calm,
 );
 
-const List<Key> _mediaKeys = <Key>[
-  momentVoiceKey,
-  momentVideoKey,
-  momentPhotosKey,
-];
-
 typedef _Layout = ({
   ShellLayout layout,
   TargetPlatform platform,
   PointerDeviceKind pointer,
   Size surface,
-  List<String> media,
+  String date,
 });
 
 const _Layout _sidebar = (
@@ -67,11 +54,7 @@ const _Layout _sidebar = (
   platform: TargetPlatform.macOS,
   pointer: PointerDeviceKind.mouse,
   surface: Size(1280, 758),
-  media: <String>[
-    'your voice',
-    'a video, of you or the view',
-    'photos from the day',
-  ],
+  date: 'Wednesday, October 14',
 );
 
 const _Layout _bottomBar = (
@@ -79,13 +62,13 @@ const _Layout _bottomBar = (
   platform: TargetPlatform.android,
   pointer: PointerDeviceKind.touch,
   surface: Size(360, 740),
-  media: <String>[],
+  date: 'Wed, Oct 14',
 );
 
 const List<_Layout> _layouts = <_Layout>[_sidebar, _bottomBar];
 
 const List<(_Layout, Size)> _smallest = <(_Layout, Size)>[
-  (_sidebar, Size(873, 558)),
+  (_sidebar, Size(720, 558)),
   (_bottomBar, Size(360, 640)),
 ];
 
@@ -170,9 +153,6 @@ OnboardingDraft _draftNow(WidgetTester tester) => switch (_flow(tester)) {
   OnboardingFlowMap() => throw StateError('onboarding is not running'),
 };
 
-Finder _inCard(String text) =>
-    find.descendant(of: find.byKey(momentCardKey), matching: find.text(text));
-
 Finder get _field => find.descendant(
   of: find.byKey(momentFieldKey),
   matching: find.byType(EditableText),
@@ -204,192 +184,70 @@ void _expectCaretWithoutRing(WidgetTester tester, String route) {
   expect(editable.cursorCurrentlyVisible, isTrue, reason: route);
 }
 
-BoxShadow _cardShadow(WidgetTester tester) =>
-    (tester
-                .widget<DecoratedBox>(
-                  find
-                      .ancestor(
-                        of: find.byKey(momentCardKey),
-                        matching: find.byType(DecoratedBox),
-                      )
-                      .first,
-                )
-                .decoration
-            as BoxDecoration)
-        .boxShadow!
-        .single;
-
-ScrollPosition _scroll(WidgetTester tester) => tester
-    .state<ScrollableState>(
-      find
-          .ancestor(
-            of: find.byKey(momentCardKey),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    )
-    .position;
-
-void _expectEmptyCard(WidgetTester tester, _Layout layout) {
-  expect(find.text(_kicker), findsOneWidget);
-  expect(find.text(_title), findsOneWidget);
-  expect(_inCard(_clockLine), findsOneWidget);
-  expect(
-    _inCard('Note'),
-    layout.layout == ShellLayout.sidebar ? findsOneWidget : findsNothing,
-  );
-  expect(
-    tester
-        .widget<FlowerBloom>(
-          find.descendant(
-            of: find.byKey(momentCardKey),
-            matching: find.byType(FlowerBloom),
-          ),
-        )
-        .kind,
-    Mood.calm.flower,
-  );
-  expect(_inCard(_placeholder), findsOneWidget);
-  expect(_inCard(_waitingHint), findsOneWidget);
-  expect(find.text(_savedHint), findsNothing);
-  expect(find.byKey(momentMediaKey), findsNothing);
-  expect(find.text(_sidebarLead), findsNothing);
-  expect(find.textContaining(_phoneTilesLead), findsNothing);
-}
-
-void _expectMediaRow(WidgetTester tester, _Layout layout) {
-  expect(_inCard(_savedHint), findsOneWidget);
-  expect(_inCard(_waitingHint), findsNothing);
-  expect(find.textContaining(_phoneTilesLead), findsNothing);
-  if (layout.layout == ShellLayout.bottomBar) {
-    expect(find.byKey(momentMediaKey), findsNothing);
-    for (final Key key in _mediaKeys) {
-      expect(find.byKey(key), findsNothing);
-    }
-    expect(find.text(_sidebarLead), findsNothing);
-    expect(find.text(_sidebarFoot), findsNothing);
-    return;
-  }
-  expect(find.byKey(momentMediaKey), findsOneWidget);
-  expect(find.text(_sidebarLead), findsOneWidget);
-  for (final String label in layout.media) {
-    expect(
-      find.descendant(
-        of: find.byKey(momentMediaKey),
-        matching: find.text(label),
-      ),
-      findsOneWidget,
-      reason: label,
-    );
-  }
-  expect(find.text(_sidebarFoot), findsOneWidget);
-}
-
 void main() {
-  testWidgets(
-    'a moment shows the empty card, caps at 280 and reveals the mac media row once saved',
-    (WidgetTester tester) async {
-      final SemanticsHandle semantics = tester.ensureSemantics();
-      for (final _Layout layout in _layouts) {
-        await _onLayout(layout, () async {
-          final FakeNoteWriter writer = FakeNoteWriter();
-          await _pumpMoment(tester, layout, writer: writer);
-          await _run(tester, const Duration(seconds: 1));
-          _expectEmptyCard(tester, layout);
+  testWidgets('the write page shows the heading, the date and an empty field', (
+    WidgetTester tester,
+  ) async {
+    for (final _Layout layout in _layouts) {
+      await _onLayout(layout, () async {
+        await _pumpMoment(tester, layout, writer: FakeNoteWriter());
+        await _run(tester, const Duration(seconds: 1));
+        expect(find.text(_kicker), findsOneWidget, reason: '$layout');
+        expect(find.text(_title), findsOneWidget, reason: '$layout');
+        expect(
+          find.descendant(
+            of: find.byKey(momentDateKey),
+            matching: find.text(layout.date),
+          ),
+          findsOneWidget,
+          reason: '$layout',
+        );
+        expect(_fieldText(tester), isEmpty);
+        expect(find.text(_placeholder), findsOneWidget, reason: '$layout');
+        expect(find.byType(FlowerBloom), findsNothing, reason: '$layout');
+        expect(find.byKey(momentSaveErrorKey), findsNothing);
+        await _unmount(tester);
+      });
+    }
+  });
 
-          final String typed = List<String>.generate(
-            300,
-            (int index) => 'field notes '[index % 12],
-          ).join();
-          final String kept = typed.substring(0, 280);
-          await tester.enterText(_field, typed);
-          await tester.pump();
-          expect(_fieldText(tester), kept);
-          expect(_draftNow(tester).noteText, kept);
-          expect(_inCard(_waitingHint), findsOneWidget);
-          expect(find.byKey(momentMediaKey), findsNothing);
+  testWidgets('a line saves after a pause and a later line saves again', (
+    WidgetTester tester,
+  ) async {
+    for (final _Layout layout in _layouts) {
+      await _onLayout(layout, () async {
+        final FakeNoteWriter writer = FakeNoteWriter(delay: _slowSave);
+        await _pumpMoment(tester, layout, writer: writer);
+        await tester.enterText(_field, 'The ferry');
+        expect(_draftNow(tester).noteText, 'The ferry');
+        await tester.pump(_pause);
+        await _flush(tester);
+        expect(_draftNow(tester).noteSave, NoteSaveState.saving);
 
-          await tester.pump(_pause);
-          await _flush(tester);
-          expect(writer.saves, hasLength(1));
-          expect(writer.saves.single.source, kept);
-          expect(_draftNow(tester).noteSave, NoteSaveState.saved);
-          await _run(tester, const Duration(seconds: 2));
-          _expectMediaRow(tester, layout);
+        await tester.pump(_slowSave);
+        await _flush(tester);
+        expect(_draftNow(tester).noteSave, NoteSaveState.saved);
 
-          final OnboardingFlow before = _flow(tester);
-          if (layout.layout == ShellLayout.sidebar) {
-            for (final Key key in _mediaKeys) {
-              expect(find.byKey(key), findsOneWidget);
-              await tester.tap(find.byKey(key));
-              await _run(tester, const Duration(milliseconds: 700));
-            }
-          }
-          for (final String label in layout.media) {
-            expect(
-              tester.getSemantics(find.text(label)),
-              isSemantics(
-                isButton: false,
-                hasTapAction: false,
-                hasLongPressAction: false,
-              ),
-              reason: label,
-            );
-          }
-          expect(_flow(tester), before);
-          expect(_fieldText(tester), kept);
-          expect(writer.saves, hasLength(1));
-          expect(find.byType(MomentChapter), findsOneWidget);
-          _expectMediaRow(tester, layout);
-          await _unmount(tester);
-        });
-      }
-      semantics.dispose();
-    },
-  );
-
-  testWidgets(
-    'a later save keeps the saved hint and the media row until it lands',
-    (WidgetTester tester) async {
-      for (final _Layout layout in _layouts) {
-        await _onLayout(layout, () async {
-          final FakeNoteWriter writer = FakeNoteWriter(delay: _slowSave);
-          await _pumpMoment(tester, layout, writer: writer);
-          await tester.enterText(_field, 'The ferry');
-          await tester.pump(_pause);
-          await _flush(tester);
-          expect(_draftNow(tester).noteSave, NoteSaveState.saving);
-          expect(_inCard(_waitingHint), findsOneWidget);
-          expect(find.byKey(momentMediaKey), findsNothing);
-
-          await tester.pump(_slowSave);
-          await _flush(tester);
-          await _run(tester, const Duration(seconds: 2));
-          _expectMediaRow(tester, layout);
-
-          await tester.enterText(_field, 'The ferry was late');
-          await tester.pump(_pause);
-          await _flush(tester);
-          expect(_draftNow(tester).noteSave, NoteSaveState.saving);
-          _expectMediaRow(tester, layout);
-
-          await tester.pump(_slowSave);
-          await _flush(tester);
-          expect(_draftNow(tester).noteSave, NoteSaveState.saved);
-          expect(writer.saves.map((NoteSaveCall save) => save.source), <String>[
-            'The ferry',
-            'The ferry was late',
-          ]);
-          _expectMediaRow(tester, layout);
-          await _unmount(tester);
-        });
-      }
-    },
-  );
+        await tester.enterText(_field, 'The ferry was late');
+        await tester.pump(_pause);
+        await _flush(tester);
+        await tester.pump(_slowSave);
+        await _flush(tester);
+        expect(_draftNow(tester).noteSave, NoteSaveState.saved);
+        expect(writer.saves.map((NoteSaveCall save) => save.source), <String>[
+          'The ferry',
+          'The ferry was late',
+        ]);
+        expect(find.byKey(momentSaveErrorKey), findsNothing);
+        await _unmount(tester);
+      });
+    }
+  });
 
   testWidgets('a failed save shows the line error in the danger ink', (
     WidgetTester tester,
   ) async {
+    final SemanticsHandle semantics = tester.ensureSemantics();
     for (final _Layout layout in _layouts) {
       await _onLayout(layout, () async {
         final FakeNoteWriter writer = FakeNoteWriter(
@@ -400,52 +258,51 @@ void main() {
         await tester.pump(_pause);
         await _flush(tester);
         expect(_draftNow(tester).noteSave, NoteSaveState.failed);
-        expect(_inCard(_waitingHint), findsOneWidget);
-        expect(find.text(_savedHint), findsNothing);
-        expect(find.byKey(momentMediaKey), findsNothing);
-        expect(_inCard(_lineError), findsOneWidget);
+        final Finder error = find.byKey(momentSaveErrorKey);
+        expect(error, findsOneWidget);
+        expect(tester.widget<Text>(error).data, _lineError);
         expect(
-          tester.widget<Text>(_inCard(_lineError)).style?.color,
+          tester.widget<Text>(error).style?.color,
           FieldNotesColors.light.dangerInk,
         );
+        expect(
+          tester.getSemantics(error),
+          isSemantics(isLiveRegion: true, label: _lineError),
+        );
+        expect(
+          tester.getRect(error).top,
+          greaterThanOrEqualTo(
+            tester.getRect(find.byKey(momentFieldKey)).bottom,
+          ),
+        );
+        expect(_fieldText(tester), 'The ferry was late');
+        await _unmount(tester);
+      });
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('the field keeps a line to type in on the smallest windows', (
+    WidgetTester tester,
+  ) async {
+    for (final (_Layout layout, Size surface) in _smallest) {
+      await _onLayout(layout, () async {
+        await _pumpMoment(
+          tester,
+          layout,
+          writer: FakeNoteWriter(),
+          surface: surface,
+        );
+        await _run(tester, const Duration(seconds: 1));
+        expect(tester.takeException(), isNull, reason: '$surface');
+        final Rect field = tester.getRect(find.byKey(momentFieldKey));
+        expect(field.height, greaterThanOrEqualTo(24), reason: '$surface');
+        expect(field.bottom, lessThanOrEqualTo(surface.height));
+        expect(find.text(_title), findsOneWidget, reason: '$surface');
         await _unmount(tester);
       });
     }
   });
-
-  testWidgets(
-    'the saved line, and the mac media row, fit the smallest windows unscrolled',
-    (WidgetTester tester) async {
-      for (final (_Layout layout, Size surface) in _smallest) {
-        await _onLayout(layout, () async {
-          await _pumpMoment(
-            tester,
-            layout,
-            writer: FakeNoteWriter(),
-            surface: surface,
-          );
-          await tester.enterText(_field, 'The ferry was late');
-          await tester.pump(_pause);
-          await _flush(tester);
-          await _run(tester, const Duration(seconds: 2));
-          _expectMediaRow(tester, layout);
-          expect(tester.takeException(), isNull);
-          if (layout.layout == ShellLayout.sidebar) {
-            expect(_scroll(tester).maxScrollExtent, 0, reason: '$surface');
-          } else {
-            expect(_scroll(tester).maxScrollExtent, 0, reason: '$surface');
-            final Rect card = tester.getRect(find.byKey(momentCardKey));
-            expect(card.bottom, lessThanOrEqualTo(surface.height - 72 - 12));
-            expect(
-              tester.getRect(find.byKey(momentFieldKey)).height,
-              greaterThan(32 * 3),
-            );
-          }
-          await _unmount(tester);
-        });
-      }
-    },
-  );
 
   testWidgets('the note field shows no outline when it has focus', (
     WidgetTester tester,
@@ -464,6 +321,8 @@ void main() {
         final String tabbed = '${layout.layout} by Tab';
         await _pumpMoment(tester, layout, writer: FakeNoteWriter());
         await _run(tester, const Duration(seconds: 1));
+        FocusManager.instance.primaryFocus?.unfocus();
+        await _settleFocus(tester);
         await _tabToField(tester, tabbed);
         _expectCaretWithoutRing(tester, tabbed);
         await _unmount(tester);
@@ -471,15 +330,20 @@ void main() {
     }
   });
 
-  testWidgets('the empty card glows softly unless animations are disabled', (
+  testWidgets('the page rises in unless animations are disabled', (
     WidgetTester tester,
   ) async {
     for (final _Layout layout in _layouts) {
       await _onLayout(layout, () async {
+        Opacity heading() => tester.widget<Opacity>(
+          find
+              .ancestor(of: find.text(_title), matching: find.byType(Opacity))
+              .first,
+        );
         await _pumpMoment(tester, layout, writer: FakeNoteWriter());
-        await tester.pump(const Duration(milliseconds: 2500));
-        expect(_cardShadow(tester).spreadRadius, closeTo(6, 0.01));
-        expect(_cardShadow(tester).color.a, closeTo(0.28, 0.01));
+        expect(heading().opacity, lessThan(1), reason: '$layout');
+        await _run(tester, const Duration(seconds: 1));
+        expect(heading().opacity, 1, reason: '$layout');
         await _unmount(tester);
 
         await _pumpMoment(
@@ -488,17 +352,21 @@ void main() {
           writer: FakeNoteWriter(),
           reduceMotion: true,
         );
-        final Opacity heading = tester.widget<Opacity>(
-          find
-              .ancestor(of: find.text(_title), matching: find.byType(Opacity))
-              .first,
+        expect(heading().opacity, 1, reason: '$layout');
+        expect(
+          tester
+              .widget<Opacity>(
+                find
+                    .ancestor(
+                      of: find.byKey(momentFieldKey),
+                      matching: find.byType(Opacity),
+                    )
+                    .first,
+              )
+              .opacity,
+          1,
+          reason: '$layout',
         );
-        expect(heading.opacity, 1);
-        for (int frame = 0; frame < 30; frame++) {
-          await tester.pump(const Duration(milliseconds: 100));
-          expect(_cardShadow(tester).spreadRadius, 0);
-        }
-        expect(tester.binding.hasScheduledFrame, isFalse);
         await _unmount(tester);
       });
     }

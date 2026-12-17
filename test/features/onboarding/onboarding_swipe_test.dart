@@ -113,9 +113,6 @@ Future<void> _fling(WidgetTester tester, Offset from, double dx) async {
 
 Finder get _cue => find.byKey(onboardingCueKey);
 
-Finder _cueReading(String text) =>
-    find.descendant(of: _cue, matching: find.text(text));
-
 Rect _rectOf(Element element) {
   final RenderBox box = element.renderObject! as RenderBox;
   return box.localToGlobal(Offset.zero) & box.size;
@@ -277,7 +274,15 @@ void main() {
           ..next();
         await _rest(tester);
         expect(_chapter(container), OnboardingChapter.moment);
-        expect(_cueReading('Write a line or two'), findsOneWidget);
+        expect(_cue, findsNothing, reason: 'the write page counts words');
+        expect(
+          find.descendant(
+            of: find.byKey(onboardingWordCountKey),
+            matching: find.text('0 words'),
+            matchRoot: true,
+          ),
+          findsOneWidget,
+        );
 
         final Finder title = find.text(_momentTitle);
         final Rect rest = tester.getRect(title);

@@ -46,6 +46,8 @@ import 'log_preview.dart';
 
 enum CompactLogDensity { feed, day, row }
 
+enum CompactLogActions { shown, none }
+
 const Key compactLogThumbnailKey = ValueKey<String>('compact-log-thumbnail');
 const Key compactLogOpenLabelKey = ValueKey<String>('compact-log-open-label');
 const Key compactLogPlayKey = ValueKey<String>('compact-log-play');
@@ -346,6 +348,7 @@ class CompactLogCard extends StatefulWidget {
     this.onToggleTask,
     this.semanticIndex,
     this.onPlay,
+    this.actions = CompactLogActions.shown,
   });
 
   final Entry entry;
@@ -358,6 +361,7 @@ class CompactLogCard extends StatefulWidget {
   final ValueChanged<int>? onToggleTask;
   final int? semanticIndex;
   final VoidCallback? onPlay;
+  final CompactLogActions actions;
 
   @override
   State<CompactLogCard> createState() => _CompactLogCardState();
@@ -519,8 +523,9 @@ class _CompactLogCardState extends State<CompactLogCard> {
       onOpen: widget.onOpen,
       onLongPress: _openMore,
       semanticActions: <CustomSemanticsAction, VoidCallback>{
-        for (final LogMenuItem item in _menuItems())
-          CustomSemanticsAction(label: item.label): item.onSelected,
+        if (_actionsShown)
+          for (final LogMenuItem item in _menuItems())
+            CustomSemanticsAction(label: item.label): item.onSelected,
       },
       semanticIndex: widget.semanticIndex,
       borderRadius: _cardRadius,
@@ -560,6 +565,8 @@ class _CompactLogCardState extends State<CompactLogCard> {
     return codeUnitSum.isOdd ? _tiltOddDegrees : _tiltEvenDegrees;
   }
 
+  bool get _actionsShown => widget.actions == CompactLogActions.shown;
+
   Widget _cardActions({required bool withOpen}) {
     return _PlayerZone(
       onHover: _setInnerHovered,
@@ -594,7 +601,7 @@ class _CompactLogCardState extends State<CompactLogCard> {
                 ],
               ),
             ),
-            _cardActions(withOpen: true),
+            if (_actionsShown) _cardActions(withOpen: true),
           ],
         );
       case CompactLogDensity.day:
@@ -606,7 +613,7 @@ class _CompactLogCardState extends State<CompactLogCard> {
                 style: _dayStampStyle(context.colors),
               ),
             ),
-            _cardActions(withOpen: true),
+            if (_actionsShown) _cardActions(withOpen: true),
           ],
         );
       case CompactLogDensity.row:
@@ -655,7 +662,7 @@ class _CompactLogCardState extends State<CompactLogCard> {
             SizedBox(width: style.thumbnailGap),
             _thumbnail(style, photo),
           ],
-          _cardActions(withOpen: false),
+          if (_actionsShown) _cardActions(withOpen: false),
         ],
       ),
     );

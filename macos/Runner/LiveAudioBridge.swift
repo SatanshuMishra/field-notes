@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreAudio
 import FlutterMacOS
 
 private let liveAudioChannelName = "field_notes/live_audio"
@@ -8,6 +9,93 @@ private let pcmBytesPerSample = 2
 private let pcmBitsPerSample: UInt32 = 16
 private let inputReadinessPollSeconds = 0.002
 private let joinStatusPollSeconds = 0.25
+
+private let mainAudioElement = AudioObjectPropertyElement(0)
+private let firstInputChannel = AudioObjectPropertyElement(1)
+
+private enum InputMuteReader {
+  static func isMuted(deviceUID: String?) -> Bool {
+    guard let device = matchingInput(deviceUID) ?? defaultInput() else {
+      return false
+    }
+    return mute(of: device, element: mainAudioElement)
+      ?? mute(of: device, element: firstInputChannel)
+      ?? false
+  }
+
+  private static func systemAddress(_ selector: AudioObjectPropertySelector)
+    -> AudioObjectPropertyAddress
+  {
+    return AudioObjectPropertyAddress(
+      mSelector: selector,
+      mScope: kAudioObjectPropertyScopeGlobal,
+      mElement: mainAudioElement
+    )
+  }
+
+  private static func defaultInput() -> AudioObjectID? {
+    var address = systemAddress(kAudioHardwarePropertyDefaultInputDevice)
+    var device = AudioObjectID(kAudioObjectUnknown)
+    var size = UInt32(MemoryLayout<AudioObjectID>.size)
+    let status = AudioObjectGetPropertyData(
+      AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device)
+    guard status == noErr, device != AudioObjectID(kAudioObjectUnknown) else {
+      return nil
+    }
+    return device
+  }
+
+  private static func matchingInput(_ uid: String?) -> AudioObjectID? {
+    guard let uid = uid, !uid.isEmpty else {
+      return nil
+    }
+    var address = systemAddress(kAudioHardwarePropertyDevices)
+    var size: UInt32 = 0
+    let system = AudioObjectID(kAudioObjectSystemObject)
+    guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else {
+      return nil
+    }
+    var devices = [AudioObjectID](
+      repeating: AudioObjectID(kAudioObjectUnknown),
+      count: Int(size) / MemoryLayout<AudioObjectID>.size
+    )
+    guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &devices) == noErr else {
+      return nil
+    }
+    return devices.first { deviceUID(of: $0) == uid }
+  }
+
+  private static func deviceUID(of device: AudioObjectID) -> String? {
+    var address = systemAddress(kAudioDevicePropertyDeviceUID)
+    var uid: Unmanaged<CFString>?
+    var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+    guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &uid) == noErr,
+      let value = uid?.takeRetainedValue()
+    else {
+      return nil
+    }
+    return value as String
+  }
+
+  private static func mute(of device: AudioObjectID, element: AudioObjectPropertyElement)
+    -> Bool?
+  {
+    var address = AudioObjectPropertyAddress(
+      mSelector: kAudioDevicePropertyMute,
+      mScope: kAudioDevicePropertyScopeInput,
+      mElement: element
+    )
+    guard AudioObjectHasProperty(device, &address) else {
+      return nil
+    }
+    var muted: UInt32 = 0
+    var size = UInt32(MemoryLayout<UInt32>.size)
+    guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &muted) == noErr else {
+      return nil
+    }
+    return muted != 0
+  }
+}
 
 private enum LiveAudioFailure: Error, CustomStringConvertible {
   case badArguments(String)
@@ -276,6 +364,8 @@ final class LiveAudioBridge {
       self.cancelEncoder(arguments, result: result)
     case "joinAudio":
       self.joinAudio(arguments, result: result)
+    case "inputMuted":
+      result(InputMuteReader.isMuted(deviceUID: arguments["deviceId"] as? String))
     default:
       result(FlutterMethodNotImplemented)
     }

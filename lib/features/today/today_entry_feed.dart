@@ -100,8 +100,7 @@ class TodayEntryFeed extends ConsumerWidget {
         return Padding(
           key: ValueKey<String>(entry.id),
           padding: EdgeInsets.only(top: index == 0 ? 0 : _feedCardGap),
-          child: NoteMeasureScope(
-            fillsWidth: true,
+          child: TodayFeedCardScope(
             child: TodayEntryTile(
               entry: entry,
               date: date,
@@ -123,6 +122,17 @@ class TodayEntryFeed extends ConsumerWidget {
         color: context.colors.dangerInk,
       ),
     );
+  }
+}
+
+class TodayFeedCardScope extends StatelessWidget {
+  const TodayFeedCardScope({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return NoteMeasureScope(fillsWidth: true, child: child);
   }
 }
 

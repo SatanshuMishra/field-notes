@@ -90,4 +90,43 @@ void main() {
       ),
     );
   });
+
+  test('inputMuted asks about the named input and reads the answer', () async {
+    final List<MethodCall> calls = <MethodCall>[];
+    _messenger.setMockMethodCallHandler(_channel, (MethodCall call) async {
+      calls.add(call);
+      return (call.arguments as Map<Object?, Object?>)['deviceId'] == null;
+    });
+
+    const InputMuteReader reader = InputMuteReader();
+    final bool named = await reader.inputMuted('usb-1');
+    final bool systemDefault = await reader.inputMuted(null);
+
+    expect(named, isFalse);
+    expect(systemDefault, isTrue);
+    expect(calls.map((MethodCall call) => call.method), <String>[
+      'inputMuted',
+      'inputMuted',
+    ]);
+    expect(calls[0].arguments, <String, Object?>{'deviceId': 'usb-1'});
+    expect(calls[1].arguments, <String, Object?>{'deviceId': null});
+  });
+
+  test('inputMuted refuses an answer that is not a yes or no', () async {
+    _messenger.setMockMethodCallHandler(
+      _channel,
+      (MethodCall call) async => 'muted',
+    );
+
+    await expectLater(
+      const InputMuteReader().inputMuted('usb-1'),
+      throwsA(
+        isA<LiveAudioException>().having(
+          (LiveAudioException error) => error.method,
+          'method',
+          'inputMuted',
+        ),
+      ),
+    );
+  });
 }

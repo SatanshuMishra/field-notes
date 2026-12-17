@@ -3,6 +3,7 @@ import 'package:field_notes/app/shell/app_shell.dart';
 import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/features/onboarding/chapters/day_chapter.dart';
+import 'package:field_notes/features/onboarding/chapters/first_log_page.dart';
 import 'package:field_notes/features/onboarding/chapters/moment_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/month_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/opening_chapter.dart';
@@ -166,6 +167,12 @@ Future<void> _swipe(WidgetTester tester, double dx) async {
 
 Finder get _skip => find.byKey(onboardingSkipKey);
 
+Finder _wordsReading(String label) => find.descendant(
+  of: find.byKey(onboardingWordCountKey),
+  matching: find.text(label),
+  matchRoot: true,
+);
+
 Finder _primaryReading(String label) =>
     find.descendant(of: _primary, matching: find.text(label));
 
@@ -230,16 +237,23 @@ void main() {
         expect(find.byType(DayChapter), findsOneWidget);
         expect(_primaryReading('Next'), findsOneWidget);
 
-        for (final OnboardingChapter chapter in <OnboardingChapter>[
-          OnboardingChapter.moment,
-          OnboardingChapter.month,
-        ]) {
-          await _tap(tester, _primary);
-          expect(_chapter(tester), chapter);
-          expect(_primary, findsNothing, reason: '$chapter');
-          await _finishTask(tester);
-          expect(_primaryReading('Next'), findsOneWidget);
-        }
+        await _tap(tester, _primary);
+        expect(_chapter(tester), OnboardingChapter.moment);
+        expect(_primaryReading('Keep this'), findsOneWidget);
+        _expectForward(tester, ready: false, reason: 'nothing written');
+        await _finishTask(tester);
+        expect(_primaryReading('Keep this'), findsOneWidget);
+        _expectForward(tester, ready: true, reason: 'written');
+        await _tap(tester, _primary);
+        expect(_chapter(tester), OnboardingChapter.moment);
+        expect(find.byType(FirstLogPage), findsOneWidget);
+        expect(_primaryReading('Next'), findsOneWidget);
+
+        await _tap(tester, _primary);
+        expect(_chapter(tester), OnboardingChapter.month);
+        expect(_primary, findsNothing, reason: 'month');
+        await _finishTask(tester);
+        expect(_primaryReading('Next'), findsOneWidget);
 
         await _tap(tester, _primary);
         expect(_chapter(tester), OnboardingChapter.year);
@@ -381,18 +395,20 @@ void main() {
       expect(_cueText, findsNothing);
       _expectForward(tester, ready: true, reason: 'grown');
 
-      for (final (OnboardingChapter chapter, String waiting)
-          in <(OnboardingChapter, String)>[
-            (OnboardingChapter.moment, 'Write a line or two'),
-            (OnboardingChapter.month, 'Drag the slider below'),
-          ]) {
-        await _walkTo(tester, chapter);
-        expect(_cueReading(waiting), findsOneWidget, reason: '$chapter');
-        _expectForward(tester, ready: false, reason: '$chapter');
-        await _finishTask(tester);
-        expect(_cueText, findsNothing, reason: '$chapter done');
-        _expectForward(tester, ready: true, reason: '$chapter done');
-      }
+      await _walkTo(tester, OnboardingChapter.moment);
+      expect(_cue, findsNothing, reason: 'the write page counts words');
+      expect(_wordsReading('0 words'), findsOneWidget);
+      _expectForward(tester, ready: false, reason: 'nothing written');
+      await _finishTask(tester);
+      expect(_wordsReading('3 words'), findsOneWidget);
+      _expectForward(tester, ready: true, reason: 'written');
+
+      await _walkTo(tester, OnboardingChapter.month);
+      expect(_cueReading('Drag the slider below'), findsOneWidget);
+      _expectForward(tester, ready: false, reason: 'month');
+      await _finishTask(tester);
+      expect(_cueText, findsNothing, reason: 'month done');
+      _expectForward(tester, ready: true, reason: 'month done');
 
       await _walkTo(tester, OnboardingChapter.year);
       expect(_cueText, findsNothing, reason: 'picking');
@@ -454,6 +470,7 @@ void main() {
         await _key(tester, LogicalKeyboardKey.enter);
         expect(_chapter(tester), OnboardingChapter.moment);
         _controller(tester).setNote('');
+        FocusManager.instance.primaryFocus?.unfocus();
         await _settle(tester);
         await _key(tester, LogicalKeyboardKey.arrowRight);
         expect(_chapter(tester), OnboardingChapter.moment);
@@ -465,6 +482,8 @@ void main() {
         expect(_chapter(tester), OnboardingChapter.day);
         await _key(tester, LogicalKeyboardKey.numpadEnter);
         expect(_chapter(tester), OnboardingChapter.moment);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await _settle(tester);
 
         final Finder field = find.descendant(
           of: find.byType(MomentChapter),
@@ -493,6 +512,16 @@ void main() {
         FocusManager.instance.primaryFocus?.unfocus();
         await _settle(tester);
         await _key(tester, LogicalKeyboardKey.arrowRight);
+        expect(_chapter(tester), OnboardingChapter.moment);
+        expect(find.byType(FirstLogPage), findsOneWidget);
+        await _key(tester, LogicalKeyboardKey.arrowLeft);
+        expect(find.byType(MomentChapter), findsOneWidget);
+        expect(_controller(tester).canAdvance, isTrue, reason: 'words kept');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await _settle(tester);
+        await _key(tester, LogicalKeyboardKey.arrowRight);
+        expect(find.byType(FirstLogPage), findsOneWidget);
+        await _key(tester, LogicalKeyboardKey.arrowRight);
         expect(_chapter(tester), OnboardingChapter.month);
       });
 
@@ -511,6 +540,11 @@ void main() {
         await tester.binding.handlePopRoute();
         await _settle(tester);
         expect(_chapter(tester), OnboardingChapter.moment);
+        expect(find.byType(FirstLogPage), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await _settle(tester);
+        expect(_chapter(tester), OnboardingChapter.moment);
+        expect(find.byType(MomentChapter), findsOneWidget);
         await tester.binding.handlePopRoute();
         await _settle(tester);
         expect(_chapter(tester), OnboardingChapter.day);
@@ -619,5 +653,35 @@ void main() {
         );
       });
     }
+  });
+
+  testWidgets('every forward key closes the desktop map replay', (
+    WidgetTester tester,
+  ) async {
+    await _onLayout(ShellLayout.sidebar, () async {
+      await _pumpApp(tester, ShellLayout.sidebar);
+      _controller(tester).skipToSetup();
+      await _walkTo(tester, OnboardingChapter.tour);
+      await _tap(tester, _primary);
+      expect(find.byType(OnboardingFrame), findsNothing);
+
+      for (final LogicalKeyboardKey key in <LogicalKeyboardKey>[
+        LogicalKeyboardKey.enter,
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.numpadEnter,
+      ]) {
+        _controller(tester).showMap();
+        await _settle(tester);
+        expect(find.byType(TourChapter), findsOneWidget, reason: '$key');
+
+        await _key(tester, key);
+        expect(find.byType(OnboardingFrame), findsNothing, reason: '$key');
+        expect(
+          _container(tester).read(onboardingControllerProvider),
+          const OnboardingFlowHidden(),
+          reason: '$key',
+        );
+      }
+    });
   });
 }

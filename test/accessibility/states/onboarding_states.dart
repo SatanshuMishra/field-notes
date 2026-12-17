@@ -14,7 +14,6 @@ import 'package:field_notes/features/onboarding/chapters/garden_scene.dart';
 import 'package:field_notes/features/onboarding/chapters/moment_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/month_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/opening_chapter.dart';
-import 'package:field_notes/features/onboarding/chapters/other_ways_panel.dart';
 import 'package:field_notes/features/onboarding/chapters/reminder_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/theme_chapter.dart';
 import 'package:field_notes/features/onboarding/chapters/tour_chapter.dart';
@@ -66,15 +65,13 @@ const double _swipeSpeed = 800;
 final DateTime _onboardingMorning = DateTime(2026, 7, 20, 9);
 const String _firstLine = 'A first line about today';
 const String _lineFailure =
-    "Couldn't save this line. Keep typing to try again.";
-const String _savedHint = 'saved to today ✓';
-const String _emptyHint = 'write anything at all to keep going';
+    'Couldn’t save this line. Keep typing to try again.';
+const String _placeholder = 'Start writing…';
 const String _lookAhead = 'drag to look ahead →';
 const String _reminderOff = 'No nudges. Your meadow waits quietly.';
 const String _notificationsOff = 'Notifications are off for Field Notes.';
 const String _goOnWithout =
     'You can still go on. Reminders stay off until notifications are on.';
-const String _otherWaysTitle = 'Some days are easier said.';
 
 const Map<OnboardingChapter, Type> _chapterTypes = <OnboardingChapter, Type>{
   OnboardingChapter.opening: OpeningChapter,
@@ -101,8 +98,6 @@ const Map<OnboardingChapter, String> _titles = <OnboardingChapter, String>{
 };
 
 typedef _Page = ({Type widget, String title});
-
-const _Page _otherWaysPage = (widget: OtherWaysPanel, title: _otherWaysTitle);
 
 enum _Line { saves, fails }
 
@@ -159,7 +154,6 @@ class _Screen {
     this.setUp = _stay,
     this.shows = _nothingMore,
     this.phoneAct = _still,
-    this.phonePage,
     this.line = _Line.saves,
     this.year = _Year.untouched,
     this.notifications = _Notifications.allowed,
@@ -172,16 +166,13 @@ class _Screen {
   final List<Finder> Function(ShellLayout layout) shows;
   final Future<void> Function(WidgetTester tester, OnboardingChapter chapter)
   phoneAct;
-  final _Page? phonePage;
   final _Line line;
   final _Year year;
   final _Notifications notifications;
   final bool replay;
 
-  _Page pageOn(ShellLayout layout) => switch ((layout, phonePage)) {
-    (ShellLayout.bottomBar, final _Page page?) => page,
-    _ => (widget: _chapterTypes[chapter]!, title: _titles[chapter]!),
-  };
+  _Page pageOn(ShellLayout layout) =>
+      (widget: _chapterTypes[chapter]!, title: _titles[chapter]!);
 }
 
 String _layoutName(ShellLayout layout) => switch (layout) {
@@ -350,6 +341,12 @@ Finder _primaryLabelled(String label) => find.descendant(
   matching: find.text(label),
 );
 
+Finder _wordsReading(String label) => find.descendant(
+  of: find.byKey(onboardingWordCountKey),
+  matching: find.text(label),
+  matchRoot: true,
+);
+
 Finder _cueReading(String label) => find.descendant(
   of: find.byKey(onboardingCueKey),
   matching: find.text(onboardingSentenceCase(label)),
@@ -372,19 +369,27 @@ List<Finder> _planted(Mood mood) => <Finder>[
   ),
 ];
 
+bool _phoneWritePage(_Screen screen, ShellLayout layout) =>
+    layout == ShellLayout.bottomBar &&
+    screen.chapter == OnboardingChapter.moment;
+
 List<Finder> _chrome(_Screen screen, ShellLayout layout) => <Finder>[
   find.byKey(onboardingProgressKey),
   find.byKey(onboardingToggleKey),
   if (screen.chapter.isStory) find.byKey(onboardingSkipKey),
-  if (screen.chapter != OnboardingChapter.opening)
-    switch (layout) {
-      ShellLayout.sidebar => find.descendant(
-        of: find.byKey(onboardingBackKey),
-        matching: find.byType(GlassSurface),
-      ),
-      ShellLayout.bottomBar => find.byKey(onboardingBackKey),
-    },
-  if (layout == ShellLayout.bottomBar) find.byKey(onboardingCueKey),
+  if (_phoneWritePage(screen, layout))
+    find.byKey(onboardingWordCountKey)
+  else ...<Finder>[
+    if (screen.chapter != OnboardingChapter.opening)
+      switch (layout) {
+        ShellLayout.sidebar => find.descendant(
+          of: find.byKey(onboardingBackKey),
+          matching: find.byType(GlassSurface),
+        ),
+        ShellLayout.bottomBar => find.byKey(onboardingBackKey),
+      },
+    if (layout == ShellLayout.bottomBar) find.byKey(onboardingCueKey),
+  ],
 ];
 
 List<A11yProof> _proof(_Screen screen, ShellLayout layout) {
@@ -456,9 +461,9 @@ final List<_Screen> _screens = <_Screen>[
     phoneAct: _swipeForward,
     shows: (ShellLayout layout) => <Finder>[
       find.byKey(momentFieldKey),
-      find.text(_emptyHint),
+      find.text(_placeholder),
+      _wordsReading('0 words'),
       if (layout == ShellLayout.bottomBar) ...<Finder>[
-        _cueReading(onboardingMomentCue),
         find.byKey(onboardingToastKey),
         find.text(onboardingMomentFirst),
       ],
@@ -468,20 +473,12 @@ final List<_Screen> _screens = <_Screen>[
     'moment-saved',
     chapter: OnboardingChapter.moment,
     setUp: (OnboardingController controller) => controller.setNote(_firstLine),
-    phoneAct: _swipeForward,
-    phonePage: _otherWaysPage,
-    shows: (ShellLayout layout) => switch (layout) {
-      ShellLayout.sidebar => <Finder>[
-        find.text(_savedHint),
-        find.byKey(momentMediaKey),
-      ],
-      ShellLayout.bottomBar => <Finder>[
-        find.byKey(otherWaysSpeakKey),
-        find.byKey(otherWaysFilmKey),
-        find.byKey(otherWaysSnapKey),
-        _forwardReady,
-      ],
-    },
+    shows: (ShellLayout layout) => <Finder>[
+      find.byKey(momentFieldKey),
+      find.text(_firstLine),
+      _wordsReading('5 words'),
+      _forwardReady,
+    ],
   ),
   _Screen(
     'moment-failed',

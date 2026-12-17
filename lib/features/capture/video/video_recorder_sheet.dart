@@ -10,7 +10,7 @@ import 'package:field_notes/design/motion/motion_tokens.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/icon_sticker_button.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
-import 'package:field_notes/features/capture/audio/cannot_hear_notice.dart';
+import 'package:field_notes/features/capture/audio/hearing_status_line.dart';
 import 'package:field_notes/features/capture/core/capture_day_line.dart';
 import 'package:field_notes/features/capture/audio/input_panel.dart';
 import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
@@ -242,10 +242,17 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
   );
   Timer? _hintTimer;
   bool _hintDue = false;
+  final SoundBackClock _soundBack = SoundBackClock();
+
+  HearingLine? get _hearingLine => hearingLineFor(
+    phase: _phase.stage,
+    elapsed: widget.elapsed,
+    hearing: widget.hearing,
+    backDue: _soundBack.due,
+  );
 
   @override
-  bool get chromeControlsEnabled =>
-      !_isAsking && widget.hearing == MicrophoneHearing.hearing;
+  bool get chromeControlsEnabled => !_isAsking && !widget.hearing.isFault;
 
   @override
   bool get takeIsRunning => _isRecording;
@@ -262,6 +269,7 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
     super.didUpdateWidget(oldWidget);
     _followBreath(oldWidget.phase);
     _followGettingReady(wasGettingReady: _gettingReadyIn(oldWidget.phase));
+    _soundBack.follow(oldWidget.hearing, widget.hearing, _soundBackEnded);
     followChrome();
     if (_isNewMessage(oldWidget.nudgeMessage, widget.nudgeMessage) ||
         _isNewMessage(oldWidget.errorMessage, widget.errorMessage)) {
@@ -271,9 +279,16 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
 
   @override
   void dispose() {
+    _soundBack.dispose();
     _hintTimer?.cancel();
     _breath.dispose();
     super.dispose();
+  }
+
+  void _soundBackEnded() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   static bool _isNewMessage(String? before, String? after) =>
@@ -340,9 +355,6 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
   RecorderKeptName? get _keptName =>
       _phase == VideoRecorderPhase.kept ? widget.kept : null;
   bool get _canPause => widget.supportsPause && widget.onPause != null;
-  bool get _cannotHear =>
-      _phase == VideoRecorderPhase.idle &&
-      widget.hearing == MicrophoneHearing.cannotHear;
 
   bool get _showsCameraOff =>
       !widget.cameraOn &&
@@ -392,7 +404,6 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
     if (_isSaving ||
         _isGettingReady ||
         _isAsking ||
-        _cannotHear ||
         _isDenied ||
         _keptName != null) {
       return null;
@@ -745,13 +756,6 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         _fadeSwitch(line),
-        if (line != null)
-          SoundLostWarning(
-            key: soundLostWarningKey,
-            hearing: widget.hearing,
-            taking: _isRecording,
-          ),
-        if (_cannotHear) const CannotHearNotice(),
         if (nudge != null) _note(nudge),
         _collapseSwitch(capHint ? _note(widget.capHint) : null),
         if (error != null)
@@ -797,6 +801,7 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
       return null;
     }
     final StagePhase stage = _phase.stage;
+    final HearingLine? hearingLine = _hearingLine;
     return KeyedSubtree(
       key: ValueKey<StagePhase>(stage),
       child: RecorderStatusLine(
@@ -804,6 +809,9 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
         elapsed: widget.elapsed,
         savingText: widget.savingHint,
         inline: true,
+        standIn: hearingLine == null
+            ? null
+            : HearingStatusLine(line: hearingLine),
       ),
     );
   }
@@ -920,12 +928,33 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
 
   Widget _keptControls(bool sidebar, RecorderKeptName kept) {
     if (!sidebar) {
-      return Row(
-        children: <Widget>[
-          Expanded(child: Center(heightFactor: 1, child: _shutter(sidebar))),
-          const SizedBox(width: _bottomBarControlGap),
-          Flexible(child: RecorderNameSave(kept: kept)),
-        ],
+      final double orbRoom =
+          videoShutterDiameter(sidebar: false) + _bottomBarControlGap;
+      return LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints bar) => Row(
+          children: <Widget>[
+            Expanded(
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints room) =>
+                    room.maxWidth < orbRoom
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(
+                          right: _bottomBarControlGap,
+                        ),
+                        child: Center(
+                          heightFactor: 1,
+                          child: _shutter(sidebar),
+                        ),
+                      ),
+              ),
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: bar.maxWidth),
+              child: RecorderNameFoot(kept: kept),
+            ),
+          ],
+        ),
       );
     }
     return Row(
@@ -938,7 +967,7 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
             child: Align(
               heightFactor: 1,
               alignment: Alignment.centerLeft,
-              child: RecorderNameSave(kept: kept),
+              child: RecorderNameFoot(kept: kept),
             ),
           ),
         ),

@@ -226,7 +226,7 @@ void main() {
     _useWindow(tester, TargetPlatform.macOS);
     final SemanticsHandle semantics = tester.ensureSemantics();
     const Map<StagePhase, String> expectedText = <StagePhase, String>{
-      StagePhase.idle: 'Tap when you’re ready. There’s no wrong way to say it.',
+      StagePhase.idle: 'Tap when you’re ready.',
       StagePhase.breathing: 'Breathe in… recording starts in',
       StagePhase.recording: 'I’m listening. Take your time.',
       StagePhase.paused: 'Paused. Nothing’s lost.',

@@ -9,6 +9,7 @@ import 'package:field_notes/domain/notes/markdown/markdown.dart'
     show MdPhotoSide, MdPhotoSize;
 import 'package:field_notes/domain/services/capture_service.dart';
 import 'package:field_notes/features/capture/chooser/capture_chooser_sheet.dart';
+import 'package:field_notes/features/capture/core/capture_route.dart';
 import 'package:field_notes/features/capture/core/draft_restored_chip.dart';
 import 'package:field_notes/features/capture/immersive/immersive.dart';
 import 'package:field_notes/features/capture/photo/photo_tray.dart';
@@ -252,26 +253,49 @@ void main() {
     );
     await _expectRows(tester, mouse, <_Row>[
       _Row(
-        'Write a note\nput the day into words',
+        'Write a note',
         _pressableAround('Write a note'),
         _dark,
         _Shape.rounded,
         14,
       ),
       _Row(
-        'Record voice\nspeak it, hands-free',
+        'Record voice',
         _pressableAround('Record voice'),
         _lightRow,
         _Shape.rounded,
         14,
       ),
       _Row(
-        'Record video\na moving snapshot',
+        'Record video',
         _pressableAround('Record video'),
         _lightRow,
         _Shape.rounded,
         14,
       ),
+    ]);
+
+    await _pump(
+      tester,
+      CaptureChooserSheet(
+        availableTypes: const <EntryType>{
+          EntryType.text,
+          EntryType.voice,
+          EntryType.video,
+        },
+        onOptionSelected: (EntryType _) {},
+      ),
+      background: const Color(0xFFF6EDDD),
+    );
+    await _expectRows(tester, mouse, <_Row>[
+      for (final CaptureOption option in captureOptions)
+        _Row(
+          option.label,
+          _pressableOn(captureChooserRowKey(option.type)),
+          _lightRow,
+          _Shape.rounded,
+          14,
+        ),
     ]);
 
     await _pump(

@@ -4,6 +4,8 @@ import 'bloom_part.dart';
 import 'bloom_part_painter.dart';
 import 'flower_palette.dart';
 import 'garden_plant_spec.dart';
+import 'hand_drawn_bloom.dart';
+import 'hand_drawn_bloom_painter.dart';
 
 class GardenPlantPainter {
   const GardenPlantPainter(this.spec);
@@ -16,13 +18,21 @@ class GardenPlantPainter {
     }
     canvas.save();
     canvas.scale(size.width / GardenPlantSpec.viewBoxWidth);
-    BloomPartPainter(
-      strokeColor: spec.strokeColor,
-      strokeWidth: spec.strokeWidth,
-    ).paintAll(canvas, spec.parts);
+    if (_drawnByHand(spec)) {
+      paintHandDrawnMarks(canvas, handDrawnPlant(spec.kind));
+    } else {
+      BloomPartPainter(
+        strokeColor: spec.strokeColor,
+        strokeWidth: spec.strokeWidth,
+      ).paintAll(canvas, spec.parts);
+    }
     canvas.restore();
   }
 }
+
+bool _drawnByHand(GardenPlantSpec spec) =>
+    handDrawnKindOrder.contains(spec.kind) &&
+    identical(spec.parts, gardenPlantSpecFor(spec.kind).parts);
 
 const double sproutViewBoxHeight = 120;
 

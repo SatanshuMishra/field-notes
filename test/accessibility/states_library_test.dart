@@ -178,7 +178,7 @@ void main() {
       'c18-discard-recording',
       'c19-photo-removed-toast',
       'c20-video-no-camera',
-      'c21-voice-cannot-hear',
+      'c21-voice-nothing-heard',
       'c22-voice-kept',
       'c23-video-kept',
     ]);

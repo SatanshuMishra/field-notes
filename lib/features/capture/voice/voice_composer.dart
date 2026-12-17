@@ -73,6 +73,7 @@ class _VoiceComposerConnectorState
   String _suggestedName = '';
   bool _suggestedStored = false;
   bool _naming = false;
+  bool _takeHeardSound = true;
   VoicePeakSampler? _sampler;
   StreamSubscription<double>? _levelFeed;
   late final RecordingWakeHold _wakeHold;
@@ -310,6 +311,7 @@ class _VoiceComposerConnectorState
       _errorMessage = null;
     });
     final VoiceRecorder recorder = _recorder;
+    _takeHeardSound = recorder.takeHeardSound;
     final Future<VoiceRecording> stopping = recorder.stop();
     final Future<String> saving = stopping.then(
       (VoiceRecording recording) => _capture(
@@ -407,6 +409,37 @@ class _VoiceComposerConnectorState
       }
     }
     _finishKept(entryId);
+  }
+
+  Future<void> _letGoKept() async {
+    final String? entryId = _keptEntryId;
+    if (entryId == null ||
+        _closing ||
+        _naming ||
+        _phase != VoiceRecorderPhase.kept) {
+      return;
+    }
+    setState(() {
+      _naming = true;
+      _errorMessage = null;
+    });
+    final bool gone = await letGoKeptLog(
+      ProviderScope.containerOf(context, listen: false),
+      entryId: entryId,
+      timeout: widget.saveTimeout,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (!gone) {
+      setState(() {
+        _naming = false;
+        _errorMessage = recorderLetGoFailedMessage;
+      });
+      return;
+    }
+    _closing = true;
+    closeImmersiveRecorder<String>(context, toast: voiceLetGoToastMessage);
   }
 
   void _finishKept(String entryId) {
@@ -568,6 +601,8 @@ class _VoiceComposerConnectorState
       day: parseDateKey(widget.date) ?? ref.read(todayClockProvider)(),
       onSave: () => unawaited(_saveName()),
       saving: _naming,
+      silent: !_takeHeardSound,
+      onLetGo: () => unawaited(_letGoKept()),
     );
   }
 

@@ -19,6 +19,7 @@ import 'package:field_notes/design/motion/motion_tokens.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/icon_sticker_button.dart';
 import 'package:field_notes/domain/platform/desktop_platform.dart';
+import 'package:field_notes/features/capture/audio/hearing_status_line.dart';
 import 'package:field_notes/features/capture/core/capture_day_line.dart';
 import 'package:field_notes/features/calendar/model/calendar_month.dart'
     show monthName, weekdayNames;
@@ -31,6 +32,7 @@ import 'package:field_notes/state/repository_providers.dart';
 import 'recorder_chrome.dart';
 import 'recorder_glass_button.dart';
 import 'recorder_inks.dart';
+import 'let_go_panel.dart' show letGoConfirmLabel;
 import 'recorder_status_line.dart';
 import 'stage_phase.dart';
 
@@ -47,6 +49,16 @@ const Key recorderNameErrorKey = ValueKey<String>('recorder-name-error');
 const String recorderLeaveLabel = 'Leave';
 const String recorderNameLabel = 'Name';
 const String recorderNameSaveLabel = 'Save';
+const String recorderNameSaveAnywayLabel = 'Save anyway';
+const String recorderLetGoFailedMessage =
+    'Could not let this one go. Please try again.';
+const Key recorderNameLetGoKey = ValueKey<String>('recorder-name-let-go');
+const double _silentNoteGap = 18;
+const double _letGoMinHeight = 48;
+const double _letGoTextSize = 15;
+const EdgeInsets _letGoPadding = EdgeInsets.symmetric(horizontal: 14);
+const double _footStackGap = 8;
+const BorderRadius _letGoRadius = BorderRadius.all(Radius.circular(24));
 const String recorderTitleFailedMessage =
     'Could not save your title. Try again.';
 
@@ -498,7 +510,10 @@ class _Stage extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        ?centre,
+        if (centre != null)
+          Flexible(
+            child: FittedBox(fit: BoxFit.scaleDown, child: centre),
+          ),
         if (status != null)
           Padding(
             padding: EdgeInsets.symmetric(
@@ -827,6 +842,8 @@ class RecorderKeptName {
     required this.day,
     required this.onSave,
     this.saving = false,
+    this.silent = false,
+    this.onLetGo,
   });
 
   final TextEditingController controller;
@@ -834,8 +851,12 @@ class RecorderKeptName {
   final DateTime day;
   final VoidCallback onSave;
   final bool saving;
+  final bool silent;
+  final VoidCallback? onLetGo;
 
   VoidCallback? get save => saving ? null : onSave;
+
+  VoidCallback? get letGo => saving ? null : onLetGo;
 }
 
 String recorderKeptMeta({
@@ -926,6 +947,17 @@ class RecorderNameStep extends StatelessWidget {
               color: inks.chrome,
             ),
           ),
+          if (kept.silent)
+            Padding(
+              padding: const EdgeInsets.only(top: _silentNoteGap),
+              child: Align(
+                alignment: lead,
+                child: HearingStatusLine(
+                  line: HearingLine.noSound,
+                  textAlign: sidebar ? TextAlign.center : TextAlign.start,
+                ),
+              ),
+            ),
           if (errorMessage != null)
             Padding(
               padding: const EdgeInsets.only(top: _metaGap),
@@ -1219,9 +1251,12 @@ class RecorderNameSave extends StatelessWidget {
     final Color ink = Theme.of(context).colorScheme.onPrimary;
     final RecorderInks inks = RecorderInks.of(context);
     final VoidCallback? onSave = kept.save;
+    final String label = kept.silent
+        ? recorderNameSaveAnywayLabel
+        : recorderNameSaveLabel;
     return Pressable(
       key: recorderNameSaveKey,
-      label: recorderNameSaveLabel,
+      label: label,
       onPressed: onSave,
       surface: inks.focus,
       shape: HoverShape.pill,
@@ -1252,26 +1287,27 @@ class RecorderNameSave extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    if (kept.saving)
+                    if (kept.saving) ...<Widget>[
                       SizedBox.square(
                         dimension: _saveGlyph,
                         child: CircularProgressIndicator(
                           color: ink,
                           strokeWidth: _saveSpinnerStroke,
                         ),
-                      )
-                    else
+                      ),
+                      const SizedBox(width: _saveGlyphGap),
+                    ] else if (!kept.silent) ...<Widget>[
                       IconStickerGlyphIcon(
                         glyph: IconStickerGlyph.check,
                         color: ink,
                         size: _saveGlyph,
                       ),
-                    const SizedBox(width: _saveGlyphGap),
+                      const SizedBox(width: _saveGlyphGap),
+                    ],
                     Flexible(
                       child: Text(
-                        recorderNameSaveLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        label,
+                        textAlign: TextAlign.center,
                         style: context.textStyles.buttonSans.copyWith(
                           fontSize: _saveTextSize,
                           color: ink,
@@ -1286,6 +1322,85 @@ class RecorderNameSave extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class RecorderNameLetGo extends StatelessWidget {
+  const RecorderNameLetGo({super.key, required this.kept});
+
+  final RecorderKeptName kept;
+
+  @override
+  Widget build(BuildContext context) {
+    final RecorderInks inks = RecorderInks.of(context);
+    return Pressable(
+      key: recorderNameLetGoKey,
+      label: letGoConfirmLabel,
+      onPressed: kept.letGo,
+      surface: inks.focus,
+      shape: HoverShape.pill,
+      borderRadius: _letGoRadius,
+      builder: (BuildContext context, bool hovered) => ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _letGoMinHeight),
+        child: Padding(
+          padding: _letGoPadding,
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              letGoConfirmLabel,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: TypographyTokens.sans,
+                fontSize: _letGoTextSize,
+                fontWeight: FontWeight.w500,
+                color: inks.letGo,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class RecorderNameFoot extends StatelessWidget {
+  const RecorderNameFoot({super.key, required this.kept, this.gap = 24});
+
+  final RecorderKeptName kept;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!kept.silent || kept.onLetGo == null) {
+      return RecorderNameSave(kept: kept);
+    }
+    return OverflowBar(
+      spacing: gap,
+      overflowSpacing: _footStackGap,
+      overflowAlignment: OverflowBarAlignment.end,
+      children: <Widget>[
+        RecorderNameLetGo(kept: kept),
+        RecorderNameSave(kept: kept),
+      ],
+    );
+  }
+}
+
+Future<bool> letGoKeptLog(
+  ProviderContainer scope, {
+  required String entryId,
+  Duration timeout = _titleSaveTimeout,
+}) async {
+  try {
+    await scope
+        .read(journalRepositoryProvider)
+        .softDeleteEntry(entryId)
+        .timeout(timeout);
+    return true;
+  } on Exception catch (error) {
+    debugPrint('Recorded log let-go failed: $error');
+    return false;
   }
 }
 

@@ -50,6 +50,10 @@ class LiveAudioBridge {
       const flutter::EncodableValue* arguments,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
 
+  void InputMuted(
+      const flutter::EncodableValue* arguments,
+      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+
   std::shared_ptr<EncoderWorker> TakeEncoder(int id);
 
   void ForgetEncoder(int id);

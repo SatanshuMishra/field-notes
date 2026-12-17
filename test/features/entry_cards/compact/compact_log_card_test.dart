@@ -4,6 +4,7 @@ import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/entry_cards/cards/note_body.dart';
 import 'package:field_notes/features/entry_cards/cards/voice_body.dart';
 import 'package:field_notes/features/entry_cards/compact/compact_log_card.dart';
+import 'package:field_notes/features/entry_cards/compact/log_actions_pill.dart';
 import 'package:field_notes/features/entry_cards/media/media_resolver.dart';
 import 'package:field_notes/features/note_engine/note_engine.dart'
     show NoteReaderView;
@@ -128,10 +129,8 @@ void main() {
       findsWidgets,
     );
 
-    await NoteEditorDriver(tester).press(
-      reader,
-      const Duration(milliseconds: 110),
-    );
+    await NoteEditorDriver(tester)
+        .press(reader, const Duration(milliseconds: 110));
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(opens, 1);
@@ -253,10 +252,8 @@ void main() {
     );
     await tester.pump();
 
-    await NoteEditorDriver(tester).press(
-      find.byType(NoteReaderView),
-      const Duration(milliseconds: 110),
-    );
+    await NoteEditorDriver(tester)
+        .press(find.byType(NoteReaderView), const Duration(milliseconds: 110));
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(opens, 1);
@@ -371,6 +368,39 @@ void main() {
     for (final Transform transform in transforms) {
       expect(transform.transform.entry(0, 1), 0);
       expect(transform.transform.entry(1, 0), 0);
+    }
+  });
+
+  testWidgets('a card drawn without actions shows no open or more button at '
+      'any density', (WidgetTester tester) async {
+    for (final CompactLogDensity density in CompactLogDensity.values) {
+      for (final CompactLogActions actions in CompactLogActions.values) {
+        await tester.pumpWidget(
+          _host(
+            CompactLogCard(
+              key: ValueKey<String>('$density $actions'),
+              entry: _entry(type: EntryType.text, textContent: 'A short one.'),
+              resolver: FakeMediaResolver(),
+              density: density,
+              actions: actions,
+              onOpen: () {},
+              onEdit: () {},
+              onDelete: () {},
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final Matcher drawn = actions == CompactLogActions.shown
+            ? findsOneWidget
+            : findsNothing;
+        expect(
+          find.byKey(logActionsMoreKey),
+          drawn,
+          reason: '$density $actions',
+        );
+        expect(find.byType(LogCardActions), drawn, reason: '$density $actions');
+      }
     }
   });
 }

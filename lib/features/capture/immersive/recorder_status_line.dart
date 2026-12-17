@@ -96,12 +96,14 @@ class RecorderStatusLine extends StatefulWidget {
     required this.elapsed,
     this.savingText,
     required this.inline,
+    this.standIn,
   });
 
   final StagePhase phase;
   final Duration elapsed;
   final String? savingText;
   final bool inline;
+  final Widget? standIn;
 
   @override
   State<RecorderStatusLine> createState() => _RecorderStatusLineState();
@@ -157,7 +159,7 @@ class _RecorderStatusLineState extends State<RecorderStatusLine>
   @override
   Widget build(BuildContext context) {
     final ShellLayout layout = stageLayoutOf(context);
-    final Widget status = _status(context, layout);
+    final Widget status = widget.standIn ?? _status(context, layout);
     final Widget? timer = _phase.showsTimer ? _timer(context) : null;
     if (widget.inline) {
       final Widget? dot = _dot(context);
@@ -195,10 +197,7 @@ class _RecorderStatusLineState extends State<RecorderStatusLine>
     final double size = layout == ShellLayout.sidebar
         ? _sidebarStatusSize
         : _bottomBarStatusSize;
-    final String text = _phase.statusText(
-      layout: layout,
-      savingText: widget.savingText,
-    );
+    final String text = _phase.statusText(savingText: widget.savingText);
     if (_breathing) {
       return Semantics(
         container: true,
