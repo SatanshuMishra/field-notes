@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: active
-Updated: 2026-12-17T13:53:09.710Z
+Updated: 2026-12-17T14:20:29.616Z
 Next ids: c1 D4 R2 S1
 
 ## Goal
@@ -15,7 +15,7 @@ The spec docs/specs/find-a-day-filters-first.md is handed off (6 Steps in MSPs f
 
 ## Next step
 
-The drive entered awaiting-merge; the drive watches the pull requests' CI and asks the owner to merge once every check passed; it resumes on pipeline drive event --name merged.
+The drive entered awaiting-merge: pull requests are ready to merge; it resumes on pipeline drive event --name merged.
 
 ## Decisions in force
 
