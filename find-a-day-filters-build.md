@@ -1,7 +1,7 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: active
-Updated: 2026-12-17T09:44:16.422Z
-Next ids: c1 D1 R2 S1
+Updated: 2026-12-17T09:56:32.946Z
+Next ids: c1 D2 R2 S1
 
 ## Goal
 
@@ -18,6 +18,8 @@ interphase run find-a-day-filters-first is unattended after the owner's intent a
 When the spec reviewer reports, apply its real findings to docs/specs/find-a-day-filters-first.record.json and the spec, re-render and re-check, hand off, then run pipeline setup with ~/.mitosis/fireplace/find-a-day-filters-first/facts.json.
 
 ## Decisions in force
+
+- D1 hand-off: build the find-a-day-filters-first spec unattended through the full lane: Hand the spec to the drive now: pipeline setup with facts.json, close the do-not-flag entry, then drive start and one background wait.
 
 ## Open risks
 
