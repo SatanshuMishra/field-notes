@@ -1,7 +1,7 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: parked
-Updated: 2026-12-17T21:13:35.369Z
-Next ids: c1 D5 R2 S2
+Updated: 2026-12-17T21:51:55.371Z
+Next ids: c1 D5 R3 S2
 
 ## Goal
 
@@ -11,11 +11,13 @@ Ship the owner-approved filter-first Find a day (canvas 81d697cc, page "Find a d
 
 ## Where things stand
 
-PR #434 (all six Steps) is merged into feat/find-a-day-filters-first; the drive continues to integration and the FEATURE pull request.
+PR #434 (all six Steps) is merged into feat/find-a-day-filters-first and its re-review passed. The run is stopped by pipeline drive stop in integrate, before its second lighthouse lab run (round feature 2); the lead made the suite write a JUnit report, reviewed green. No lab instance runs and the owner's checkout is on main untouched.
 
 ## Next step
 
-The drive entered integrate and runs it next.
+Resume this thread, then run pipeline drive start --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug find-a-day-filters-first and one background pipeline drive wait with the same arguments; when it returns, relay its next sentence and the FEATURE pull request link, naming the four failing goldens.
+
+Needs: R2, S1.
 
 ## Decisions in force
 
@@ -25,6 +27,8 @@ The drive entered integrate and runs it next.
 - D4 lead: integrate unproven: review: The suite now writes a JUnit report, so lighthouse can class the four golden failures that also fail on core as already there; the profile's inline converter is new code for review.
 
 ## Open risks
+
+- R2 Four golden tests fail on core and FEATURE in lighthouse's suite run though CI goldens passed on #434; they are unnamed so far, and the FEATURE pull request carries the lead's lighthouse profile change for the JUnit report.
 
 
 ## Settled, do not reopen
