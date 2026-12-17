@@ -6,6 +6,27 @@ Write the entries in plain English for the people who use Field Notes: say clear
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-16
+
+This release makes your first note the start of your journal, redraws every flower by hand, and lets you pause while you record without being told something is wrong.
+
+### New
+
+- When you set up Field Notes, the note page opens ready for you to type, with no length limit. A long note scrolls under the date while the meadow steps back. Press Keep this and your note appears as your first log, just as it will look on Today, before the voice and video flowers grow to show the other ways to keep a memory.
+- If a voice or video recording heard no sound at all, Field Notes says "No sound came through in this one" when you name it, and lets you choose Let it go or Save anyway.
+
+### Improved
+
+- The note, voice and video drawings are redrawn by hand, with small imperfections, so they match the rest of the journal. The buttons on Today, the New log sheet on Android and the New log page in a narrow window show each drawing with just its name.
+- All ten mood flowers are drawn in the same hand-drawn line, in the mood picker, on Today and in your meadow. The rose, peony, poppy and daffodil also have soft shading inside their petals.
+- Pausing to think while you record no longer brings up a warning that Field Notes can't hear you. Only if nothing at all has come through 15 seconds into a recording does a quiet line say "Nothing heard yet. Take your time, or check your input".
+- If your microphone is unplugged, stops working or is muted while you record, the recorder now says which one happened and keeps everything you recorded so far. Once it hears you again, it says "It's back. Carry on."
+
+### Fixed
+
+- When you pick a meadow, during setup or for next year, the round arrows start turned off and move only between meadows you have already seen. Press Shuffle for a new one. Before, the arrows showed meadows you never asked for.
+- At night, the spruce trees in your meadow no longer show a green edge.
+
 ## [1.13.1] - 2026-12-14
 
 This release makes setting up Field Notes smoother on older phones and on Windows. Your meadow looks the same as before.
