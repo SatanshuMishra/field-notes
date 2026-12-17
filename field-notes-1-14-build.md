@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-17T00:41:16.154Z
+Updated: 2026-12-17T00:41:27.893Z
 Next ids: c9 D16 R3 S3
 
 ## Goal
@@ -24,7 +24,7 @@ The unattended interphase spec ship-1-14-canvas is written and checked: 21 crite
 
 ## Next step
 
-When the drive wait returns at ready-pr after clean-up, tick c1-c8 with the merged PR evidence (#426, merge 15db1fdf) and close the thread; on any other rest, tell the owner its next sentence.
+The drive entered ready-pr and the run has ended. The project's version was left alone: release tag v1.13.1 on origin is ahead of 1.0.0, the highest version the version files hold.
 
 ## Decisions in force
 
