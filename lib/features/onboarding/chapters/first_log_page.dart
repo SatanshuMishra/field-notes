@@ -6,6 +6,7 @@ import 'package:field_notes/domain/models/entry.dart';
 import 'package:field_notes/domain/models/entry_type.dart';
 import 'package:field_notes/features/entry_cards/compact/compact_log_card.dart';
 import 'package:field_notes/features/entry_cards/media/media_resolver.dart';
+import 'package:field_notes/features/onboarding/first_entry.dart';
 import 'package:field_notes/features/onboarding/onboarding_controller.dart';
 import 'package:field_notes/features/onboarding/onboarding_frame.dart';
 import 'package:field_notes/features/today/today_entry_feed.dart';
@@ -126,6 +127,7 @@ Entry firstLogEntry(OnboardingDraft draft, DateTime keptAt) {
     createdAt: at,
     updatedAt: at,
     textContent: draft.noteText,
+    title: firstNoteTitle,
   );
 }
 
@@ -256,7 +258,7 @@ class _KeptCard extends StatelessWidget {
     return Semantics(
       key: firstLogCardKey,
       container: true,
-      label: entry.textContent ?? '',
+      label: <String>[?entry.title, ?entry.textContent].join('\n'),
       excludeSemantics: true,
       child: ExcludeFocus(
         child: IgnorePointer(

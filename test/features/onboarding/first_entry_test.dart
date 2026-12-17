@@ -373,6 +373,42 @@ void main() {
     }
   });
 
+  testWidgets('the first note saves with the title My first field note', (
+    WidgetTester tester,
+  ) async {
+    final _Layout layout = _layouts.first;
+    await _onLayout(layout, () async {
+      final db.AppDatabase database = newTestDatabase();
+      final ProviderContainer container = await _open(
+        tester,
+        layout,
+        journal: DriftJournalRepository(
+          database,
+          recorder: ChangeRecorder(database),
+        ),
+        clock: () => _lateEvening,
+      );
+      final OnboardingController controller = _controller(container);
+      await _reachMoment(tester, container);
+
+      controller.setNote('The ferry was late');
+      await tester.pump(_pause);
+      await _flush(tester);
+      expect(
+        (await _liveEntries(database)).single.title,
+        'My first field note',
+      );
+
+      controller.setNote('The ferry was late, then the fog lifted');
+      await tester.pump(_pause);
+      await _flush(tester);
+      final db.Entry kept = (await _liveEntries(database)).single;
+      expect(kept.title, 'My first field note');
+      expect(kept.textContent, 'The ferry was late, then the fog lifted');
+      await _close(tester, database);
+    });
+  });
+
   testWidgets(
     'the first line autosaves into one note and the tick follows the save',
     (WidgetTester tester) async {

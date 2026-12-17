@@ -5,6 +5,8 @@ import 'package:field_notes/features/capture/core/capture_providers.dart';
 import 'package:field_notes/state/repository_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+const String firstNoteTitle = 'My first field note';
+
 typedef FirstEntrySaved = ({Mood? mood, Entry? note});
 
 class FirstEntry {
@@ -39,6 +41,7 @@ class FirstEntry {
       entryId: entryId,
       date: date,
       source: text,
+      title: firstNoteTitle,
     );
     return saved.entry.id;
   }
