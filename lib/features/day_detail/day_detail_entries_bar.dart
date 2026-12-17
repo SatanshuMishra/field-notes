@@ -5,7 +5,7 @@ import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 
-const Key dayDetailAddNoteKey = ValueKey<String>('day-detail-add-note');
+const Key dayDetailAddLogKey = ValueKey<String>('day-detail-add-log');
 
 const double _buttonHorizontalPadding = 13;
 const double _buttonVerticalPadding = 7;
@@ -27,13 +27,13 @@ class DayDetailEntriesBar extends StatelessWidget {
   const DayDetailEntriesBar({
     super.key,
     required this.entryCount,
-    required this.onAddNote,
-    this.addNoteLabel = 'Add a note',
+    required this.onAddLog,
+    this.addLogLabel = 'Add a log',
   });
 
   final int? entryCount;
-  final VoidCallback? onAddNote;
-  final String addNoteLabel;
+  final VoidCallback? onAddLog;
+  final String addLogLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -51,17 +51,17 @@ class DayDetailEntriesBar extends StatelessWidget {
             dayDetailEntryCountLabel(count),
             style: context.textStyles.stampAccent,
           ),
-        _addNoteButton(context),
+        _addLogButton(context),
       ],
     );
   }
 
-  Widget _addNoteButton(BuildContext context) {
+  Widget _addLogButton(BuildContext context) {
     final FieldNotesShadows shadows = context.shadows;
     return Pressable(
-      key: dayDetailAddNoteKey,
-      label: addNoteLabel,
-      onPressed: onAddNote,
+      key: dayDetailAddLogKey,
+      label: addLogLabel,
+      onPressed: onAddLog,
       borderRadius: Shapes.buttonBorderRadius,
       paintsHover: false,
       builder: (BuildContext context, bool hovered) => ConstrainedBox(
@@ -97,7 +97,7 @@ class DayDetailEntriesBar extends StatelessWidget {
                   const SizedBox(width: _plusGap),
                   Flexible(
                     child: Text(
-                      addNoteLabel,
+                      addLogLabel,
                       style: context.textStyles.captureLabelSans.copyWith(
                         color: Palette.onAccent,
                       ),

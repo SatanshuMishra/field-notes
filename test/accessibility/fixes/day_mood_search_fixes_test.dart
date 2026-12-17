@@ -54,7 +54,7 @@ void main() {
   ) async {
     final List<String> ids = await _idsIn(tester, viewerStates, 'd8-day-empty');
     _expectNone(ids, 'small-target', 'd8-day-empty', <String>[
-      'Add a note |',
+      'Add a log |',
       'Close |',
     ]);
     final SemanticsHandle handle = tester.ensureSemantics();

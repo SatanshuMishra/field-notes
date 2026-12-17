@@ -85,7 +85,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Add a note'), findsOneWidget);
+    expect(find.text('Add a log'), findsOneWidget);
   }, variant: _bothLayouts);
 
   testWidgets('the android system back button dismisses the modal', (

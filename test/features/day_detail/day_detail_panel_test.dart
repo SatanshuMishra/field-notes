@@ -14,6 +14,7 @@ import 'package:field_notes/design/feedback/feedback.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart' show DashedDivider;
 import 'package:field_notes/domain/models/models.dart';
+import 'package:field_notes/features/capture/chooser/capture_chooser_sheet.dart';
 import 'package:field_notes/features/capture/text/text_composer_sheet.dart';
 import 'package:field_notes/features/capture/text/text_composer.dart';
 import 'package:field_notes/features/day_detail/day_detail_edit_note.dart';
@@ -444,13 +445,15 @@ void main() {
     expect(find.text(dayDetailEmptyMessage), findsOneWidget);
   });
 
-  testWidgets('tapping add a note opens the note composer', (
+  testWidgets('tapping add a log then a note opens the note composer', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_panelApp(FakeJournalRepository()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Add a note'));
+    await tester.tap(find.text('Add a log'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(captureChooserRowKey(EntryType.text)));
     await tester.pumpAndSettle();
 
     expect(composerTitled(newNoteTitle), findsOneWidget);

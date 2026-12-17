@@ -12,43 +12,42 @@ void main() {
     expect(dayDetailEntryCountLabel(11), '11 logs that day');
   });
 
-  testWidgets('renders the count and the add-a-note action',
-      (WidgetTester tester) async {
+  testWidgets('renders the count and the add-a-note action', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(
-      dayDetailHarness(
-        DayDetailEntriesBar(entryCount: 3, onAddNote: () {}),
-      ),
+      dayDetailHarness(DayDetailEntriesBar(entryCount: 3, onAddLog: () {})),
     );
 
     expect(find.text('3 logs that day'), findsOneWidget);
-    expect(find.text('Add a note'), findsOneWidget);
+    expect(find.text('Add a log'), findsOneWidget);
   });
 
-  testWidgets('tapping add a note invokes the callback',
-      (WidgetTester tester) async {
+  testWidgets('tapping add a note invokes the callback', (
+    WidgetTester tester,
+  ) async {
     int taps = 0;
     await tester.pumpWidget(
       dayDetailHarness(
-        DayDetailEntriesBar(entryCount: 0, onAddNote: () => taps++),
+        DayDetailEntriesBar(entryCount: 0, onAddLog: () => taps++),
       ),
     );
 
-    await tester.tap(find.text('Add a note'));
+    await tester.tap(find.text('Add a log'));
     await tester.pump();
 
     expect(taps, 1);
     expect(find.text('0 logs that day'), findsOneWidget);
   });
 
-  testWidgets('renders no count text when the count is unknown',
-      (WidgetTester tester) async {
+  testWidgets('renders no count text when the count is unknown', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(
-      dayDetailHarness(
-        DayDetailEntriesBar(entryCount: null, onAddNote: () {}),
-      ),
+      dayDetailHarness(DayDetailEntriesBar(entryCount: null, onAddLog: () {})),
     );
 
     expect(find.text('0 logs that day'), findsNothing);
-    expect(find.text('Add a note'), findsOneWidget);
+    expect(find.text('Add a log'), findsOneWidget);
   });
 }

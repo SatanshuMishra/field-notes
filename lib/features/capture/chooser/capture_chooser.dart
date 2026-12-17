@@ -97,8 +97,10 @@ Future<String?> openCapture(
   BuildContext context,
   WidgetRef ref, {
   required String date,
+  CaptureRouteRegistry? routes,
 }) async {
-  final CaptureRouteRegistry registry = ref.read(captureRoutesProvider);
+  final CaptureRouteRegistry registry =
+      routes ?? ref.read(captureRoutesProvider);
   final Set<EntryType> availableTypes = <EntryType>{
     for (final CaptureRoute route in registry.routes) route.type,
   };

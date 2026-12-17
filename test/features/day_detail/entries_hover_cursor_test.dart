@@ -431,8 +431,8 @@ void main() {
           radius: 10,
         ),
         _Row(
-          'Add a note',
-          find.byKey(dayDetailAddNoteKey),
+          'Add a log',
+          find.byKey(dayDetailAddLogKey),
           _dark,
           _Shape.rounded,
           radius: 11,
@@ -477,8 +477,8 @@ void main() {
           radius: 14,
         ),
         _Row(
-          'Add a note',
-          find.byKey(dayDetailAddNoteKey),
+          'Add a log',
+          find.byKey(dayDetailAddLogKey),
           _dark,
           _Shape.rounded,
           radius: 14,

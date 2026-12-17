@@ -313,15 +313,15 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('change'), findsOneWidget);
-    expect(find.text(dayDetailAddNoteLabel), findsOneWidget);
+    expect(find.text(dayDetailAddLogLabel), findsOneWidget);
     _expectOneLine(tester, 'change');
-    _expectOneLine(tester, dayDetailAddNoteLabel);
+    _expectOneLine(tester, dayDetailAddLogLabel);
     expect(
       tester.getRect(find.text('change')).right,
       lessThanOrEqualTo(list.right),
     );
     expect(
-      tester.getRect(find.text(dayDetailAddNoteLabel)).right,
+      tester.getRect(find.text(dayDetailAddLogLabel)).right,
       lessThanOrEqualTo(list.right),
     );
 
