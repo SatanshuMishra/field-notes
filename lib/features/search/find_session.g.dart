@@ -41,7 +41,7 @@ final class FindSessionProvider
   }
 }
 
-String _$findSessionHash() => r'8730fbe107012b7ceadf3de1a2f10e545f879b05';
+String _$findSessionHash() => r'5e8694760cce9c9b2cf22385ff8450f1d9d90215';
 
 abstract class _$FindSession extends $Notifier<FindSessionState> {
   FindSessionState build();
