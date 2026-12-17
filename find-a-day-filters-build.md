@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: active
-Updated: 2026-12-17T09:56:32.946Z
+Updated: 2026-12-17T09:56:40.447Z
 Next ids: c1 D2 R2 S1
 
 ## Goal
@@ -11,11 +11,13 @@ Ship the owner-approved filter-first Find a day (canvas 81d697cc, page "Find a d
 
 ## Where things stand
 
-interphase run find-a-day-filters-first is unattended after the owner's intent answers; spec, record and items are rendered and checked (25 criteria, 6 Steps in MSPs find-engine, find-phone, find-desktop) and the spec reviewer is reading them.
+The spec docs/specs/find-a-day-filters-first.md is handed off (6 Steps in MSPs find-engine, find-phone, find-desktop; reviewer findings applied); the build is being set up.
 
 ## Next step
 
-When the spec reviewer reports, apply its real findings to docs/specs/find-a-day-filters-first.record.json and the spec, re-render and re-check, hand off, then run pipeline setup with ~/.mitosis/fireplace/find-a-day-filters-first/facts.json.
+Run pipeline setup --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug find-a-day-filters-first --facts ~/.mitosis/fireplace/find-a-day-filters-first/facts.json, close the do-not-flag entry, then pipeline drive start and one background drive wait.
+
+Needs: D1, R1.
 
 ## Decisions in force
 
