@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: parked
-Updated: 2026-12-17T20:49:25.126Z
+Updated: 2026-12-17T21:08:45.132Z
 Next ids: c1 D5 R2 S2
 
 ## Goal
@@ -15,7 +15,7 @@ PR #434 (all six Steps) is merged into feat/find-a-day-filters-first; the drive 
 
 ## Next step
 
-The drive entered review and runs it next.
+The drive entered validate and runs it next.
 
 ## Decisions in force
 
