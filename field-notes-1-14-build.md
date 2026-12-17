@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
 Status: parked
-Updated: 2026-12-17T00:41:27.893Z
+Updated: 2026-12-17T00:42:23.399Z
 Next ids: c9 D16 R3 S3
 
 ## Goal
@@ -9,22 +9,22 @@ Ship everything the owner approved on the 1.14 canvas (artifact 81d697cc-3566-4d
 
 ## Done when
 
-- [ ] c1 The onboarding note page matches the approved Onboarding note boards
-- [ ] c2 Today, Android and narrow-window New log choosers match the approved rows (A), with labels and no captions
-- [ ] c3 The note, voice and video log flowers are the approved art style option 1 drawings wherever they appear
-- [ ] c4 The recorder shows the approved can't-hear-you states
-- [ ] c5 The meadow arrows behave as the approved Meadow arrows board
-- [ ] c6 A note has no 280-character limit
-- [ ] c7 All ten mood flowers carry the approved hand-drawn lines, and rose, peony, poppy and daffodil the approved shading, in the picker, Today, planted and the meadow
-- [ ] c8 The big spruce shows no green edge at night
+- [x] c1 The onboarding note page matches the approved Onboarding note boards evidence: on main via #425 and the FEATURE fixes in #426, merge 15db1fdf; review green, every CI check passed, lighthouse drove onboarding in the lab
+- [x] c2 Today, Android and narrow-window New log choosers match the approved rows (A), with labels and no captions evidence: on main via #424 in #426, merge 15db1fdf; review green, goldens and CI passed
+- [x] c3 The note, voice and video log flowers are the approved art style option 1 drawings wherever they appear evidence: on main via #424 in #426, merge 15db1fdf; review green, goldens and CI passed
+- [x] c4 The recorder shows the approved can't-hear-you states evidence: on main via #423 and the phone Save anyway fix in #426, merge 15db1fdf; review green, CI passed; native mute reading unproven, R1 accepted
+- [x] c5 The meadow arrows behave as the approved Meadow arrows board evidence: on main via #422 in #426, merge 15db1fdf; review green, CI passed
+- [x] c6 A note has no 280-character limit evidence: on main in #426, merge 15db1fdf; review green, CI passed
+- [x] c7 All ten mood flowers carry the approved hand-drawn lines, and rose, peony, poppy and daffodil the approved shading, in the picker, Today, planted and the meadow evidence: on main via #425 in #426, merge 15db1fdf; review green, goldens and CI passed
+- [x] c8 The big spruce shows no green edge at night evidence: on main via #425 in #426, merge 15db1fdf; review green, CI passed
 
 ## Where things stand
 
-The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps, which mitosis built as four pull requests, with the onboarding-note Steps (onboarding-write-page, onboarding-first-log) inside hand-drawn-flowers. The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas: all four first-wave MSPs (recorder-quiet, meadow-arrows, log-drawings, hand-drawn-flowers) were built, and review is green for all four. Every Step is on main: the owner merged the four part PRs (#422-#425) into feat/ship-1-14-canvas and the FEATURE PR #426 into main (merge 15db1fdf), and the owner's checkout is fast-forwarded to it. The FEATURE PR says lighthouse found one defect (the phone's empty Save anyway button), fixed after it ran and not retested in the product, and left three paths unproven (native mute reading, voice recording, playback). The drive took feature-merged and runs clean-up.
+The unattended interphase spec ship-1-14-canvas is written and checked: 21 criteria (one unproven, the native mute readers), 12 Steps, which mitosis built as four pull requests, with the onboarding-note Steps (onboarding-write-page, onboarding-first-log) inside hand-drawn-flowers. The spec is handed off (12 Steps, one unproven criterion, 21 assumptions) and the drive is building run ship-1-14-canvas from the feature branch feat/ship-1-14-canvas: all four first-wave MSPs (recorder-quiet, meadow-arrows, log-drawings, hand-drawn-flowers) were built, and review is green for all four. Every Step is on main: the owner merged the four part PRs (#422-#425) into feat/ship-1-14-canvas and the FEATURE PR #426 into main (merge 15db1fdf), and the owner's checkout is fast-forwarded to it. The FEATURE PR says lighthouse found one defect (the phone's empty Save anyway button), fixed after it ran and not retested in the product, and left three paths unproven (native mute reading, voice recording, playback). The run ended at ready-pr: clean-up removed its worktrees and branches, and no release tag was pushed, as the owner tags releases. The pre-rewrite backup ref refs/backups/ship-1-14-canvas/hand-drawn-flowers stays in the local repo only.
 
 ## Next step
 
-The drive entered ready-pr and the run has ended. The project's version was left alone: release tag v1.13.1 on origin is ahead of 1.0.0, the highest version the version files hold.
+The work is done and the thread can close.
 
 ## Decisions in force
 
@@ -43,8 +43,8 @@ The drive entered ready-pr and the run has ended. The project's version was left
 
 ## Open risks
 
-- R1 The native mute readers (macOS, Windows, Android) are proven only on real hardware; the lab's microphones are silent and flutter test runs no native code. Bears on c4.
-- R2 The open mac-mic-reopen-crash investigation targets the same live_audio_capture.dart; whichever lands second merges around the other. Bears on c4.
+- R1 Accepted: the native mute readers (macOS, Windows, Android), voice recording and playback are unproven in the running product; the lab's microphones are silent and flutter test runs no native code. Bears on c4.
+- R2 Accepted: the open mac-mic-reopen-crash investigation targets live_audio_capture.dart, which the recorder work changed on main, so it merges around it. Bears on c4.
 
 ## Settled, do not reopen
 
