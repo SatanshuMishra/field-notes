@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: active
-Updated: 2026-12-17T09:56:40.447Z
+Updated: 2026-12-17T09:56:57.565Z
 Next ids: c1 D2 R2 S1
 
 ## Goal
@@ -15,9 +15,7 @@ The spec docs/specs/find-a-day-filters-first.md is handed off (6 Steps in MSPs f
 
 ## Next step
 
-Run pipeline setup --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug find-a-day-filters-first --facts ~/.mitosis/fireplace/find-a-day-filters-first/facts.json, close the do-not-flag entry, then pipeline drive start and one background drive wait.
-
-Needs: D1, R1.
+The drive entered plan and runs it next.
 
 ## Decisions in force
 
