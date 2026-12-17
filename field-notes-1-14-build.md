@@ -1,6 +1,6 @@
 # field-notes-1-14-build: Build the approved Field Notes 1.14 canvas: onboarding, log choosers, log flowers, recorder, meadow arrows and mood flowers
-Status: parked
-Updated: 2026-12-17T00:42:23.399Z
+Status: done
+Updated: 2026-12-17T00:42:27.985Z
 Next ids: c9 D16 R3 S3
 
 ## Goal
