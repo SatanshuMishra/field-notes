@@ -801,6 +801,15 @@ class _Soil {
   final List<_Speck> specks;
   final List<_Pebble> pebbles;
   final List<_Blade> blades;
+
+  double fallBelowPeakAt(double x) {
+    final double step = size.width / _soilSteps;
+    final int index = (x / step).floor().clamp(0, _soilSteps - 1);
+    final Offset from = ridge[index];
+    final Offset to = ridge[index + 1];
+    final double along = ((x - from.dx) / (to.dx - from.dx)).clamp(0.0, 1.0);
+    return from.dy + (to.dy - from.dy) * along - peak;
+  }
 }
 
 class _SoilPainter extends CustomPainter {
@@ -1864,6 +1873,7 @@ class _GardenSceneState extends ConsumerState<GardenScene>
                   holeX: holeX,
                   plot: _keptPlotOf(widget.layout, constraints.maxHeight),
                   metrics: metrics,
+                  soil: _soilFor(width),
                 ),
               ] else if (garden.planted) ...<Widget>[
                 Positioned(
@@ -2001,8 +2011,12 @@ class _GardenSceneState extends ConsumerState<GardenScene>
     required double holeX,
     required _KeptPlot plot,
     required _SceneMetrics metrics,
+    required _Soil soil,
   }) {
     final bool phone = widget.layout == ShellLayout.bottomBar;
+    double footBottomAt(double footX) =>
+        metrics.flowerBottom - soil.fallBelowPeakAt(footX);
+
     Widget flower(LogDrawingKind kind, double footX, Duration delay) {
       final LogDrawingArt art = logDrawingArt(kind, LogDrawingCut.planted);
       final Offset foot =
@@ -2010,7 +2024,7 @@ class _GardenSceneState extends ConsumerState<GardenScene>
       final double scale = plot.height / art.viewBox.height;
       return Positioned(
         left: footX - foot.dx * scale,
-        bottom: metrics.flowerBottom - (art.viewBox.height - foot.dy) * scale,
+        bottom: footBottomAt(footX) - (art.viewBox.height - foot.dy) * scale,
         width: art.viewBox.width * scale,
         height: plot.height,
         child: _Sprout(
@@ -2034,7 +2048,7 @@ class _GardenSceneState extends ConsumerState<GardenScene>
       final double width = plot.height * _keptHoleShare;
       return Positioned(
         left: footX - width / 2,
-        bottom: metrics.flowerBottom - _keptHoleHeight / 2,
+        bottom: footBottomAt(footX) - _keptHoleHeight / 2,
         width: width,
         height: _keptHoleHeight,
         child: _Sprout(
@@ -2054,7 +2068,7 @@ class _GardenSceneState extends ConsumerState<GardenScene>
         Positioned(
           left: x - _stakeSlot / 2,
           width: _stakeSlot,
-          bottom: plot.stakeBottom,
+          bottom: plot.stakeBottom - (phone ? soil.fallBelowPeakAt(x) : 0),
           child: Align(
             alignment: Alignment.bottomCenter,
             child: _RiseIn(

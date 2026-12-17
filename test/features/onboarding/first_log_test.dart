@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/design/flowers/flower_bloom.dart';
 import 'package:field_notes/design/log_drawings/log_drawing.dart';
@@ -16,6 +18,7 @@ import 'package:field_notes/features/onboarding/onboarding.dart';
 import 'package:field_notes/features/today/today_providers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -140,7 +143,75 @@ bool _focusInCard(WidgetTester tester) {
   return inside;
 }
 
+const double _soilLuminanceAtMost = 0.6;
+
+typedef _Snapshot = ({ByteData pixels, int width, RenderRepaintBoundary area});
+
+Future<_Snapshot> _snapshot(WidgetTester tester) async {
+  RenderObject? node = tester.renderObject(find.byType(OnboardingFrame));
+  while (node is! RenderRepaintBoundary) {
+    node = node!.parent;
+  }
+  final RenderRepaintBoundary area = node;
+  final (ByteData, int)? captured = await tester.runAsync(() async {
+    final ui.Image image = await area.toImage();
+    final ByteData? bytes = await image.toByteData();
+    final int width = image.width;
+    image.dispose();
+    return (bytes!, width);
+  });
+  return (pixels: captured!.$1, width: captured.$2, area: area);
+}
+
+bool _soilAt(_Snapshot snapshot, Offset global) {
+  final Offset local = snapshot.area.globalToLocal(global);
+  final int at = (local.dy.floor() * snapshot.width + local.dx.floor()) * 4;
+  final Color pixel = Color.fromARGB(
+    255,
+    snapshot.pixels.getUint8(at),
+    snapshot.pixels.getUint8(at + 1),
+    snapshot.pixels.getUint8(at + 2),
+  );
+  return pixel.computeLuminance() <= _soilLuminanceAtMost;
+}
+
+Offset _beside(WidgetTester tester, LogDrawingKind kind, double sceneMiddle) {
+  final Rect drawing = tester.getRect(find.byKey(gardenLogFlowerKey(kind)));
+  final LogDrawingArt art = logDrawingArt(kind, LogDrawingCut.planted);
+  final Offset foot =
+      art.foot ?? Offset(art.viewBox.width / 2, art.viewBox.height);
+  final Offset base =
+      drawing.topLeft + foot * (drawing.height / art.viewBox.height);
+  final double holeHalf = drawing.height * 0.11;
+  final double inward = base.dx < sceneMiddle ? 1 : -1;
+  return Offset(base.dx + inward * (holeHalf + 3), base.dy - 2);
+}
+
 void main() {
+  testWidgets('the voice and video flowers grow from the soil under them', (
+    WidgetTester tester,
+  ) async {
+    for (final _Page page in <_Page>[_desktop, _phone]) {
+      await _on(page, () async {
+        await _pumpWritten(tester, page);
+        await _keepThis(tester);
+        final _Snapshot snapshot = await _snapshot(tester);
+        final double middle = page.surface.width / 2;
+        for (final LogDrawingKind kind in <LogDrawingKind>[
+          LogDrawingKind.voice,
+          LogDrawingKind.video,
+        ]) {
+          expect(
+            _soilAt(snapshot, _beside(tester, kind, middle)),
+            isTrue,
+            reason: '${page.layout.name} ${kind.name} base sits above the soil',
+          );
+        }
+        await _unmount(tester);
+      });
+    }
+  });
+
   testWidgets('Keep this opens the first log on desktop and phone', (
     WidgetTester tester,
   ) async {
