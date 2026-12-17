@@ -1,7 +1,7 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
-Status: active
-Updated: 2026-12-17T14:20:29.616Z
-Next ids: c1 D4 R2 S1
+Status: parked
+Updated: 2026-12-17T14:21:29.853Z
+Next ids: c1 D4 R2 S2
 
 ## Goal
 
@@ -11,11 +11,11 @@ Ship the owner-approved filter-first Find a day (canvas 81d697cc, page "Find a d
 
 ## Where things stand
 
-The spec docs/specs/find-a-day-filters-first.md is handed off (6 Steps in MSPs find-engine, find-phone, find-desktop; reviewer findings applied); the build is being set up.
+The drive built all six Steps into one pull request, #434 (mitosis/find-engine into feat/find-a-day-filters-first), every CI check green; the run rests in awaiting-merge.
 
 ## Next step
 
-The drive entered awaiting-merge: pull requests are ready to merge; it resumes on pipeline drive event --name merged.
+The owner merges PR #434 into feat/find-a-day-filters-first; then resume this thread, sync, and run pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug find-a-day-filters-first --name merged.
 
 ## Decisions in force
 
@@ -25,9 +25,10 @@ The drive entered awaiting-merge: pull requests are ready to merge; it resumes o
 
 ## Open risks
 
-- R1 pipeline versioning reads pubspec 1.0.0 while releases are tagged v1.15.0, so the drive's bump commit and clean-up tag would land in the wrong series; the owner's flow is a changelog PR then a manual tag.
 
 ## Settled, do not reopen
+
+- S1 The drive's release step leaves the release alone here: tags (v1.15.0) are ahead of pubspec's 1.0.0, so it bumps nothing and pushes no tag, as all six archived runs recorded.
 
 ## Where the details live
 
