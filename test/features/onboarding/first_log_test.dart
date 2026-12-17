@@ -28,6 +28,7 @@ import '../../app/support/app_shell_harness.dart';
 import '../capture/core/capture_test_support.dart' show FakeNoteWriter;
 
 const String _walk = 'a quiet morning walk';
+const String _title = 'My first field note';
 const String _heading = 'Your first log.';
 const String _moreWays = 'And there’s more than one way to keep a memory.';
 const String _foot = 'You’ll find both on Today, once you’re set up.';
@@ -240,6 +241,7 @@ void main() {
       expect(_noteRead(tester), _walk);
       expect(_inCard(find.text(_stamp)), findsOneWidget);
       expect(_inCard(find.text(_chip)), findsOneWidget);
+      expect(_inCard(find.text(_title)), findsOneWidget);
       expect(_inCard(find.byType(FlowerBloom)), findsNothing);
       final StickerCard sticker = tester.widget<StickerCard>(
         _inCard(find.byType(StickerCard)),
@@ -264,7 +266,11 @@ void main() {
       }
       expect(
         tester.getSemantics(_card),
-        matchesSemantics(label: _walk, isButton: false, hasTapAction: false),
+        matchesSemantics(
+          label: '$_title\n$_walk',
+          isButton: false,
+          hasTapAction: false,
+        ),
       );
       await _unmount(tester);
     });
