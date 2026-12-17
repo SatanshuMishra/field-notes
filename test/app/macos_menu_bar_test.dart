@@ -10,7 +10,7 @@ import 'package:field_notes/app/app.dart';
 import 'package:field_notes/app/shell/app_shell.dart';
 import 'package:field_notes/features/note_engine/editor/note_editor_controller.dart';
 import 'package:field_notes/features/note_engine/editor/note_editor_view.dart';
-import 'package:field_notes/features/search/search_field.dart';
+import 'package:field_notes/features/search/find_phone_page.dart';
 
 import '../support/note_editor_driver.dart';
 import 'support/app_shell_harness.dart';
@@ -150,12 +150,11 @@ Future<void> _pumpApp(WidgetTester tester, {Widget? page}) async {
         PageRouteBuilder<void>(
           transitionDuration: Duration.zero,
           reverseTransitionDuration: Duration.zero,
-          pageBuilder:
-              (
-                BuildContext context,
-                Animation<double> animation,
-                Animation<double> secondaryAnimation,
-              ) => Material(child: page),
+          pageBuilder: (
+            BuildContext context,
+            Animation<double> animation,
+            Animation<double> secondaryAnimation,
+          ) => Material(child: page),
         ),
       ),
     );
@@ -239,14 +238,14 @@ void main() {
   ) async {
     await _onMacOS(() async {
       final _Menus menus = _Menus(tester);
-      await _pumpApp(tester, page: const SearchField());
-      await tester.enterText(find.byType(SearchField), 'rain');
+      await _pumpApp(tester, page: FindWordsField(onSubmitted: () {}));
+      await tester.enterText(find.byType(FindWordsField), 'rain');
       await tester.pump();
 
       final TextEditingController controller = tester
           .widget<EditableText>(
             find.descendant(
-              of: find.byType(SearchField),
+              of: find.byType(FindWordsField),
               matching: find.byType(EditableText),
             ),
           )
@@ -385,7 +384,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final _Menus menus = _Menus(tester);
-    await _pumpApp(tester, page: const SearchField());
+    await _pumpApp(tester, page: FindWordsField(onSubmitted: () {}));
 
     expect(defaultTargetPlatform, TargetPlatform.android);
     expect(find.byType(PlatformMenuBar), findsNothing);

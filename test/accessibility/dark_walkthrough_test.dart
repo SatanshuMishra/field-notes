@@ -28,6 +28,7 @@ import 'package:field_notes/features/entry_cards/entry_cards.dart';
 import 'package:field_notes/features/garden/garden.dart';
 import 'package:field_notes/features/log_viewer/log_viewer_panel.dart';
 import 'package:field_notes/features/notes/notes.dart';
+import 'package:field_notes/features/search/search_entries_provider.dart';
 import 'package:field_notes/features/search/search_screen.dart';
 import 'package:field_notes/features/settings/sections/sync_storage_section.dart';
 import 'package:field_notes/features/settings/settings_providers.dart';
@@ -50,7 +51,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app/support/app_shell_harness.dart'
-    show pumpShell, shellOverrides, shellSkyClock;
+    show shellOverrides, shellSkyClock;
 import '../features/capture/core/capture_test_support.dart'
     show FakeDraftStore, FakeNoteWriter;
 import '../features/capture/photo/photo_test_support.dart' show FakePhotoPicker;
@@ -180,6 +181,26 @@ List<Override> _walkthroughOverrides() => <Override>[
       dayOf('2026-09-24', mood: Mood.grateful),
     ]),
   ),
+  searchAllEntriesProvider.overrideWith(
+    (Ref ref) => Stream<List<Entry>>.value(<Entry>[
+      Entry(
+        id: 'harbour-log',
+        dayId: 'id-2026-09-24',
+        type: EntryType.text,
+        textContent: 'The harbour at dusk',
+        createdAt: DateTime(2026, 9, 24, 19).millisecondsSinceEpoch,
+        updatedAt: 0,
+      ),
+      Entry(
+        id: 'rain-log',
+        dayId: 'id-2026-09-23',
+        type: EntryType.text,
+        textContent: 'Rain over the hills',
+        createdAt: DateTime(2026, 9, 23, 8).millisecondsSinceEpoch,
+        updatedAt: 0,
+      ),
+    ]),
+  ),
   todayMediaResolverProvider.overrideWith(
     (Ref ref) async => FakeNoteMediaResolver(),
   ),
@@ -197,14 +218,27 @@ List<Override> _walkthroughOverrides() => <Override>[
 ];
 
 Future<void> _pumpDarkShell(WidgetTester tester, _Layout layout) async {
-  await pumpShell(
-    tester,
-    const AppShell(),
-    platform: layout.platform,
-    surface: layout.surface,
-    overrides: _walkthroughOverrides(),
-    brightness: Brightness.dark,
+  tester.view.physicalSize = layout.surface;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: <Override>[
+        for (final Override override in shellOverrides(skyClock: shellSkyClock))
+          if (override.origin != searchAllEntriesProvider) override,
+        ..._walkthroughOverrides(),
+      ],
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: fieldNotesTheme(
+          platform: layout.platform,
+          brightness: Brightness.dark,
+        ),
+        home: const AppShell(),
+      ),
+    ),
   );
+  await tester.pump();
   await _settle(tester);
 }
 
@@ -233,6 +267,7 @@ Future<void> _pumpDarkSyncedShell(WidgetTester tester, _Layout layout) async {
   );
   final Set<Object> replaced = <Object>{
     for (final Override override in sync) override.origin,
+    searchAllEntriesProvider,
   };
   tester.view.physicalSize = layout.surface;
   tester.view.devicePixelRatio = 1;
