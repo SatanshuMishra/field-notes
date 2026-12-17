@@ -224,7 +224,7 @@ void main() {
               MapEntry<String, int>(path, calls.length),
         ),
         <String, int>{
-          'lib/features/search/search_day_view.dart': 2,
+          'lib/features/search/find_filter.dart': 1,
           'lib/features/today/today_memory.dart': 1,
         },
       );

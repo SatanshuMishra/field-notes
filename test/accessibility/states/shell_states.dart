@@ -21,9 +21,11 @@ import 'package:field_notes/features/garden/sky/sky_location.dart';
 import 'package:field_notes/features/garden/sky/sky_location_provider.dart';
 import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/garden/widgets/meadow_header.dart';
-import 'package:field_notes/features/search/search_day_tile.dart';
+import 'package:field_notes/features/search/find_desktop_page.dart';
+import 'package:field_notes/features/search/find_phone_page.dart';
+import 'package:field_notes/features/search/find_results_list.dart';
+import 'package:field_notes/features/search/find_zero_line.dart';
 import 'package:field_notes/features/search/search_entries_provider.dart';
-import 'package:field_notes/features/search/search_field.dart';
 import 'package:field_notes/features/search/search_screen.dart';
 import 'package:field_notes/features/sound/sound_providers.dart';
 import 'package:field_notes/features/streak/streak.dart';
@@ -54,9 +56,8 @@ import '../support/a11y_state.dart';
 const String _today = '2026-09-25';
 const String _voiceMediaId = 'voice-1';
 const String _meadowTitle = 'your meadow';
-const String _searchEmptyMessage =
-    'Start journaling and your days appear here.';
-const String _searchErrorMessage = 'Your days could not be loaded right now.';
+const String _searchEmptyMessage = findNoLogsMessage;
+const String _searchErrorMessage = findLoadFailedTitle;
 
 final DateTime _now = DateTime(2026, 9, 25, 9, 30);
 final int _nineThirty = _now.millisecondsSinceEpoch;
@@ -127,16 +128,14 @@ final Finder _sceneTabBar = find.byWidgetPredicate(
   description: 'the floating tab bar over the Meadow',
 );
 
-final Finder _phoneSearchField = find.byWidgetPredicate(
-  (Widget widget) =>
-      widget is SearchField && widget.variant == SearchFieldVariant.phone,
-  description: 'the phone search field',
+final Finder _phoneSearchField = find.descendant(
+  of: find.byType(FindPhonePage),
+  matching: find.byType(FindWordsField),
 );
 
-final Finder _desktopSearchField = find.byWidgetPredicate(
-  (Widget widget) =>
-      widget is SearchField && widget.variant == SearchFieldVariant.standard,
-  description: 'the desktop search field',
+final Finder _desktopSearchField = find.descendant(
+  of: find.byType(FindDesktopPage),
+  matching: find.byType(FindWordsField),
 );
 
 final List<Day> _septemberDays = <Day>[
@@ -476,13 +475,19 @@ Future<void> _pumpSearch(WidgetTester tester, A11yVariant variant) async {
     overrides: _searchOverrides(),
   );
   await tester.pump();
+  await tester.pump();
 }
 
-A11yPumpBody _searchFor(String query) =>
+A11yPumpBody _searchFor(String query, {bool show = false}) =>
     (WidgetTester tester, A11yVariant variant) async {
       await _pumpSearch(tester, variant);
       await tester.enterText(find.byType(TextField), query);
       await tester.pump();
+      if (show) {
+        await tester.tap(find.byKey(findShowButtonKey));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+      }
     };
 
 final Finder _openLogMenuDelete = find.descendant(
@@ -553,7 +558,7 @@ Future<void> _pumpGardenTab(WidgetTester tester, A11yVariant variant) async {
   await _waitForMeadow(tester);
 }
 
-final A11yPumpBody _searchResults = _searchFor('peonies');
+final A11yPumpBody _searchResults = _searchFor('peonies', show: true);
 
 final A11yPumpBody _searchNoMatch = _searchFor('zzz');
 
@@ -696,15 +701,15 @@ final List<A11yState> shellStates = <A11yState>[
     phone: A11yLayoutHalf(
       pump: _searchResults,
       proof: <A11yProof>[
-        A11yProof(find.byType(SearchDayTile)),
-        A11yProof(_phoneSearchField),
+        A11yProof(find.byType(FindResultsList)),
+        A11yProof(find.byKey(findPicksBarKey)),
       ],
     ),
     desktop: A11yLayoutHalf(
       pump: _searchResults,
       proof: <A11yProof>[
-        A11yProof(find.byType(SearchDayTile)),
-        A11yProof(_desktopSearchField),
+        A11yProof(find.byType(FindResultsList)),
+        A11yProof(find.byKey(findPillKey)),
       ],
     ),
   ),
@@ -714,14 +719,14 @@ final List<A11yState> shellStates = <A11yState>[
     phone: A11yLayoutHalf(
       pump: _searchNoMatch,
       proof: <A11yProof>[
-        A11yProof(find.textContaining('No days match')),
+        A11yProof(find.text(findNothingMatchesLine)),
         A11yProof(_phoneSearchField),
       ],
     ),
     desktop: A11yLayoutHalf(
       pump: _searchNoMatch,
       proof: <A11yProof>[
-        A11yProof(find.textContaining('No days match')),
+        A11yProof(find.text(findNothingMatchesLine)),
         A11yProof(_desktopSearchField),
       ],
     ),
@@ -760,7 +765,7 @@ final List<A11yState> shellStates = <A11yState>[
       days: () => Stream<List<Day>>.value(const <Day>[]),
     ),
     proof: <A11yProof>[
-      A11yProof(find.byType(SearchField)),
+      A11yProof(find.text(searchPhoneTitle)),
       A11yProof(find.text(_searchEmptyMessage)),
     ],
   ),
@@ -803,7 +808,7 @@ final List<A11yState> shellStates = <A11yState>[
       ),
     ),
     proof: <A11yProof>[
-      A11yProof(find.byType(SearchField)),
+      A11yProof(find.text(searchPhoneTitle)),
       A11yProof(find.text(_searchErrorMessage)),
     ],
   ),

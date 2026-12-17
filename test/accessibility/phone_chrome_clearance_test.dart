@@ -8,12 +8,10 @@ import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/entry_cards/entry_cards.dart';
 import 'package:field_notes/features/reminders/reminder_providers.dart';
+import 'package:field_notes/features/search/find_phone_page.dart';
+import 'package:field_notes/features/search/find_results_list.dart';
 import 'package:field_notes/features/search/search.dart';
-import 'package:field_notes/features/search/search_day_tile.dart';
-import 'package:field_notes/features/search/search_day_view.dart';
 import 'package:field_notes/features/search/search_entries_provider.dart';
-import 'package:field_notes/features/search/search_field.dart';
-import 'package:field_notes/features/search/search_providers.dart';
 import 'package:field_notes/features/settings/sections/sync_storage_section.dart';
 import 'package:field_notes/features/settings/settings_screen.dart';
 import 'package:field_notes/features/settings/spell_check_availability.dart';
@@ -276,47 +274,45 @@ Future<void> _checkSearch(WidgetTester tester, Size phone) async {
   );
   await tester.enterText(find.byType(TextField), _query);
   await _settle(tester);
-  final Rect field = tester.getRect(find.byType(SearchField));
+  final Rect showButton = tester.getRect(find.byKey(findShowButtonKey));
   _expectBetween(
     tester,
     '$page first item',
     tester.getRect(find.text(searchPhoneEyebrow)),
     top: _headerBottom,
-    bottom: field.top,
+    bottom: showButton.top,
+  );
+  _expectChromeAboveTabBar(tester, '$page Show button', showButton);
+  await tester.tap(find.byKey(findShowButtonKey));
+  await _settle(tester);
+  final Rect picksBar = tester.getRect(find.byKey(findPicksBarKey));
+  final Finder firstResult = find.byKey(
+    findResultRowKey('search-$_searchDayCount'),
   );
   _expectBetween(
     tester,
     '$page first result',
-    tester.getRect(find.byType(SearchDayTile).first),
+    tester.getRect(firstResult),
     top: _headerBottom,
-    bottom: double.infinity,
+    bottom: picksBar.top,
   );
-  final List<SearchDayView> results = ProviderScope.containerOf(
-    tester.element(find.byType(SearchScreen)),
-  ).read(searchResultsProvider);
-  expect(results, hasLength(_searchDayCount), reason: page);
-  final ScrollPosition position = _positionAround(
-    tester,
-    find.byType(SearchDayTile).first,
+  expect(
+    find.text(findCountLine(_searchDayCount, _searchDayCount)),
+    findsOneWidget,
+    reason: page,
   );
+  final ScrollPosition position = _positionAround(tester, firstResult);
   expect(position.maxScrollExtent, greaterThan(0), reason: '$page overflows');
   await _scrollToEnd(tester, position);
   _expectHeaderMeasured(tester, page);
-  final String lastDate = results.last.date;
   _expectBetween(
     tester,
     '$page last result',
-    tester.getRect(
-      find.byWidgetPredicate(
-        (Widget widget) =>
-            widget is SearchDayTile && widget.view.date == lastDate,
-        description: 'the result for $lastDate',
-      ),
-    ),
+    tester.getRect(find.byKey(findResultRowKey('search-1'))),
     top: _headerBottom,
-    bottom: field.top,
+    bottom: picksBar.top,
   );
-  _expectChromeAboveTabBar(tester, '$page search field', field);
+  _expectChromeAboveTabBar(tester, '$page picks bar', picksBar);
 }
 
 final Finder _settingsRows = find.byWidgetPredicate(

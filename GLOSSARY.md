@@ -130,6 +130,36 @@ _Avoid_: Day modal, day dialog
 The phone form of the day pop-up, a single column sliding up from the bottom.
 _Avoid_: Bottom sheet (for this view)
 
+## Find a day
+
+**Find a day**:
+The search page, reached from Search in the navigation: it opens on filters only, and lists the matching logs under their day once Show is pressed.
+_Avoid_: Find your day, search screen (in user-facing words)
+
+**Pick**:
+One filter chosen on Find a day: a log kind, a day mood, or the typed words.
+_Avoid_: Facet, tag, filter option
+
+**Pick chip**:
+The pill of one log kind or one mood on Find a day, holding its drawing and its label, with a check badge on the drawing while picked.
+_Avoid_: Filter chip, tag chip
+
+**Chosen picks**:
+The picks being chosen while the filters are open, which Show applies to the results.
+_Avoid_: Draft (that word belongs to unsaved logs)
+
+**Applied picks**:
+The picks the shown results were found with.
+_Avoid_: Active filters
+
+**Picks bar**:
+On phones, the bar at the bottom of the results that names the applied picks and reopens the filters as a sheet.
+_Avoid_: Summary bar, filter bar
+
+**Picks pill**:
+On computers, the pill beside the count line that names the applied picks and reopens the filters as a card.
+_Avoid_: Summary pill, filter button
+
 ## Meadow
 
 **Heaviest stretch**:

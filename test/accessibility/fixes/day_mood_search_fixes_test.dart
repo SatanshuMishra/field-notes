@@ -1,5 +1,7 @@
 import 'package:field_notes/domain/models/models.dart';
+import 'package:field_notes/features/search/find_results_list.dart';
 import 'package:field_notes/features/today/today_mood_dock.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -108,12 +110,19 @@ void main() {
   ) async {
     await _idsIn(tester, shellStates, 'a9-search-results');
     final SemanticsHandle handle = tester.ensureSemantics();
-    final List<SemanticsNode> results = _nodes(
-      tester,
-      (SemanticsNode node) =>
-          node.getSemanticsData().flagsCollection.isButton &&
-          node.label.contains('entr'),
-    );
+    final List<SemanticsNode> results = <SemanticsNode>[
+      for (final Element row
+          in find
+              .byWidgetPredicate(
+                (Widget widget) =>
+                    widget.key is ValueKey<String> &&
+                    (widget.key! as ValueKey<String>).value.startsWith(
+                      findResultRowKey('').value,
+                    ),
+              )
+              .evaluate())
+        tester.getSemantics(find.byElementPredicate((Element e) => e == row)),
+    ];
     expect(results, isNotEmpty);
     for (final SemanticsNode result in results) {
       final List<String> parts = <String>[

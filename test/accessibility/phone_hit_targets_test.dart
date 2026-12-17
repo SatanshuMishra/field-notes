@@ -20,7 +20,7 @@ import 'package:field_notes/features/notes/notes.dart';
 import 'package:field_notes/features/reminders/reminder_providers.dart';
 import 'package:field_notes/features/search/search.dart';
 import 'package:field_notes/features/search/search_entries_provider.dart';
-import 'package:field_notes/features/search/search_field.dart';
+import 'package:field_notes/features/search/find_phone_page.dart';
 import 'package:field_notes/features/settings/sections/sync_storage_section.dart';
 import 'package:field_notes/features/settings/settings_screen.dart';
 import 'package:field_notes/features/settings/spell_check_availability.dart';
@@ -277,7 +277,9 @@ final Finder _sectionRows = find.byWidgetPredicate(
   description: 'the settings section rows',
 );
 final Finder _backPill = find.byType(SettingsBackPill);
-final Finder _searchField = find.byType(SearchField);
+final Finder _searchField = find.byType(FindWordsField);
+final Finder _findShowButton = find.byKey(findShowButtonKey);
+final Finder _findKindChips = find.byKey(findKindsRowKey);
 final Finder _monthControls = find.byWidgetPredicate(
   (Widget widget) =>
       widget.key == phoneMonthPreviousKey ||
@@ -318,6 +320,12 @@ final _Primary _searchBox = _Primary(
   'search field',
   _searchField,
   textField: true,
+);
+final _Primary _showButton = _Primary('Show button', _findShowButton);
+final _Primary _kindChips = _Primary(
+  'kind chips',
+  _findKindChips,
+  count: EntryType.values.length,
 );
 
 class _Surface {
@@ -385,7 +393,7 @@ final List<_Surface> _surfaces = <_Surface>[
     await _pumpPhone(tester, ShellDestination.search, const SearchScreen());
     await tester.enterText(find.byType(TextField), 'peonies');
     await _settle(tester);
-  }, <_Primary>[_tabCells, _searchBox]),
+  }, <_Primary>[_tabCells, _searchBox, _showButton, _kindChips]),
   _Surface('bottom settings list', _pumpSettingsList, <_Primary>[
     _tabCells,
     _settingsRows,
