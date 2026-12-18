@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: parked
-Updated: 2026-12-18T07:54:21.960Z
+Updated: 2026-12-18T07:54:29.924Z
 Next ids: c1 D5 R3 S2
 
 ## Goal
@@ -15,7 +15,7 @@ PR #434 (all six Steps) is merged into feat/find-a-day-filters-first and its re-
 
 ## Next step
 
-When the drive's wait returns with the FEATURE pull request open, open the changelog pull request (branch release/1-16-0-changelog, title docs(changelog): add the 1.16.0 release notes) from the drafted section; once the owner says both merged, tag v1.16.0 on the changelog merge commit and push it.
+The drive entered integrate and runs it next.
 
 ## Decisions in force
 
