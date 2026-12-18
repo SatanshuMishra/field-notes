@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: parked
-Updated: 2026-12-18T08:46:31.283Z
+Updated: 2026-12-18T09:19:33.354Z
 Next ids: c1 D6 R3 S2
 
 ## Goal
@@ -15,7 +15,7 @@ PR #434 (all six Steps) is merged into feat/find-a-day-filters-first and its re-
 
 ## Next step
 
-The drive entered awaiting-feature-merge; the drive watches the pull requests' CI and asks the owner to merge once every check passed; it resumes on pipeline drive event --name feature-merged.
+The drive entered awaiting-feature-merge: the feature pull request is ready to merge; it resumes on pipeline drive event --name feature-merged.
 
 ## Decisions in force
 
