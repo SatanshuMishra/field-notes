@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: parked
-Updated: 2026-12-18T09:19:33.354Z
+Updated: 2026-12-18T09:20:32.305Z
 Next ids: c1 D6 R3 S2
 
 ## Goal
@@ -11,11 +11,13 @@ Ship the owner-approved filter-first Find a day (canvas 81d697cc, page "Find a d
 
 ## Where things stand
 
-PR #434 (all six Steps) is merged into feat/find-a-day-filters-first and its re-review passed. The drive is restarted in integrate for its second lighthouse lab run (round feature 2), after the lead made the suite write a JUnit report, reviewed green. The owner asked to finish the work and tag and release 1.16.0.
+PR #434 (all six Steps) is merged into feat/find-a-day-filters-first and its re-review passed. The run rests in awaiting-feature-merge with the FEATURE pull request #435 open, CI green and lighthouse passed on macOS, Windows and Android. The 1.16.0 changelog pull request #436 (release/1-16-0-changelog) is open beside it. The owner asked to tag and release 1.16.0.
 
 ## Next step
 
-The drive entered awaiting-feature-merge: the feature pull request is ready to merge; it resumes on pipeline drive event --name feature-merged.
+After the owner says #435 and #436 merged: resume this thread, sync main, run pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug find-a-day-filters-first --name feature-merged and one background drive wait; tag v1.16.0 (lightweight) on #436's merge commit once it holds #435's merge, push the tag, and check release.yml publishes the GitHub release and the Play alpha draft.
+
+Needs: R2, S1.
 
 ## Decisions in force
 
@@ -27,7 +29,7 @@ The drive entered awaiting-feature-merge: the feature pull request is ready to m
 
 ## Open risks
 
-- R2 Four golden tests fail on core and FEATURE in lighthouse's suite run though CI goldens passed on #434; they are unnamed so far, and the FEATURE pull request carries the lead's lighthouse profile change for the JUnit report.
+- R2 Four golden tests (note_float_golden_test.dart and three in sticker_button_golden_test.dart) fail on main and FEATURE in lighthouse's local suite run though CI goldens pass; accepted for this release as already on main.
 
 
 ## Settled, do not reopen
@@ -38,4 +40,4 @@ The drive entered awaiting-feature-merge: the feature pull request is ready to m
 
 - Canvas: https://claude.ai/artifact/H2ux1XEuhAL8Xjd77Utwyn (slug 81d697cc-3566-4d72-a02e-c1dab66b445d), approved version 1797499328-7980
 - Prototype generator: scratchpad canvas116/find_gen2.py (scratch)
-- 1.16.0 release notes draft: scratchpad release-1-16-0/section.md (scratch), the CHANGELOG.md section to open as the changelog pull request
+- 1.16.0 changelog worktree: scratchpad release-1-16-0/wt (scratch), branch release/1-16-0-changelog
