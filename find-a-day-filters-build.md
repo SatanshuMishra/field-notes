@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: parked
-Updated: 2026-12-18T17:56:05.088Z
+Updated: 2026-12-18T17:56:47.657Z
 Next ids: c1 D6 R3 S2
 
 ## Goal
@@ -11,11 +11,11 @@ Ship the owner-approved filter-first Find a day (canvas 81d697cc, page "Find a d
 
 ## Where things stand
 
-The owner merged FEATURE #435 (772b7f78) and changelog #436 (fd4a32f5, which holds #435) into main, and the checkout's main is fast-forwarded to fd4a32f5. The drive took feature-merged and is cleaning up. The lightweight tag v1.16.0 on fd4a32f5 is pushed to origin, which starts release.yml.
+The owner merged FEATURE #435 (772b7f78) and changelog #436 (fd4a32f5, which holds #435) into main, and the checkout's main is fast-forwarded to fd4a32f5. The drive finished clean-up and the run ended in ready-pr. The lightweight tag v1.16.0 on fd4a32f5 is pushed to origin and release.yml run 50354801164 is building it.
 
 ## Next step
 
-Check release.yml for v1.16.0 publishes the GitHub release (macOS, Windows, Android) and the Play alpha draft, rerunning only a failed job that is a Maven 429 or Kotlin fetch flake; close this thread once the drive wait returns ready-pr after clean-up.
+When release.yml run 50354801164 finishes, confirm it published the v1.16.0 GitHub release (macOS, Windows, Android) and the Play alpha draft, rerunning only a failed job that is a Maven 429 or Kotlin fetch flake; then close this thread.
 
 Needs: R2, S1.
 
@@ -40,4 +40,3 @@ Needs: R2, S1.
 
 - Canvas: https://claude.ai/artifact/H2ux1XEuhAL8Xjd77Utwyn (slug 81d697cc-3566-4d72-a02e-c1dab66b445d), approved version 1797499328-7980
 - Prototype generator: scratchpad canvas116/find_gen2.py (scratch)
-- 1.16.0 changelog worktree: scratchpad release-1-16-0/wt (scratch), branch release/1-16-0-changelog
