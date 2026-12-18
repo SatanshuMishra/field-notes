@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: parked
-Updated: 2026-12-18T17:55:50.524Z
+Updated: 2026-12-18T17:56:01.107Z
 Next ids: c1 D6 R3 S2
 
 ## Goal
@@ -15,9 +15,7 @@ The owner merged FEATURE #435 (772b7f78) and changelog #436 (fd4a32f5, which hol
 
 ## Next step
 
-Tag v1.16.0 (lightweight) on fd4a32f5, push it to origin, and check release.yml publishes the GitHub release and the Play alpha draft; close this thread once the drive wait returns ready-pr after clean-up.
-
-Needs: R2, S1.
+The drive entered ready-pr and the run has ended. The project's version was left alone: release tag v1.15.0 on origin is ahead of 1.0.0, the highest version the version files hold.
 
 ## Decisions in force
 
