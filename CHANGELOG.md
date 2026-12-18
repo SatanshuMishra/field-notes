@@ -6,6 +6,22 @@ Write the entries in plain English for the people who use Field Notes: say clear
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-18
+
+This release rebuilds Find a day, so you can find your logs by their kind and by how the day felt, not only by a word in them.
+
+### New
+
+- Find a day now opens with filters: choose Notes, Voice or Video, any of the ten mood flowers, and add words if you like. A live count shows how many logs match, and Show logs gives the whole page to them, grouped under their day. On phones the filters sit at the bottom of the screen, within reach of your thumb.
+- Your picks stay with the results, in a bar on phones and a small pill on a computer. Tap it to change them over the results; tap outside or press Escape to keep what you had.
+- Words you type are highlighted in the results. They can appear in any order, and capitals and accents don't matter.
+- A filter that would find nothing fades out, and when your picks find nothing, Find a day offers each one to remove.
+- Your picks stay while Field Notes is open, so leaving Find a day and coming back takes you straight to your results.
+
+### Improved
+
+- Typing in Find a day now looks through your notes and the titles of your voice and video logs. It no longer matches dates or mood names: choose a mood flower instead.
+
 ## [1.15.0] - 2026-12-17
 
 This release lets you add a voice or video log to an earlier day, and tidies a few details in setup and updates.
