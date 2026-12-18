@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: parked
-Updated: 2026-12-18T17:56:01.107Z
+Updated: 2026-12-18T17:56:05.088Z
 Next ids: c1 D6 R3 S2
 
 ## Goal
@@ -11,11 +11,13 @@ Ship the owner-approved filter-first Find a day (canvas 81d697cc, page "Find a d
 
 ## Where things stand
 
-The owner merged FEATURE #435 (772b7f78) and changelog #436 (fd4a32f5, which holds #435) into main, and the checkout's main is fast-forwarded to fd4a32f5. The drive took feature-merged and is cleaning up. The owner asked to tag and release 1.16.0.
+The owner merged FEATURE #435 (772b7f78) and changelog #436 (fd4a32f5, which holds #435) into main, and the checkout's main is fast-forwarded to fd4a32f5. The drive took feature-merged and is cleaning up. The lightweight tag v1.16.0 on fd4a32f5 is pushed to origin, which starts release.yml.
 
 ## Next step
 
-The drive entered ready-pr and the run has ended. The project's version was left alone: release tag v1.15.0 on origin is ahead of 1.0.0, the highest version the version files hold.
+Check release.yml for v1.16.0 publishes the GitHub release (macOS, Windows, Android) and the Play alpha draft, rerunning only a failed job that is a Maven 429 or Kotlin fetch flake; close this thread once the drive wait returns ready-pr after clean-up.
+
+Needs: R2, S1.
 
 ## Decisions in force
 
