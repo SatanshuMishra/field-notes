@@ -1,6 +1,6 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: parked
-Updated: 2026-12-18T07:53:42.782Z
+Updated: 2026-12-18T07:54:21.960Z
 Next ids: c1 D5 R3 S2
 
 ## Goal
@@ -15,7 +15,7 @@ PR #434 (all six Steps) is merged into feat/find-a-day-filters-first and its re-
 
 ## Next step
 
-The drive entered lead and runs it next.
+When the drive's wait returns with the FEATURE pull request open, open the changelog pull request (branch release/1-16-0-changelog, title docs(changelog): add the 1.16.0 release notes) from the drafted section; once the owner says both merged, tag v1.16.0 on the changelog merge commit and push it.
 
 ## Decisions in force
 
@@ -37,3 +37,4 @@ The drive entered lead and runs it next.
 
 - Canvas: https://claude.ai/artifact/H2ux1XEuhAL8Xjd77Utwyn (slug 81d697cc-3566-4d72-a02e-c1dab66b445d), approved version 1797499328-7980
 - Prototype generator: scratchpad canvas116/find_gen2.py (scratch)
+- 1.16.0 release notes draft: scratchpad release-1-16-0/section.md (scratch), the CHANGELOG.md section to open as the changelog pull request
