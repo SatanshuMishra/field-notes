@@ -1,12 +1,13 @@
 import 'package:field_notes/app/shell/app_shell.dart';
 import 'package:field_notes/app/shell/phone_bottom_bar.dart';
 import 'package:field_notes/app/theme/app_theme.dart';
-import 'package:field_notes/design/feedback/feedback.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/domain/models/models.dart';
+import 'package:field_notes/features/search/find_desktop_page.dart';
+import 'package:field_notes/features/search/find_phone_page.dart';
+import 'package:field_notes/features/search/find_results_list.dart';
 import 'package:field_notes/features/search/search.dart';
-import 'package:field_notes/features/search/search_day_tile.dart';
-import 'package:field_notes/features/search/search_field.dart';
+import 'package:field_notes/features/search/search_entries_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,61 +15,68 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../app/support/app_shell_harness.dart';
-import 'support/search_harness.dart';
+import 'support/find_sample_journal.dart';
 
 const Size _phone = Size(384, 832);
 const double _statusBar = 34;
 const double _gestureBar = 24;
 const double _headerBottom = _statusBar + 48;
 const double _keyboard = 300;
+const double _barGapLimit = 16;
 
-final Finder _field = find.byType(SearchField);
-final Finder _tiles = find.byType(SearchDayTile);
 final Finder _title = find.text('Find a day');
 final Finder _eyebrow = find.text('search');
 final Finder _sharedHeaderTitle = find.ancestor(
   of: _title,
   matching: find.byType(PageHeader),
 );
+final Finder _showButton = find.byKey(findShowButtonKey);
+final Finder _picksBar = find.byKey(findPicksBarKey);
+final Finder _tabBar = find.byType(PhoneBottomBar);
 
-List<Day> _days(int count) => <Day>[
-  for (int index = 0; index < count; index++)
-    dayOf(
-      DateTime(2026, 7, 28 - index).toIso8601String().substring(0, 10),
-      id: 'd$index',
-      mood: Mood.values[index % Mood.values.length],
-    ),
-];
+Future<void> _pumpPhone(WidgetTester tester) => _pumpShell(
+  tester,
+  platform: TargetPlatform.android,
+  surface: _phone,
+  tab: 'tab-search',
+  bars: const FakeViewPadding(top: _statusBar, bottom: _gestureBar),
+);
 
-Future<void> _pumpPhone(WidgetTester tester, {required List<Day> days}) async {
-  tester.view.physicalSize = _phone;
+Future<void> _pumpShell(
+  WidgetTester tester, {
+  required TargetPlatform platform,
+  required Size surface,
+  required String tab,
+  FakeViewPadding bars = FakeViewPadding.zero,
+}) async {
+  final FindSampleJournal journal = findSampleJournal();
+  tester.view.physicalSize = surface;
   tester.view.devicePixelRatio = 1;
-  tester.view.padding = const FakeViewPadding(
-    top: _statusBar,
-    bottom: _gestureBar,
-  );
-  tester.view.viewPadding = const FakeViewPadding(
-    top: _statusBar,
-    bottom: _gestureBar,
-  );
+  tester.view.padding = bars;
+  tester.view.viewPadding = bars;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
       overrides: <Override>[
-        ...shellOverrides(),
+        ...shellOverrides().where(
+          (Override override) => override.origin != searchAllEntriesProvider,
+        ),
         allDaysProvider.overrideWith(
-          (Ref ref) => Stream<List<Day>>.value(days),
+          (Ref ref) => Stream<List<Day>>.value(journal.days),
+        ),
+        searchAllEntriesProvider.overrideWith(
+          (Ref ref) => Stream<List<Entry>>.value(journal.entries),
         ),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: fieldNotesTheme(platform: TargetPlatform.android),
+        theme: fieldNotesTheme(platform: platform),
         home: const AppShell(),
       ),
     ),
   );
   await tester.pump();
-  await tester.tap(find.byKey(const ValueKey<String>('tab-search')));
+  await tester.tap(find.byKey(ValueKey<String>(tab)));
   await _settle(tester);
 }
 
@@ -86,160 +94,84 @@ void _expectTitleAtTop(WidgetTester tester) {
   expect(_sharedHeaderTitle, findsOneWidget);
 }
 
+double _tabBarInsetEdge(WidgetTester tester) {
+  final Rect page = tester.getRect(find.byType(FindPhonePage));
+  final double inset = MediaQuery.paddingOf(
+    tester.element(find.byType(FindPhonePage)),
+  ).bottom;
+  final double edge = page.bottom - inset;
+  expect(edge, lessThanOrEqualTo(tester.getRect(_tabBar).top));
+  return edge;
+}
+
+void _expectJustAbove(Rect upper, double edge) {
+  expect(upper.bottom, lessThanOrEqualTo(edge));
+  expect(edge - upper.bottom, lessThanOrEqualTo(_barGapLimit));
+}
+
 void main() {
   testWidgets(
-    'the phone search field sits at the bottom with results above it',
+    'the phone filters sit just above the tab bar inset under the shell title',
     (WidgetTester tester) async {
-      await _pumpPhone(tester, days: _days(2));
-
-      final Rect field = tester.getRect(_field);
-      final Rect bar = tester.getRect(find.byType(PhoneBottomBar));
-      expect(field.height, 52);
-      expect(bar.top - field.bottom, moreOrLessEquals(22, epsilon: 0.01));
-      expect(field.left, 14);
-      expect(field.right, _phone.width - 14);
+      await _pumpPhone(tester);
 
       _expectTitleAtTop(tester);
-
-      expect(_tiles, findsNWidgets(2));
-      expect(
-        tester.widget<SearchDayTile>(_tiles.first).view.date,
-        '2026-07-28',
-      );
-      expect(tester.widget<SearchDayTile>(_tiles.last).view.date, '2026-07-27');
-      final Rect upper = tester.getRect(_tiles.first);
-      final Rect lower = tester.getRect(_tiles.last);
-      expect(lower.top - upper.bottom, moreOrLessEquals(10, epsilon: 0.01));
-      expect(field.top - lower.bottom, moreOrLessEquals(16, epsilon: 0.01));
-      expect(upper.top - tester.getRect(_title).bottom, greaterThan(200));
-      expect(upper.left, 14);
-      expect(upper.right, _phone.width - 14);
+      _expectJustAbove(tester.getRect(_showButton), _tabBarInsetEdge(tester));
+      expect(find.byType(FindResultsList), findsNothing);
     },
   );
 
-  testWidgets('many results fill the space up to the title and scroll', (
+  testWidgets('with the keyboard open the filters ride above the keyboard', (
     WidgetTester tester,
   ) async {
-    await _pumpPhone(tester, days: _days(24));
-
-    _expectTitleAtTop(tester);
-    final Rect title = tester.getRect(_title);
-    final Rect first = tester.getRect(_tiles.first);
-    expect(first.top - title.bottom, moreOrLessEquals(12, epsilon: 0.01));
-    expect(tester.widget<SearchDayTile>(_tiles.first).view.date, '2026-07-28');
-
-    final ScrollableState scroll = tester.state<ScrollableState>(
-      find.descendant(
-        of: find.byType(CustomScrollView),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    expect(scroll.position.maxScrollExtent, greaterThan(0));
-    for (int jump = 0; jump < 4; jump++) {
-      scroll.position.jumpTo(scroll.position.maxScrollExtent);
-      await tester.pump();
-    }
-
-    final Rect field = tester.getRect(_field);
-    final Rect last = tester.getRect(_tiles.last);
-    expect(tester.widget<SearchDayTile>(_tiles.last).view.date, '2026-07-05');
-    expect(field.top - last.bottom, moreOrLessEquals(16, epsilon: 0.01));
-  });
-
-  testWidgets('the no-match message sits just above the field', (
-    WidgetTester tester,
-  ) async {
-    await _pumpPhone(tester, days: _days(2));
-
-    await tester.enterText(find.byType(TextField), 'zzz');
-    await _settle(tester);
-
-    expect(_tiles, findsNothing);
-    expect(find.text('No days match "zzz".'), findsOneWidget);
-    _expectTitleAtTop(tester);
-    final Rect message = tester.getRect(find.byType(StateBlock));
-    final Rect field = tester.getRect(_field);
-    expect(field.top - message.bottom, moreOrLessEquals(16, epsilon: 0.01));
-    expect(message.left, 14);
-    expect(message.right, _phone.width - 14);
-  });
-
-  testWidgets('the phone clear button is a 44-point face inside the field', (
-    WidgetTester tester,
-  ) async {
-    final SemanticsHandle semantics = tester.ensureSemantics();
-    await _pumpPhone(tester, days: _days(2));
-
-    expect(find.bySemanticsLabel('Clear search'), findsNothing);
-    await tester.enterText(find.byType(TextField), 'rain');
-    await _settle(tester);
-
-    final Rect field = tester.getRect(_field);
-    final Rect face = tester.getRect(find.byKey(searchClearFaceKey));
-    final Rect hit = tester.getRect(find.bySemanticsLabel('Clear search'));
-    expect(face.size, const Size.square(44));
-    expect(face.right, moreOrLessEquals(field.right - 7.5, epsilon: 0.01));
-    expect(face.center.dy, moreOrLessEquals(field.center.dy, epsilon: 0.01));
-    expect(hit.width, greaterThanOrEqualTo(44));
-    expect(hit.height, greaterThanOrEqualTo(44));
-    expect(field.contains(hit.topLeft), isTrue);
-    expect(field.contains(hit.bottomRight), isTrue);
-    expect(
-      tester.getRect(find.byType(TextField)).height,
-      greaterThanOrEqualTo(48),
-    );
-
-    await tester.tap(find.bySemanticsLabel('Clear search'));
-    await _settle(tester);
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller!.text,
-      '',
-    );
-    expect(find.bySemanticsLabel('Clear search'), findsNothing);
-    semantics.dispose();
-  });
-
-  testWidgets('with the keyboard open the field rides above the keyboard', (
-    WidgetTester tester,
-  ) async {
-    await _pumpPhone(tester, days: _days(2));
+    await _pumpPhone(tester);
 
     tester.view.viewInsets = const FakeViewPadding(bottom: _keyboard);
     await _settle(tester);
 
-    final Rect field = tester.getRect(_field);
-    expect(field.height, 52);
-    expect(
-      field.bottom,
-      moreOrLessEquals(_phone.height - _keyboard - 14, epsilon: 0.01),
-    );
+    _expectJustAbove(tester.getRect(_showButton), _phone.height - _keyboard);
   });
 
-  testWidgets('macOS keeps the search field above the results', (
+  testWidgets(
+    'show lists the results under the shell title with the picks bar above the tab bar inset',
+    (WidgetTester tester) async {
+      await _pumpPhone(tester);
+
+      await tester.tap(find.text('Voice'));
+      await _settle(tester);
+      await tester.tap(_showButton);
+      await _settle(tester);
+
+      _expectTitleAtTop(tester);
+      expect(find.byType(FindResultsList), findsOneWidget);
+      expect(find.textContaining('6 logs on'), findsOneWidget);
+      _expectJustAbove(tester.getRect(_picksBar), _tabBarInsetEdge(tester));
+      expect(
+        tester.getRect(find.byType(FindResultsList)).top,
+        greaterThanOrEqualTo(tester.getRect(_title).bottom),
+      );
+    },
+  );
+
+  testWidgets('macOS keeps the filters at the top under the shared title', (
     WidgetTester tester,
   ) async {
-    await pumpShell(
+    await _pumpShell(
       tester,
-      const AppShell(),
-      overrides: <Override>[
-        allDaysProvider.overrideWith(
-          (Ref ref) => Stream<List<Day>>.value(_days(2)),
-        ),
-      ],
+      platform: TargetPlatform.macOS,
+      surface: const Size(1200, 900),
+      tab: 'rail-search',
     );
-    await tester.tap(find.byKey(const ValueKey<String>('rail-search')));
-    await _settle(tester);
 
-    expect(
-      tester.widget<SearchField>(_field).variant,
-      SearchFieldVariant.standard,
-    );
+    expect(find.byType(FindDesktopPage), findsOneWidget);
     expect(_sharedHeaderTitle, findsOneWidget);
-    expect(_tiles, findsNWidgets(2));
-    final Rect field = tester.getRect(_field);
     final Rect screen = tester.getRect(find.byType(SearchScreen));
-    expect(tester.getRect(_eyebrow).top - screen.top, 16);
-    expect(field.top - tester.getRect(_title).bottom, 16);
-    expect(tester.getRect(_tiles.first).top - field.bottom, 16);
+    final Rect field = tester.getRect(find.byType(FindWordsField));
+    final Rect show = tester.getRect(_showButton);
+    expect(tester.getRect(_eyebrow).top, greaterThan(screen.top));
+    expect(field.top, greaterThan(tester.getRect(_title).bottom));
+    expect(field.center.dy, moreOrLessEquals(show.center.dy, epsilon: 1));
+    expect(show.right, lessThanOrEqualTo(screen.right));
+    expect(find.byType(FindResultsList), findsNothing);
   });
 }

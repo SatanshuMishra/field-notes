@@ -4,9 +4,8 @@ import 'package:field_notes/design/icons/settings_icons.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/domain/models/models.dart';
-import 'package:field_notes/features/search/search_day_tile.dart';
-import 'package:field_notes/features/search/search_day_view.dart';
-import 'package:field_notes/features/search/search_field.dart';
+import 'package:field_notes/features/search/find_phone_page.dart';
+import 'package:field_notes/features/search/find_pick_chip.dart';
 import 'package:field_notes/features/settings/widgets/settings_phone_pages.dart';
 import 'package:field_notes/features/settings/widgets/settings_tabs.dart';
 import 'package:field_notes/state/repository_providers.dart';
@@ -25,17 +24,10 @@ const Color _line = Color(0xFF968888);
 const Color _ink = Color(0xFFEDE1E1);
 const Color _cardWarm = Color(0xFF272222);
 const Color _cardBright = Color(0xFF1F1B1B);
+const Color _cardLight = Color(0xFF312A2A);
 const Color _muted = Color(0xFF9F9191);
 const Color _mutedDeep = Color(0xFFB9A9A9);
 const Color _placeholder = Color(0xFF99908F);
-
-const SearchDayView _view = SearchDayView(
-  date: '2026-07-15',
-  mood: Mood.happy,
-  entryCount: 2,
-  preview: 'Rainy morning walk',
-  searchText: 'rainy morning walk',
-);
 
 Future<void> _pumpDark(WidgetTester tester, Widget child) => pumpThemed(
   tester,
@@ -67,37 +59,37 @@ void main() {
     );
   });
 
-  testWidgets('search field and day tile draw their dark colours', (
+  testWidgets('search field and pick chip draw their dark colours', (
     WidgetTester tester,
   ) async {
-    await _pumpDark(tester, const SearchField());
-    final InputDecoration field = tester
-        .widget<InputDecorator>(find.byType(InputDecorator))
-        .decoration;
-    expect(field.fillColor, _cardBright);
+    await _pumpDark(tester, FindWordsField(onSubmitted: () {}));
     expect(
-      (field.enabledBorder! as OutlineInputBorder).borderSide.color,
-      _line,
+      find.descendant(
+        of: find.byType(FindWordsField),
+        matching: find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).color == _cardLight,
+        ),
+      ),
+      findsOneWidget,
     );
     expect(tester.widget<Icon>(find.byIcon(Icons.search)).color, _mutedDeep);
-    expect(_textColour(tester, find.text('Search your days')), _placeholder);
+    expect(_textColour(tester, find.text(findFieldName)), _placeholder);
 
     await _pumpDark(
       tester,
       Center(
-        child: SearchDayTile(view: _view, onTap: () {}),
+        child: PickChip.kind(
+          EntryType.text,
+          picked: false,
+          available: true,
+          onToggle: () {},
+        ),
       ),
     );
-    final DecoratedBox tile = tester.widget<DecoratedBox>(
-      find
-          .descendant(
-            of: find.byType(StickerCard),
-            matching: find.byType(DecoratedBox),
-          )
-          .first,
-    );
-    expect((tile.decoration as BoxDecoration).color, _cardWarm);
-    expect(_textColour(tester, find.textContaining('July 15')), _mutedDeep);
+    expect(_textColour(tester, find.text('Notes')), _ink);
   });
 
   testWidgets('settings tab rail draws its dark colours', (

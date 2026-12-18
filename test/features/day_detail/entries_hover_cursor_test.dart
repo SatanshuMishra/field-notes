@@ -21,10 +21,11 @@ import 'package:field_notes/features/log_viewer/video_viewer_view.dart'
     show videoAspectProvider;
 import 'package:field_notes/features/notes/notes.dart'
     show notesMediaResolverProvider;
-import 'package:field_notes/features/search/search_day_tile.dart';
-import 'package:field_notes/features/search/search_day_view.dart';
-import 'package:field_notes/features/search/search_field.dart';
-import 'package:field_notes/features/search/search_providers.dart';
+import 'package:field_notes/features/search/find_filter.dart';
+import 'package:field_notes/features/search/find_phone_page.dart';
+import 'package:field_notes/features/search/find_pick_chip.dart';
+import 'package:field_notes/features/search/find_results_list.dart';
+import 'package:field_notes/features/search/find_session.dart';
 import 'package:field_notes/features/today/today_providers.dart';
 import 'package:field_notes/state/state.dart';
 
@@ -302,9 +303,7 @@ Future<void> _pumpPiece(WidgetTester tester, Widget body) async {
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
-      overrides: <Override>[
-        searchQueryProvider.overrideWith(() => _RainQuery()),
-      ],
+      overrides: <Override>[findSessionProvider.overrideWith(_RainSession.new)],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: fieldNotesTheme(platform: TargetPlatform.macOS),
@@ -315,10 +314,27 @@ Future<void> _pumpPiece(WidgetTester tester, Widget body) async {
   await tester.pump();
 }
 
-class _RainQuery extends SearchQuery {
+class _RainSession extends FindSession {
   @override
-  String build() => 'rain';
+  FindSessionState build() =>
+      super.build().copyWith(chosen: FindPicks(words: 'rain'));
 }
+
+final Day _rainDay = Day(
+  id: 'rain-day',
+  date: '2026-07-14',
+  createdAt: 0,
+  updatedAt: 0,
+);
+
+final Entry _rainEntry = Entry(
+  id: 'rain-entry',
+  dayId: 'rain-day',
+  type: EntryType.text,
+  textContent: 'Rain on the roof',
+  createdAt: DateTime(2026, 7, 14, 9).millisecondsSinceEpoch,
+  updatedAt: 0,
+);
 
 class _VoiceBodyPiece extends StatelessWidget {
   const _VoiceBodyPiece({required this.resolver, required this.player});
@@ -381,19 +397,40 @@ Widget _pieces(MediaResolver resolver, FakeEntryAudioPlayer player) =>
             const SizedBox(height: 16),
             SizedBox(
               width: 420,
-              child: SearchDayTile(
-                view: const SearchDayView(
-                  date: '2026-07-14',
-                  mood: null,
-                  entryCount: 1,
-                  preview: 'Rain on the roof',
-                  searchText: 'rain on the roof',
+              height: 200,
+              child: FindResultsList(
+                results: FindResults(
+                  groups: <FindDayGroup>[
+                    FindDayGroup(
+                      day: _rainDay,
+                      logs: <FindLog>[
+                        FindLog(
+                          entry: _rainEntry,
+                          day: _rainDay,
+                          line: 'Rain on the roof',
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                onTap: () {},
+                words: 'rain',
+                today: DateTime(2026, 7, 20),
+                sort: FindSort.newestFirst,
+                onSort: (FindSort sort) {},
+                onClearAll: () {},
+                onOpenLog: (String id) {},
+                showsHeader: false,
               ),
             ),
             const SizedBox(height: 16),
-            const SizedBox(width: 420, child: SearchField()),
+            PickChip.kind(
+              EntryType.voice,
+              picked: false,
+              available: true,
+              onToggle: () {},
+            ),
+            const SizedBox(height: 16),
+            SizedBox(width: 420, child: FindWordsField(onSubmitted: () {})),
           ],
         ),
       ),
@@ -540,22 +577,31 @@ void main() {
           radius: 11,
         ),
         _Row(
-          'Tuesday, July 14, Rain on the roof, 1 entry',
-          find.byType(SearchDayTile),
+          '9:00 AM · note, Rain on the roof',
+          find.byKey(findResultRowKey('rain-entry')),
           _lightRow,
           _Shape.rounded,
-          radius: 16,
-          labelMatcher: allOf(
-            startsWith('Tuesday, July 14'),
-            endsWith('Rain on the roof, 1 entry'),
-          ),
+          radius: 10,
+          labelMatcher: endsWith('Rain on the roof'),
         ),
         _Row(
-          'Clear search',
-          _pressableAt(find.byKey(searchClearFaceKey)),
+          'Voice',
+          find
+              .descendant(
+                of: find.byType(PickChip),
+                matching: find.byType(Pressable),
+              )
+              .first,
           _lightRow,
           _Shape.rounded,
           radius: 20,
+        ),
+        _Row(
+          'Clear search',
+          find.byKey(findClearSearchKey),
+          _lightRow,
+          _Shape.rounded,
+          radius: 18,
         ),
       ]);
 
