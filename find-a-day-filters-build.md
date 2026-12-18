@@ -1,7 +1,7 @@
 # find-a-day-filters-build: Build the approved filter-first Find a day
 Status: parked
-Updated: 2026-12-18T07:54:29.924Z
-Next ids: c1 D5 R3 S2
+Updated: 2026-12-18T07:54:30.502Z
+Next ids: c1 D6 R3 S2
 
 ## Goal
 
@@ -23,6 +23,7 @@ The drive entered integrate and runs it next.
 - D2 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D3 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D4 lead: integrate unproven: review: The suite now writes a JUnit report, so lighthouse can class the four golden failures that also fail on core as already there; the profile's inline converter is new code for review.
+- D5 lead: integrate fail: retry: An interrupted lighthouse launch left run-2 non-empty; moved it aside in the run home so integrate can launch into an empty run-2.
 
 ## Open risks
 
