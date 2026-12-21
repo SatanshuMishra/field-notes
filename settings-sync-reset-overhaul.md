@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-21T23:09:28.611Z
+Updated: 2026-12-21T23:09:32.236Z
 Next ids: c9 D2 R4 S1
 
 ## Goal
@@ -24,7 +24,7 @@ The owner approved the read-back. The spec, the 22 Steps with their tasks, the g
 
 ## Next step
 
-The drive entered plan and runs it next.
+The drive entered build and runs it next.
 
 ## Decisions in force
 
