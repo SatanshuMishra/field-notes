@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-21T21:55:58.800Z
+Updated: 2026-12-21T22:29:29.742Z
 Next ids: c9 D1 R3 S1
 
 ## Goal
@@ -20,11 +20,11 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-The one interview round is with the owner and nothing is built. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there). With sync off the reset never asks for typing. The sync icon arrowheads are 3 units off in `lib/design/icons/settings_icons.dart`. Start syncing paints `colors.page` instead of the app background. The Voice page reuses the recorder pop-up rows.
+The owner answered the interview round: five changes to the mock-ups, and every other recommended answer approved; all are in the decisions file and the mock-ups are redrawn. Nothing is built. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there). With sync off the reset never asks for typing. The sync icon arrowheads are 3 units off in `lib/design/icons/settings_icons.dart`. Start syncing paints `colors.page` instead of the app background. The Voice page reuses the recorder pop-up rows.
 
 ## Next step
 
-Wait for the owner's answers to the interview round (I1-I3, Q1-Q13, each with a recommendation; "yes" accepts all). Then save each to the decisions file, design the seams, criteria and Steps in the record, and hold the read-back for approval.
+Design the seams, criteria and Steps in docs/specs/settings-sync-reset-overhaul.record.json for the five pull requests, run the interphase checks (surface_probe, lock_feasibility, check_record --complete), then hold the read-back for approval.
 
 ## Decisions in force
 
