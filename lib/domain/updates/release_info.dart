@@ -196,16 +196,35 @@ final class ReleaseInfo {
 String releaseFileVersion(ReleaseInfo release) =>
     release.tag.startsWith('v') ? release.tag.substring(1) : release.tag;
 
-String? platformAssetName(TargetPlatform platform, ReleaseInfo release) {
+String? platformAssetName(
+  TargetPlatform platform,
+  ReleaseInfo release, {
+  bool windowsOnArm = false,
+}) {
   final String version = releaseFileVersion(release);
   return switch (platform) {
     TargetPlatform.macOS => 'field-notes-$version-macos.dmg',
-    TargetPlatform.windows => 'field-notes-$version-windows-x64-setup.exe',
+    TargetPlatform.windows => _windowsAssetName(
+      version,
+      release,
+      windowsOnArm: windowsOnArm,
+    ),
     TargetPlatform.android => 'field-notes-$version-android.apk',
     TargetPlatform.iOS ||
     TargetPlatform.linux ||
     TargetPlatform.fuchsia => null,
   };
+}
+
+String _windowsAssetName(
+  String version,
+  ReleaseInfo release, {
+  required bool windowsOnArm,
+}) {
+  final String armName = 'field-notes-$version-windows-arm64-setup.exe';
+  return windowsOnArm && release.asset(armName) != null
+      ? armName
+      : 'field-notes-$version-windows-x64-setup.exe';
 }
 
 Uri? _absoluteUri(Object? value) {
