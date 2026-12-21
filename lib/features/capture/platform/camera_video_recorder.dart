@@ -1794,10 +1794,7 @@ class CameraMacosVideoRecorder implements VideoRecorder, AudioInputSelectable {
     _owned = _owned.withoutMovies();
     _listenForMovieStart(controller);
     try {
-      await controller.recordVideo(
-        maxVideoDuration: videoHardCapSeconds,
-        enableAudio: false,
-      );
+      await controller.recordVideo(enableAudio: false);
     } catch (error) {
       throw VideoRecorderException(videoStartMessage, cause: error);
     }
@@ -1993,7 +1990,6 @@ const Set<String> _cameraRefusalCodes = <String>{
   'CameraAccessRestricted',
 };
 
-const double videoHardCapSeconds = 30 * 60;
 const Duration cameraStartTimeout = Duration(seconds: 12);
 const Duration movieStartTimeout = Duration(seconds: 2);
 const Duration _warmOpenWait = Duration(seconds: 3);
