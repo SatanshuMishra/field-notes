@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-21T21:55:17.707Z
+Updated: 2026-12-21T21:55:58.800Z
 Next ids: c9 D1 R3 S1
 
 ## Goal
@@ -20,13 +20,11 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-Grounding is finished and nothing is built. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there). With sync off the reset never asks for typing. The sync icon arrowheads are 3 units off in `lib/design/icons/settings_icons.dart`. Start syncing paints `colors.page` instead of the app background. The Voice page reuses the recorder pop-up rows.
-
-Mock-ups: https://claude.ai/artifact/GDPquFvHeYKyrLpcvReoRe (20 boards). Interphase files: `docs/specs/settings-sync-reset-overhaul.*`.
+The one interview round is with the owner and nothing is built. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there). With sync off the reset never asks for typing. The sync icon arrowheads are 3 units off in `lib/design/icons/settings_icons.dart`. Start syncing paints `colors.page` instead of the app background. The Voice page reuses the recorder pop-up rows.
 
 ## Next step
 
-Take the owner's answers to the one interview round, save each to docs/specs/settings-sync-reset-overhaul.decisions.md, design the seams, criteria and Steps in the record, then hold the read-back for approval.
+Wait for the owner's answers to the interview round (I1-I3, Q1-Q13, each with a recommendation; "yes" accepts all). Then save each to the decisions file, design the seams, criteria and Steps in the record, and hold the read-back for approval.
 
 ## Decisions in force
 
@@ -38,3 +36,7 @@ Take the owner's answers to the one interview round, save each to docs/specs/set
 ## Settled, do not reopen
 
 ## Where the details live
+
+- https://claude.ai/artifact/GDPquFvHeYKyrLpcvReoRe: mock-ups of the reset, sync set-up, Settings and recorder screens
+- `docs/specs/settings-sync-reset-overhaul.decisions.md`: the owner's settled answers
+- `docs/specs/settings-sync-reset-overhaul.record.json`: seams, criteria and Steps
