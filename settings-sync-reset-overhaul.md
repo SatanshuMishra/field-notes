@@ -1,7 +1,7 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-21T22:32:55.154Z
-Next ids: c9 D1 R4 S1
+Updated: 2026-12-21T22:49:46.403Z
+Next ids: c9 D2 R4 S1
 
 ## Goal
 
@@ -27,6 +27,8 @@ The owner answered the interview round: five changes to the mock-ups, and every 
 Design the seams, criteria and Steps in docs/specs/settings-sync-reset-overhaul.record.json for the five pull requests, run the interphase checks (surface_probe, lock_feasibility, check_record --complete), then hold the read-back for approval.
 
 ## Decisions in force
+
+- D1 hand-off: build the approved plan as five pull requests through the pipeline: Build the whole plan as one run with five pull requests; the Settings look goes last because it changes the same files as reset and sync set-up.
 
 ## Open risks
 
