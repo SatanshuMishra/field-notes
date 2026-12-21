@@ -1,7 +1,7 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-21T21:35:39.657Z
-Next ids: c9 D1 R1 S1
+Updated: 2026-12-21T21:55:17.707Z
+Next ids: c9 D1 R3 S1
 
 ## Goal
 
@@ -20,15 +20,20 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-Not started.
+Grounding is finished and nothing is built. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there). With sync off the reset never asks for typing. The sync icon arrowheads are 3 units off in `lib/design/icons/settings_icons.dart`. Start syncing paints `colors.page` instead of the app background. The Voice page reuses the recorder pop-up rows.
+
+Mock-ups: https://claude.ai/artifact/GDPquFvHeYKyrLpcvReoRe (20 boards). Interphase files: `docs/specs/settings-sync-reset-overhaul.*`.
 
 ## Next step
 
-Prove the reset cause with a failing test, then invoke interphase in the full lane with the owner's request ending "Interview me first." and hold the one interview round.
+Take the owner's answers to the one interview round, save each to docs/specs/settings-sync-reset-overhaul.decisions.md, design the seams, criteria and Steps in the record, then hold the read-back for approval.
 
 ## Decisions in force
 
 ## Open risks
+
+- R1 Which file Windows refuses to delete during a reset is unconfirmed; test it in the lab with a build from this run. Bears on c2.
+- R2 Whether the app compiles and runs as ARM64 Windows is untested; plugins compile with warnings as errors there. Bears on c8.
 
 ## Settled, do not reopen
 
