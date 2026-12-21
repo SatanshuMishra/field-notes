@@ -1,7 +1,7 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-21T22:29:29.742Z
-Next ids: c9 D1 R3 S1
+Updated: 2026-12-21T22:32:55.154Z
+Next ids: c9 D1 R4 S1
 
 ## Goal
 
@@ -29,6 +29,8 @@ Design the seams, criteria and Steps in docs/specs/settings-sync-reset-overhaul.
 ## Decisions in force
 
 ## Open risks
+
+- R3 The sync server refuses files over 2 GB (about 70 minutes of video) and the owner put server changes out of scope, so longer videos stay on the recording device; the read-back must say so. Bears on c6.
 
 - R1 Which file Windows refuses to delete during a reset is unconfirmed; test it in the lab with a build from this run. Bears on c2.
 - R2 Whether the app compiles and runs as ARM64 Windows is untested; plugins compile with warnings as errors there. Bears on c8.
