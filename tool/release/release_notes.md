@@ -6,7 +6,9 @@ Open `field-notes-<version>-macos.dmg` and drag Field Notes into Applications. T
 
 ### Windows
 
-Run `field-notes-<version>-windows-x64-setup.exe`. The installer is not code-signed, so SmartScreen warns before it starts: choose More info, then Run anyway. Field Notes installs for the current user only, needs no administrator rights, and adds a Field Notes shortcut to the Start menu. Remove it from Settings > Apps.
+There are two installers. `field-notes-<version>-windows-x64-setup.exe` is for most PCs, and `field-notes-<version>-windows-arm64-setup.exe` is for PCs with an ARM processor, such as Snapdragon ones. To see which one your PC has, open Settings > System > About and read System type.
+
+Run the installer for your PC. It is not code-signed, so SmartScreen warns before it starts: choose More info, then Run anyway. Field Notes installs for the current user only, needs no administrator rights, and adds a Field Notes shortcut to the Start menu. Remove it from Settings > Apps.
 
 ### Android
 
