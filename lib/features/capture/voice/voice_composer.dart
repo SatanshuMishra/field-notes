@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:field_notes/data/media/media_work_budget.dart';
 import 'package:field_notes/design/feedback/toast.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/services/sound_service.dart';
@@ -12,7 +16,9 @@ import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
 import 'package:field_notes/features/capture/core/capture_day_line.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
 import 'package:field_notes/features/capture/core/capture_route.dart';
+import 'package:field_notes/features/capture/core/recording_space.dart';
 import 'package:field_notes/features/capture/core/recording_wake_hold.dart';
+import 'package:field_notes/features/capture/core/take_watch.dart';
 import 'package:field_notes/features/capture/immersive/immersive.dart';
 import 'package:field_notes/features/entry_cards/compact/log_preview.dart'
     show suggestedLogName;
@@ -76,6 +82,8 @@ class _VoiceComposerConnectorState
   bool _takeHeardSound = true;
   VoicePeakSampler? _sampler;
   StreamSubscription<double>? _levelFeed;
+  TakeWatch? _takeWatch;
+  late final Future<Directory> _takeFolder = _findTakeFolder();
   late final RecordingWakeHold _wakeHold;
 
   late final VoiceRecorder _recorder;
@@ -129,6 +137,7 @@ class _VoiceComposerConnectorState
     _stopTicker();
     _cancelBreath();
     _stopFeedingSampler();
+    _endTakeWatch();
     _wakeHold.dispose();
     if (!_closing && _phase.isTaking) {
       unawaited(_recorder.cancel().catchError((Object _) {}));
@@ -145,8 +154,56 @@ class _VoiceComposerConnectorState
         return;
       }
       setState(() => _elapsed = _recorder.elapsed);
+      _takeWatch?.tick();
     });
   }
+
+  Future<Directory> _findTakeFolder() async {
+    try {
+      return await getTemporaryDirectory();
+    } on MissingPluginException catch (error) {
+      debugPrint('Voice take folder unknown, using system temp: $error');
+      return Directory.systemTemp;
+    } on PlatformException catch (error) {
+      debugPrint('Voice take folder unknown, using system temp: $error');
+      return Directory.systemTemp;
+    }
+  }
+
+  void _watchTake(VoiceRecorder recorder) {
+    _endTakeWatch();
+    final TakeWatch watch = TakeWatch(
+      elapsed: () => recorder.elapsed,
+      levels: recorder.level,
+      hearing: recorder.hearing,
+      storage: ref.read(deviceStorageProvider),
+      takeFolder: null,
+      bytesPerMinute: RecordingRate.voice.bytesPerMinute,
+      pauseTake: _pauseForWatch,
+      temporaryFolder: () => _takeFolder,
+    );
+    watch.notice.addListener(_onTakeNotice);
+    _takeWatch = watch;
+    watch.start(hearingNow: recorder.hearingNow);
+  }
+
+  void _endTakeWatch() {
+    final TakeWatch? watch = _takeWatch;
+    _takeWatch = null;
+    if (watch == null) {
+      return;
+    }
+    watch.notice.removeListener(_onTakeNotice);
+    watch.dispose();
+  }
+
+  void _onTakeNotice() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _pauseForWatch() => unawaited(_pause());
 
   void _stopTicker() {
     _elapsedTicker?.cancel();
@@ -240,6 +297,7 @@ class _VoiceComposerConnectorState
       _phase = VoiceRecorderPhase.recording;
       _elapsed = Duration.zero;
     });
+    _watchTake(recorder);
     _startTicker();
   }
 
@@ -262,6 +320,7 @@ class _VoiceComposerConnectorState
     _pending = false;
     _stopTicker();
     _stopFeedingSampler();
+    _takeWatch?.pause();
     if (!mounted) {
       return;
     }
@@ -296,6 +355,7 @@ class _VoiceComposerConnectorState
       _phase = VoiceRecorderPhase.recording;
       _errorMessage = null;
     });
+    _takeWatch?.resume();
     _startTicker();
   }
 
@@ -306,12 +366,15 @@ class _VoiceComposerConnectorState
     final VoiceRecorderPhase previous = _phase;
     _stopTicker();
     _stopFeedingSampler();
+    _takeWatch?.pause();
     setState(() {
       _phase = VoiceRecorderPhase.saving;
       _errorMessage = null;
     });
     final VoiceRecorder recorder = _recorder;
     _takeHeardSound = recorder.takeHeardSound;
+    final Duration takeTimeout =
+        widget.saveTimeout + mediaWorkBudget(recorder.elapsed);
     final Future<VoiceRecording> stopping = recorder.stop();
     final Future<String> saving = stopping.then(
       (VoiceRecording recording) => _capture(
@@ -323,8 +386,8 @@ class _VoiceComposerConnectorState
     saving.ignore();
     String? entryId;
     try {
-      await stopping.timeout(widget.saveTimeout);
-      entryId = await saving.timeout(widget.saveTimeout);
+      await stopping.timeout(takeTimeout);
+      entryId = await saving.timeout(takeTimeout);
     } on TimeoutException {
       _failBackTo(previous, voiceSaveTimeoutMessage);
     } on VoiceRecorderException catch (error) {
@@ -342,6 +405,7 @@ class _VoiceComposerConnectorState
   }
 
   Future<void> _keep(String entryId) async {
+    _endTakeWatch();
     _keptEntryId = entryId;
     _wakeHold.update(live: false);
     _elapsed = _recorder.elapsed;
@@ -538,6 +602,7 @@ class _VoiceComposerConnectorState
     _cancelBreath();
     _stopTicker();
     _stopFeedingSampler();
+    _endTakeWatch();
     await _recorder.cancel();
     if (!mounted) {
       return;
@@ -586,6 +651,7 @@ class _VoiceComposerConnectorState
       levels: _recorder.level,
       savingText: voiceSavingStatus,
       hearing: _recorder.hearingNow,
+      notice: _takeWatch?.notice.value,
       kept: _keptName(),
       dayLine: _dayLine(),
     );
