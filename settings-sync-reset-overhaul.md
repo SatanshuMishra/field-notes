@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-21T22:53:18.743Z
+Updated: 2026-12-21T22:53:38.890Z
 Next ids: c9 D2 R4 S1
 
 ## Goal
@@ -45,4 +45,5 @@ Fix what the spec review reports, verify the tree with tree_guard, set the recor
 - `docs/specs/settings-sync-reset-overhaul.decisions.md`: the owner's settled answers
 - `docs/specs/settings-sync-reset-overhaul.record.json`: seams, criteria and Steps
 - `docs/specs/settings-sync-reset-overhaul.md`: the spec
-- `~/.mitosis/fireplace/prototypes/settings-sync-reset-overhaul`: the approved mock-ups as files the builders can open
+- `~/.mitosis/fireplace/prototypes/settings-sync-reset-overhaul`: the approved mock-ups and the test that proved the reset causes, for the builders
+- `~/.mitosis/fireplace/settings-sync-reset-overhaul/facts.json`: the pull request facts pipeline setup reads
