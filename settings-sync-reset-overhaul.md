@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-21T22:49:46.403Z
+Updated: 2026-12-21T22:53:18.743Z
 Next ids: c9 D2 R4 S1
 
 ## Goal
@@ -20,11 +20,11 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-The owner answered the interview round: five changes to the mock-ups, and every other recommended answer approved; all are in the decisions file and the mock-ups are redrawn. Nothing is built. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there). With sync off the reset never asks for typing. The sync icon arrowheads are 3 units off in `lib/design/icons/settings_icons.dart`. Start syncing paints `colors.page` instead of the app background. The Voice page reuses the recorder pop-up rows.
+The owner approved the read-back. The spec, the 22 Steps with their tasks, the glossary terms and ADRs 0017 and 0018 are written and pass the interphase checks; one spec review is running. Nothing is built. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there). With sync off the reset never asks for typing. The sync icon arrowheads are 3 units off in `lib/design/icons/settings_icons.dart`. Start syncing paints `colors.page` instead of the app background. The Voice page reuses the recorder pop-up rows.
 
 ## Next step
 
-Design the seams, criteria and Steps in docs/specs/settings-sync-reset-overhaul.record.json for the five pull requests, run the interphase checks (surface_probe, lock_feasibility, check_record --complete), then hold the read-back for approval.
+Fix what the spec review reports, verify the tree with tree_guard, set the record to handed-off, run pipeline setup and pipeline drive start for slug settings-sync-reset-overhaul.
 
 ## Decisions in force
 
@@ -32,7 +32,7 @@ Design the seams, criteria and Steps in docs/specs/settings-sync-reset-overhaul.
 
 ## Open risks
 
-- R3 The sync server refuses files over 2 GB (about 70 minutes of video) and the owner put server changes out of scope, so longer videos stay on the recording device; the read-back must say so. Bears on c6.
+- R3 The sync server refuses files over 2 GB (about 70 minutes of video) and the owner put server changes out of scope, so longer videos stay on the recording device and the app says so. Bears on c6.
 
 - R1 Which file Windows refuses to delete during a reset is unconfirmed; test it in the lab with a build from this run. Bears on c2.
 - R2 Whether the app compiles and runs as ARM64 Windows is untested; plugins compile with warnings as errors there. Bears on c8.
@@ -44,3 +44,5 @@ Design the seams, criteria and Steps in docs/specs/settings-sync-reset-overhaul.
 - https://claude.ai/artifact/GDPquFvHeYKyrLpcvReoRe: mock-ups of the reset, sync set-up, Settings and recorder screens
 - `docs/specs/settings-sync-reset-overhaul.decisions.md`: the owner's settled answers
 - `docs/specs/settings-sync-reset-overhaul.record.json`: seams, criteria and Steps
+- `docs/specs/settings-sync-reset-overhaul.md`: the spec
+- `~/.mitosis/fireplace/prototypes/settings-sync-reset-overhaul`: the approved mock-ups as files the builders can open
