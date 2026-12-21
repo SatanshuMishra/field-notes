@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-21T23:09:34.034Z
+Updated: 2026-12-21T23:09:46.258Z
 Next ids: c9 D2 R6 S1
 
 ## Goal
@@ -48,4 +48,4 @@ When pipeline drive wait returns, tell the owner its next sentence and the open 
 - `docs/specs/settings-sync-reset-overhaul.record.json`: seams, criteria and Steps
 - `docs/specs/settings-sync-reset-overhaul.md`: the spec
 - `~/.mitosis/fireplace/prototypes/settings-sync-reset-overhaul`: the approved mock-ups and the test that proved the reset causes, for the builders
-- `~/.mitosis/fireplace/settings-sync-reset-overhaul/facts.json`: the pull request facts pipeline setup reads
+- `~/.mitosis/fireplace/settings-sync-reset-overhaul/`: the run home, with the charter and the pull request facts
