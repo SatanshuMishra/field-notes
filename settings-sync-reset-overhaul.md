@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T07:51:13.588Z
+Updated: 2026-12-22T07:52:53.845Z
 Next ids: c9 D6 R9 S1
 
 ## Goal
@@ -24,7 +24,7 @@ The drive holds the run on branch feat/settings-sync-reset-overhaul, where both 
 
 ## Next step
 
-The drive entered feature-pr and runs it next.
+The drive entered draft-pr and the run has ended: draft FEATURE pull request; defects remain: msp reset round 4 blocked: U1: the suite fails on python default with tests that do not fail on the base: test/accessibility/settings_sweep_test.dart: every settings state loads and matches its baseline matches the android-dark baseline; test/accessibility/settings_sweep_test.dart: every settings state loads and matches its baseline matches the android-light baseline; test/accessibility/settings_sweep_test.dart: every settings state loads and matches its baseline matches the macos-dark baseline; test/accessibility/settings_sw. After the owner merges it, pipeline drive event --name feature-merged runs clean-up.
 
 ## Decisions in force
 
