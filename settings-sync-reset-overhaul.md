@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T06:30:09.890Z
+Updated: 2026-12-22T06:37:24.500Z
 Next ids: c9 D5 R8 S1
 
 ## Goal
@@ -9,22 +9,22 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Done when
 
-- [ ] c1 The Sync & storage icon draws correctly on the Android settings page and everywhere else it appears
-- [ ] c2 Reset application asks for confirmation every time and lands on the first onboarding page after one confirmation on Android, Windows and macOS
-- [ ] c3 Deleting from everywhere needs a second, separate confirmation
-- [ ] c4 The server address starts with https:// and the invite code formats itself when typed or pasted
-- [ ] c5 The 8 pairing words read in the same column order on both devices
+- [x] c1 The Sync & storage icon draws correctly on the Android settings page and everywhere else it appears evidence: seen in the lab on Android, Windows and macOS on 2026-12-22
+- [x] c2 Reset application asks for confirmation every time and lands on the first onboarding page after one confirmation on Android, Windows and macOS evidence: lab runs on all three on 2026-12-22, with an undeletable file on Windows and macOS
+- [x] c3 Deleting from everywhere needs a second, separate confirmation evidence: lab run on Windows against a lab relay, account shown as erased
+- [x] c4 The server address starts with https:// and the invite code formats itself when typed or pasted evidence: typed on Windows and Android, pasted on Windows, both codes accepted by a lab relay
+- [x] c5 The 8 pairing words read in the same column order on both devices evidence: both pages seen on Windows, the entry page on Android
 - [ ] c6 Voice and video recordings have no 30-minute limit and auto-pause after repeated silence warnings
 - [ ] c7 Every Settings modal, the Start syncing page and the Voice page match the app's look on phone and desktop
 - [ ] c8 A release ships a native Windows ARM64 build that installs and runs
 
 ## Where things stand
 
-The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; the owner merged pull requests 437 and 438 into it on 2026-12-22 and the drive is in post-merge. Nothing is in main. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding. Confirmed on Windows 11 ARM64 in the lab on 2026-12-22: the released code never left the Data page with a journal photo held open, while the pull request 437 build reached onboarding after one typed confirmation and removed the leftover at the next start. Sign-up, the invite code typed and pasted, the 8-word order, the saved phrase and Delete from everywhere (two confirmations, account erased on a lab relay) also passed there.
+The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; the owner merged pull requests 437 and 438 into it on 2026-12-22, the drive restored the 10 baselines (commit 473c64ea) and is in integrate. Nothing is in main. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding. Confirmed on Windows 11 ARM64 in the lab on 2026-12-22: the released code never left the Data page with a journal photo held open, while the pull request 437 build reached onboarding after one typed confirmation and removed the leftover at the next start. Sign-up, the invite code typed and pasted, the 8-word order, the saved phrase and Delete from everywhere (two confirmations, account erased on a lab relay) also passed there. Android 17 passed both of the owner's reset cases, the icon, the Start syncing page, the invite code and the 8-word order (sync pages on a local build with `fieldNotesSelfUpdate=true`, because CI's pull request build is the Play version without sync). macOS 26 passed the reset with an undeletable file. Recording and silence pausing are unchecked in the lab, which has no working microphone. Letters on the Data page look garbled in the macOS lab machine in both 1.16.0 and the new build, so this change did not cause it.
 
 ## Next step
 
-The drive entered integrate and runs it next.
+When the drive opens the FEATURE pull request, install and test the ARM build its CI makes, then tell the owner whether it is safe to merge.
 
 ## Decisions in force
 
@@ -40,9 +40,7 @@ The drive entered integrate and runs it next.
 - R1 Which file Windows refused to delete on the owner's own PC is unknown; the lab test held a journal photo, and the new reset no longer depends on any file being deletable. Bears on c2.
 - R2 The ARM64 installer of pull request 438 installs and runs natively in the lab (every app file ARM64), but that build has the old reset code; the first ARM build with all changes comes from the FEATURE pull request's CI and is untested. Bears on c8.
 - R4 mitosis built reset, sync set-up, recording and the Settings look as one branch, `mitosis/reset`, so the owner gets two part pull requests instead of the five approved, and those four areas can only merge together. Bears on c7.
-- R5 The lab test with a recreated locked file, first on Windows ARM, then Android and macOS, is not part of the drive and still has to be run on a build of this branch. Bears on c2.
 - R6 Measured in the lab: with a server that accepts connections and never answers, Reset this PC stays greyed out for just over 30 seconds with no sign of progress, then reaches onboarding. Show progress and stop waiting for the server. Bears on c2.
-- R7 10 accessibility sweep tests fail on `mitosis/reset` only because mitosis restored their baseline files (commit 3f15da2d); with the files of a44b96fd put back all 294 tests of the three suites pass. Put them back on the FEATURE branch after the parts merge, before main. Bears on c7.
 
 ## Settled, do not reopen
 
