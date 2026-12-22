@@ -1,7 +1,7 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-22T04:04:59.486Z
-Next ids: c9 D3 R6 S1
+Updated: 2026-12-22T04:11:30.440Z
+Next ids: c9 D3 R7 S1
 
 ## Goal
 
@@ -20,11 +20,11 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; review round 1 confirmed 5 blockers on `mitosis/reset` and 1 on `mitosis/windows-arm`, which the run lead is fixing. Both branches are local only: nothing is pushed, no CI has run, nothing is merged. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there).
+The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; the run lead fixed all 6 blockers of review round 1, each with a test, and review round 2 is judging both branches. Both branches are local only: nothing is pushed, no CI has run, nothing is merged. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there).
 
 ## Next step
 
-The drive entered review and runs it next.
+When pipeline drive wait returns, tell the owner its next sentence and the pull request links.
 
 ## Decisions in force
 
@@ -39,6 +39,7 @@ The drive entered review and runs it next.
 - R2 Whether the app compiles and runs as ARM64 Windows is untested; plugins compile with warnings as errors there. Bears on c8.
 - R4 mitosis built reset, sync set-up, recording and the Settings look as one branch, `mitosis/reset`, so the owner gets two part pull requests instead of the five approved, and those four areas can only merge together. Bears on c7.
 - R5 The lab test with a recreated locked file, first on Windows ARM, then Android and macOS, is not part of the drive and still has to be run on a build of this branch. Bears on c2.
+- R6 The reset waits for the server to drop the device with no 10-second limit, only the 30-second limit of each request, so a server that does not answer can hold the welcome pages back about 30 seconds; time it in the lab. Bears on c2.
 
 ## Settled, do not reopen
 
