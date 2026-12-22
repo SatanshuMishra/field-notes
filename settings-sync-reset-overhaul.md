@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T08:42:02.097Z
+Updated: 2026-12-22T08:42:13.651Z
 Next ids: c9 D6 R11 S1
 
 ## Goal
@@ -24,9 +24,7 @@ The run ended with FEATURE pull request 439 open as a draft, every check green o
 
 ## Next step
 
-The owner marks FEATURE pull request 439 ready and merges it. When they say it merged: resume this thread, fetch, send the drive the feature-merged event for this slug, wait for clean-up, then fix the late recovery phrase line as its own small change cut from main.
-
-Needs: R9.
+The drive entered clean-up and runs it next.
 
 ## Decisions in force
 
