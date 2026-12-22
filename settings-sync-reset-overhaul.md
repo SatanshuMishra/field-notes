@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T09:20:55.686Z
+Updated: 2026-12-22T09:21:04.499Z
 Next ids: c9 D6 R11 S1
 
 ## Goal
@@ -24,9 +24,7 @@ All of the approved work is in main through pull requests 439 and 440 and the ru
 
 ## Next step
 
-When release run 51016771181 ends, check that the 1.17.0 release page holds the macOS, Windows, Windows ARM and Android files and that Play has the draft, then tick c8 and tell the owner.
-
-Needs: R10.
+The owner rolls out the Google Play draft and tries a recording with a real microphone, past 30 minutes and through 10 quiet minutes. Tick c6 on what they see, then ask whether the Settings look (c7) is right on their own phone and computer, and close the thread.
 
 ## Decisions in force
 
