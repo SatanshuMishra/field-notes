@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T09:21:04.499Z
+Updated: 2026-12-22T09:43:57.919Z
 Next ids: c9 D6 R11 S1
 
 ## Goal
@@ -24,7 +24,7 @@ All of the approved work is in main through pull requests 439 and 440 and the ru
 
 ## Next step
 
-The owner rolls out the Google Play draft and tries a recording with a real microphone, past 30 minutes and through 10 quiet minutes. Tick c6 on what they see, then ask whether the Settings look (c7) is right on their own phone and computer, and close the thread.
+Ask the owner whether to fix the stalled update check: in the lab, 1.16.0 updating to 1.17.0 stayed on Checking the download for over three minutes until its window was hidden, because release_verifier.dart hashes the file on the thread that draws. Then the owner rolls out the Google Play draft and tries a recording with a real microphone (c6), and says whether the Settings look (c7) is right.
 
 ## Decisions in force
 
