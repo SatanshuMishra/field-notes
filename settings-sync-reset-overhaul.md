@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-22T05:13:03.802Z
+Updated: 2026-12-22T05:13:23.439Z
 Next ids: c9 D4 R8 S1
 
 ## Goal
@@ -20,11 +20,11 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; the 6 blockers of review round 1 are fixed and round 2 passed both branches. The ship step is running: `mitosis/windows-arm` is pushed and `mitosis/reset` is in its acceptance gate. No pull request is open, no CI has run, nothing is merged. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there).
+The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; review passed both branches except for R7. The ship step is running: `mitosis/windows-arm` is pushed and `mitosis/reset` is in its acceptance gate. No pull request is open, no CI has run, nothing is merged. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there).
 
 ## Next step
 
-The drive entered ship and runs it next.
+When pipeline drive wait returns, tell the owner its next sentence, the pull request links, and whether the draft of the main app part is safe to merge, after confirming what R7's blocker is.
 
 ## Decisions in force
 
