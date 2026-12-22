@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-22T02:42:45.246Z
+Updated: 2026-12-22T02:42:59.592Z
 Next ids: c9 D2 R6 S1
 
 ## Goal
@@ -20,11 +20,11 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; review round 1 confirmed 5 blockers on `mitosis/reset` and 1 on `mitosis/windows-arm`, which the run lead is fixing. Both branches are local only: nothing is pushed, no CI has run, nothing is merged. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there). With sync off the reset never asks for typing. The sync icon arrowheads are 3 units off in `lib/design/icons/settings_icons.dart`. Start syncing paints `colors.page` instead of the app background. The Voice page reuses the recorder pop-up rows.
+The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; review round 1 confirmed 5 blockers on `mitosis/reset` and 1 on `mitosis/windows-arm`, which the run lead is fixing. Both branches are local only: nothing is pushed, no CI has run, nothing is merged. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there).
 
 ## Next step
 
-The drive entered lead and runs it next.
+When pipeline drive wait returns, tell the owner its next sentence, the pull request links and what the 6 review blockers were.
 
 ## Decisions in force
 
