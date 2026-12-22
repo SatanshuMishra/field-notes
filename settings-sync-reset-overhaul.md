@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T06:38:13.564Z
+Updated: 2026-12-22T06:47:41.115Z
 Next ids: c9 D5 R9 S1
 
 ## Goal
@@ -20,11 +20,11 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-The drive holds the run on branch feat/settings-sync-reset-overhaul, where both part pull requests, 437 and 438, are merged and tested together before it opens the FEATURE pull request. Nothing is in main. The owner has the lab results and is asked not to merge the FEATURE pull request before its ARM build is tested, and whether R6 and R8 are fixed before or after that merge. Unchecked in the lab: recording and silence pausing (no working microphone) and the sync pages on macOS. CI's pull request APK is the Play version without sync; build with `flutter build apk --release -P fieldNotesSelfUpdate=true` to test sync pages on Android. Letters on the Data page look garbled on the macOS lab machine in 1.16.0 as well as the new build, so this change did not cause it; the owner is asked to look on a real Mac.
+The drive holds the run on branch feat/settings-sync-reset-overhaul, where both part pull requests, 437 and 438, are merged and tested together before it opens the FEATURE pull request. Nothing is in main. The owner has the lab results, is asked not to merge the FEATURE pull request before its ARM build is tested, and chose to have the silent-server wait and the cut-off word box fixed before that merge: both fixes are commits on the FEATURE branch, which the drive tests and reviews again. Unchecked in the lab: recording and silence pausing (no working microphone) and the sync pages on macOS. CI's pull request APK is the Play version without sync; build with `flutter build apk --release -P fieldNotesSelfUpdate=true` to test sync pages on Android. Letters on the Data page look garbled on the macOS lab machine in 1.16.0 as well as the new build, so this change did not cause it; the owner is asked to look on a real Mac.
 
 ## Next step
 
-When the drive opens the FEATURE pull request, install and test the ARM build its CI makes, then tell the owner whether it is safe to merge; fix R6 and R8 before or after that merge, as the owner answers.
+When the drive opens the FEATURE pull request, install and test the ARM build its CI makes, including the reset label with a silent server and the 8-word page in a small window, then tell the owner whether it is safe to merge.
 
 ## Decisions in force
 
@@ -40,8 +40,6 @@ When the drive opens the FEATURE pull request, install and test the ARM build it
 - R1 Which file Windows refused to delete on the owner's own PC is unknown; the lab test held a journal photo, and the new reset no longer depends on any file being deletable. Bears on c2.
 - R2 The ARM64 installer of pull request 438 installs and runs natively in the lab (every app file ARM64), but that build has the old reset code; the first ARM build with all changes comes from the FEATURE pull request's CI and is untested. Bears on c8.
 - R4 mitosis built reset, sync set-up, recording and the Settings look as one branch, `mitosis/reset`, so the owner gets two part pull requests instead of the five approved, and those four areas can only merge together. Bears on c7.
-- R6 With a sync server that accepts connections and never answers, Reset stays greyed out for just over 30 seconds with no sign of progress, then reaches onboarding (measured on Windows). The fix is to show progress and stop waiting for the server, without letting a late reply write sync state back. Bears on c2.
-- R8 In a short desktop window (seen at 1024x768 on Windows) the 8-word page is about a pixel taller than its scroll area, so the bottom outline of the word box is cut off; the scroll view in `join_window.dart` has no bottom padding. Bears on c7.
 
 ## Settled, do not reopen
 
