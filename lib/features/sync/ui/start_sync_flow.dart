@@ -2,6 +2,7 @@ import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/data/sync/enrolment/enrolment_service.dart';
 import 'package:field_notes/data/sync/relay_address.dart';
 import 'package:field_notes/design/feedback/feedback.dart';
+import 'package:field_notes/design/focus/field_focus_ring.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
@@ -73,8 +74,6 @@ const double _copyGap = 8;
 const double _copyStatusGap = 10;
 const double _panelRadius = 16;
 const double _flowButtonBorderWidth = 1.5;
-const double _fieldRingGap = 2;
-const FocusRingSurface _fieldRingSurface = FocusRingSurface.light;
 const EdgeInsets _panelPadding = EdgeInsets.fromLTRB(16, 16, 16, 18);
 
 bool syncFlowUsesSheet(BuildContext context) =>
@@ -413,7 +412,7 @@ class SyncFlowButton extends StatelessWidget {
   }
 }
 
-class SyncFlowField extends StatefulWidget {
+class SyncFlowField extends StatelessWidget {
   const SyncFlowField({
     super.key,
     required this.label,
@@ -438,76 +437,32 @@ class SyncFlowField extends StatefulWidget {
   final bool enableIMEPersonalizedLearning;
 
   @override
-  State<SyncFlowField> createState() => _SyncFlowFieldState();
-}
-
-class _SyncFlowFieldState extends State<SyncFlowField> {
-  late final FocusNode _focus = FocusNode(debugLabel: widget.label)
-    ..addListener(_onFocusChange);
-
-  void _onFocusChange() => setState(() {});
-
-  @override
-  void dispose() {
-    _focus
-      ..removeListener(_onFocusChange)
-      ..dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final double reach = _fieldRingGap + _fieldRingSurface.width;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         ExcludeSemantics(
-          child: Text(widget.label, style: context.textStyles.labelSans),
+          child: Text(label, style: context.textStyles.labelSans),
         ),
         const SizedBox(height: _labelGap),
-        Stack(
-          clipBehavior: Clip.none,
-          children: <Widget>[
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: phoneSheetButtonHeight,
-              ),
-              child: SettingsTextField(
-                controller: widget.controller,
-                focusNode: _focus,
-                hintText: widget.hintText,
-                keyboardType: widget.keyboardType,
-                enabled: widget.enabled,
-                onChanged: widget.onChanged,
-                semanticLabel: widget.label,
-                autocorrect: widget.autocorrect,
-                enableSuggestions: widget.enableSuggestions,
-                enableIMEPersonalizedLearning:
-                    widget.enableIMEPersonalizedLearning,
-              ),
+        FieldFocusRing(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: phoneSheetButtonHeight,
             ),
-            if (_focus.hasFocus)
-              Positioned(
-                left: -reach,
-                top: -reach,
-                right: -reach,
-                bottom: -reach,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: _fieldRingSurface.colorIn(context.colors),
-                        width: _fieldRingSurface.width,
-                      ),
-                      borderRadius:
-                          Shapes.buttonBorderRadius +
-                          BorderRadius.all(Radius.circular(reach)),
-                    ),
-                  ),
-                ),
-              ),
-          ],
+            child: SettingsTextField(
+              controller: controller,
+              hintText: hintText,
+              keyboardType: keyboardType,
+              enabled: enabled,
+              onChanged: onChanged,
+              semanticLabel: label,
+              autocorrect: autocorrect,
+              enableSuggestions: enableSuggestions,
+              enableIMEPersonalizedLearning: enableIMEPersonalizedLearning,
+            ),
+          ),
         ),
       ],
     );
@@ -654,19 +609,14 @@ class _StartSyncFlowState extends ConsumerState<StartSyncFlow> {
       return;
     }
     setState(() => _busy = true);
-    final RecoveryCopies copies = ref.read(recoveryCopiesProvider);
-    final String server = '${_server ?? ''}';
-    final RecoveryCopyOutcome outcome = switch (kind) {
-      _RecoveryCopyKind.picture => await copies.savePicture(
-        words: pending.words,
-        server: server,
-      ),
-      _RecoveryCopyKind.textFile => await copies.saveText(
-        words: pending.words,
-        server: server,
-      ),
-      _RecoveryCopyKind.clipboard => await copies.copy(words: pending.words),
-    };
+    final RecoveryCopyOutcome outcome;
+    try {
+      outcome = await _copyOutcome(pending, kind);
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
     if (!mounted) {
       return;
     }
@@ -674,7 +624,6 @@ class _StartSyncFlowState extends ConsumerState<StartSyncFlow> {
         ? _copyStatus
         : _CopyStatus.of(kind, outcome);
     setState(() {
-      _busy = false;
       _phraseSaved = _phraseSaved || outcome == RecoveryCopyOutcome.saved;
       _copyStatus = status;
     });
@@ -684,6 +633,30 @@ class _StartSyncFlowState extends ConsumerState<StartSyncFlow> {
         status.message,
         Directionality.of(context),
       );
+    }
+  }
+
+  Future<RecoveryCopyOutcome> _copyOutcome(
+    PendingEnrolment pending,
+    _RecoveryCopyKind kind,
+  ) async {
+    final RecoveryCopies copies = ref.read(recoveryCopiesProvider);
+    final String server = '${_server ?? ''}';
+    try {
+      return switch (kind) {
+        _RecoveryCopyKind.picture => await copies.savePicture(
+          words: pending.words,
+          server: server,
+        ),
+        _RecoveryCopyKind.textFile => await copies.saveText(
+          words: pending.words,
+          server: server,
+        ),
+        _RecoveryCopyKind.clipboard => await copies.copy(words: pending.words),
+      };
+    } on Exception catch (error) {
+      debugPrint('The recovery copy failed: ${error.runtimeType}');
+      return RecoveryCopyOutcome.failed;
     }
   }
 

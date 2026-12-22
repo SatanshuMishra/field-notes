@@ -1,3 +1,4 @@
+import 'package:field_notes/design/focus/field_focus_ring.dart';
 import 'package:field_notes/design/settings_fields/settings_fields.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:flutter/services.dart';
@@ -310,19 +311,21 @@ class _InviteCodeFieldState extends State<InviteCodeField> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        SettingsTextField(
-          controller: widget.controller,
-          hintText: inviteCodeFieldHint,
-          semanticLabel: widget.semanticLabel,
-          enabled: widget.enabled,
-          keyboardType: TextInputType.text,
-          textCapitalization: TextCapitalization.characters,
-          autocorrect: false,
-          enableSuggestions: false,
-          enableIMEPersonalizedLearning: false,
-          inputFormatters: <TextInputFormatter>[_formatter],
-          style: context.textStyles.bodySans.copyWith(
-            fontFamily: TypographyTokens.mono,
+        FieldFocusRing(
+          child: SettingsTextField(
+            controller: widget.controller,
+            hintText: inviteCodeFieldHint,
+            semanticLabel: widget.semanticLabel,
+            enabled: widget.enabled,
+            keyboardType: TextInputType.text,
+            textCapitalization: TextCapitalization.characters,
+            autocorrect: false,
+            enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
+            inputFormatters: <TextInputFormatter>[_formatter],
+            style: context.textStyles.bodySans.copyWith(
+              fontFamily: TypographyTokens.mono,
+            ),
           ),
         ),
         if (_showsMisread) ...<Widget>[

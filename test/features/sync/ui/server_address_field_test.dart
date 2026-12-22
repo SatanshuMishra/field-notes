@@ -1,4 +1,7 @@
+import 'package:field_notes/design/focus/field_focus_ring.dart';
+import 'package:field_notes/design/settings_fields/settings_fields.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
+import 'package:field_notes/features/sync/ui/invite_code_field.dart';
 import 'package:field_notes/features/sync/ui/server_address_field.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -170,4 +173,73 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     }
   });
+
+  testWidgets('a focused sync field shows the ink focus ring', (
+    WidgetTester tester,
+  ) async {
+    final TextEditingController address = TextEditingController();
+    final TextEditingController invite = TextEditingController();
+    addTearDown(address.dispose);
+    addTearDown(invite.dispose);
+    await tester.pumpWidget(
+      settingsHarness(
+        SizedBox(
+          width: 320,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ServerAddressField(controller: address),
+              const SizedBox(height: 24),
+              InviteCodeField(controller: invite),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.byKey(fieldFocusRingKey), findsNothing);
+
+    for (final Type field in <Type>[ServerAddressField, InviteCodeField]) {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(field),
+          matching: find.byType(EditableText),
+        ),
+      );
+      await tester.pump();
+
+      final Finder ring = find.descendant(
+        of: find.byType(field),
+        matching: find.byKey(fieldFocusRingKey),
+      );
+      expect(ring, findsOneWidget, reason: '$field');
+      final BoxDecoration decoration =
+          tester.widget<DecoratedBox>(ring).decoration as BoxDecoration;
+      final Border border = decoration.border! as Border;
+      expect(border.top.color, FieldNotesColors.light.ink, reason: '$field');
+      expect(
+        _contrast(border.top.color, FieldNotesColors.light.cardBright),
+        greaterThanOrEqualTo(3),
+        reason: '$field',
+      );
+      final Rect box = tester.getRect(
+        find.descendant(
+          of: find.byType(field),
+          matching: find.byType(SettingsTextField),
+        ),
+      );
+      expect(tester.getRect(ring).contains(box.topLeft), isTrue);
+      expect(tester.getRect(ring).contains(box.bottomRight), isTrue);
+    }
+    expect(find.byKey(fieldFocusRingKey), findsOneWidget);
+  });
+}
+
+double _contrast(Color a, Color b) {
+  final double lighter = a.computeLuminance() > b.computeLuminance()
+      ? a.computeLuminance()
+      : b.computeLuminance();
+  final double darker = a.computeLuminance() > b.computeLuminance()
+      ? b.computeLuminance()
+      : a.computeLuminance();
+  return (lighter + 0.05) / (darker + 0.05);
 }

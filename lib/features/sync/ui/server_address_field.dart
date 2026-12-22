@@ -1,3 +1,4 @@
+import 'package:field_notes/design/focus/field_focus_ring.dart';
 import 'package:field_notes/design/settings_fields/settings_fields.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -76,22 +77,24 @@ class ServerAddressField extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        SettingsTextField(
-          controller: controller,
-          prefixText: serverAddressPrefix,
-          hintText: hintText,
-          semanticLabel: semanticLabel,
-          enabled: enabled,
-          focusNode: focusNode,
-          keyboardType: TextInputType.url,
-          textInputAction: TextInputAction.done,
-          autocorrect: false,
-          enableSuggestions: false,
-          inputFormatters: const <TextInputFormatter>[
-            ServerAddressPrefixFormatter(),
-          ],
-          onChanged: onChanged,
-          onSubmitted: onSubmitted,
+        FieldFocusRing(
+          child: SettingsTextField(
+            controller: controller,
+            prefixText: serverAddressPrefix,
+            hintText: hintText,
+            semanticLabel: semanticLabel,
+            enabled: enabled,
+            focusNode: focusNode,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.done,
+            autocorrect: false,
+            enableSuggestions: false,
+            inputFormatters: const <TextInputFormatter>[
+              ServerAddressPrefixFormatter(),
+            ],
+            onChanged: onChanged,
+            onSubmitted: onSubmitted,
+          ),
         ),
         if (error != null) ...<Widget>[
           const SizedBox(height: 8),

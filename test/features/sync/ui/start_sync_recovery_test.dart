@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -24,9 +25,10 @@ const Duration _pollStep = Duration(milliseconds: 20);
 const Duration _frameStep = Duration(milliseconds: 50);
 
 final class _SaveDialog {
-  _SaveDialog({required this.chooses});
+  _SaveDialog({required this.chooses, this.refusesWrite = false});
 
   final bool chooses;
+  final bool refusesWrite;
   final List<String> asked = <String>[];
 
   Future<Uri?> call({
@@ -36,6 +38,9 @@ final class _SaveDialog {
     required String extension,
   }) async {
     asked.add(fileName);
+    if (refusesWrite) {
+      throw FileSystemException('Access is denied', '/protected/$fileName');
+    }
     return chooses ? Uri.file('/saved/$fileName') : null;
   }
 }
@@ -193,5 +198,42 @@ void main() {
       expect(started.closed, isFalse, reason: reason);
       expect(await _syncOn(tester, database), isFalse, reason: reason);
     }
+  });
+
+  testWidgets('a save the system refuses leaves the page usable', (
+    WidgetTester tester,
+  ) async {
+    final AppDatabase database = _database(tester);
+    final _SaveDialog saveDialog = _SaveDialog(
+      chooses: true,
+      refusesWrite: true,
+    );
+    final _Started started = await _openRecoveryPage(
+      tester,
+      database: database,
+      saveDialog: saveDialog,
+    );
+
+    await tester.tap(find.byKey(savePictureKey));
+    await _until(
+      tester,
+      () => find.text(pictureFailedMessage).evaluate().isNotEmpty,
+    );
+    await tester.tap(find.byKey(saveTextFileKey));
+    await _until(
+      tester,
+      () => find.text(textFileFailedMessage).evaluate().isNotEmpty,
+    );
+    expect(saveDialog.asked, <String>[
+      recoveryPictureFileName,
+      recoveryTextFileName,
+    ]);
+
+    await tester.tap(find.byKey(recoveryContinueKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text(checkPhraseTitle), findsOneWidget);
+    expect(started.closed, isFalse);
+    expect(await _syncOn(tester, database), isFalse);
   });
 }

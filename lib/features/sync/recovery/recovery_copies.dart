@@ -176,7 +176,8 @@ final class RecoveryCopies {
     _watch = null;
     try {
       await clipboard.write(phrase);
-    } on PlatformException {
+    } on Exception catch (error) {
+      debugPrint('The recovery phrase was not copied: ${error.runtimeType}');
       return RecoveryCopyOutcome.failed;
     }
     final _ClipboardWatch watch = _ClipboardWatch(
@@ -219,7 +220,8 @@ final class RecoveryCopies {
       return saved == null
           ? RecoveryCopyOutcome.dismissed
           : RecoveryCopyOutcome.saved;
-    } on PlatformException {
+    } on Exception catch (error) {
+      debugPrint('The recovery copy was not saved: ${error.runtimeType}');
       return RecoveryCopyOutcome.failed;
     }
   }
