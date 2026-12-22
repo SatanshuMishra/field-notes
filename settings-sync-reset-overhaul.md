@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T06:24:10.918Z
+Updated: 2026-12-22T06:27:01.886Z
 Next ids: c9 D5 R8 S1
 
 ## Goal
@@ -24,7 +24,7 @@ The owner approved the read-back. The drive holds the run on branch feat/setting
 
 ## Next step
 
-The drive runs post-merge and then opens the FEATURE pull request; meanwhile finish the lab checks on Android and macOS, then install and test the ARM build that pull request's CI makes.
+The drive entered validate and runs it next.
 
 ## Decisions in force
 
