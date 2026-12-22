@@ -1,7 +1,7 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T07:52:53.845Z
-Next ids: c9 D6 R9 S1
+Updated: 2026-12-22T08:20:38.211Z
+Next ids: c9 D6 R11 S1
 
 ## Goal
 
@@ -20,7 +20,7 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-The drive holds the run on branch feat/settings-sync-reset-overhaul, where both part pull requests, 437 and 438, are merged and tested together before it opens the FEATURE pull request. Nothing is in main. The owner has the lab results, is asked not to merge the FEATURE pull request before its ARM build is tested, and chose to have the silent-server wait and the cut-off word box fixed before that merge: both fixes are on the FEATURE branch, proven by tests but not yet seen in the running app, and the drive is testing and reviewing that branch. Unchecked in the lab: recording and silence pausing (no working microphone) and the sync pages on macOS. CI's pull request APK is the Play version without sync; build with `flutter build apk --release -P fieldNotesSelfUpdate=true` to test sync pages on Android. Letters on the Data page look garbled on the macOS lab machine in 1.16.0 as well as the new build, so this change did not cause it; the owner is asked to look on a real Mac.
+The run ended with FEATURE pull request 439 open as a draft, every check green on a834efd1. Nothing is in main. It is a draft only because of an outdated finding: ten sweep baselines failed on the reset part alone, and 473c64ea restored them on the FEATURE branch, where both sweeps pass. The final ARM installer (pr159) was tested in the Windows ARM lab on 2026-12-22: it updates over the x64 build the way the app does it and keeps the entry and the sync link, one confirmed reset reaches the first welcome page in about 7 seconds with a file held open and a silent server, Resetting shows at once, the held file goes at the next start, and the 8-word page shows its whole outline in the default window. The owner is told it is safe to mark 439 ready and merge it. Unchecked in the lab: recording and silence pausing (no working microphone) and the sync pages on macOS. CI's pull request APK is the Play version without sync; build with `flutter build apk --release -P fieldNotesSelfUpdate=true` to test sync pages on Android. Letters on the Data page look garbled on the macOS lab machine in 1.16.0 as well as the new build, so this change did not cause it; the owner is asked to look on a real Mac.
 
 ## Next step
 
@@ -39,8 +39,9 @@ The drive entered draft-pr and the run has ended: draft FEATURE pull request; de
 - R3 The sync server refuses files over 2 GB (about 70 minutes of video) and the owner put server changes out of scope, so longer videos stay on the recording device and the app says so. Bears on c6.
 
 - R1 Which file Windows refused to delete on the owner's own PC is unknown; the lab test held a journal photo, and the new reset no longer depends on any file being deletable. Bears on c2.
-- R2 The ARM64 installer of pull request 438 installs and runs natively in the lab (every app file ARM64), but that build has the old reset code; the first ARM build with all changes comes from the FEATURE pull request's CI and is untested. Bears on c8.
 - R4 mitosis built reset, sync set-up, recording and the Settings look as one branch, `mitosis/reset`, so the owner gets two part pull requests instead of the five approved, and those four areas can only merge together. Bears on c7.
+- R9 With a sync server that never answers, the reset window shows its recovery phrase line only after about 30 seconds, because journalDevicesProvider still uses the 30 second limit; until then the window only says the erase cannot be undone. The owner is asked whether to fix it before or after the merge. Bears on c2.
+- R10 PCs on 1.16.0 do not know about the ARM installer, so an ARM PC takes the x64 file at the next update and the ARM one at the update after that, unless the owner installs the ARM file by hand. Bears on c8.
 
 ## Settled, do not reopen
 
