@@ -37,8 +37,10 @@ const double _footerBottom = 36;
 const double _dashLength = 4;
 const double _dashGap = 3;
 
-final TextStyle _wordmarkStyle = TypographyTokens.wordmarkAccent.copyWith(
+final TextStyle _wordmarkStyle = TextStyle(
+  fontFamily: TypographyTokens.accent,
   fontSize: 30,
+  fontWeight: FontWeight.w700,
   height: 1,
   color: _paper.accentInk,
 );
