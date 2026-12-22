@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:field_notes/data/crypto/device_keys.dart';
 import 'package:field_notes/data/crypto/key_store.dart';
 import 'package:field_notes/data/database/app_database.dart';
@@ -9,8 +7,6 @@ import 'package:field_notes/data/sync/erase/local_journal_wipe.dart';
 import 'package:field_notes/data/sync/media/network_policy.dart';
 import 'package:field_notes/data/sync/relay_client.dart';
 import 'package:flutter/foundation.dart';
-
-const Duration unregisterLimit = Duration(seconds: 10);
 
 final class DeviceUnlinkService {
   DeviceUnlinkService({
@@ -29,11 +25,20 @@ final class DeviceUnlinkService {
 
   Future<void> removeThisDevice({bool startAgain = false}) async {
     final String? address = await readSyncState(_db, SyncStateKeys.relayUrl);
-    final DeviceKeys? device = await _keyStore.readDeviceKeys();
+    final DeviceKeys? device = await _deviceKeysBestEffort();
     await _wipe.wipe(
       startAgain: startAgain,
       afterErase: () => _unregisterBestEffort(address, device),
     );
+  }
+
+  Future<DeviceKeys?> _deviceKeysBestEffort() async {
+    try {
+      return await _keyStore.readDeviceKeys();
+    } on Exception catch (error) {
+      debugPrint('This device is reset without telling the server: $error');
+      return null;
+    }
   }
 
   Future<void> _unregisterBestEffort(
@@ -52,7 +57,7 @@ final class DeviceUnlinkService {
       if (await _network.current() == NetworkKind.offline) {
         return;
       }
-      await _unregister(relayUrl, device).timeout(unregisterLimit);
+      await _unregister(relayUrl, device);
     } on Exception catch (error) {
       debugPrint(
         'This device was reset but stays listed on the server: $error',

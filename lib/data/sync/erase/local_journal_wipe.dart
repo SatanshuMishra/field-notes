@@ -51,7 +51,7 @@ final class LocalJournalWipe {
     await _cancelUploadsBestEffort();
     final bool everythingWent =
         !erased.leftFilesBehind && keysCleared && !work.leftBehind;
-    if (startAgain && everythingWent) {
+    if (everythingWent) {
       await _forgetLeftoversBestEffort();
     }
   }
@@ -65,21 +65,20 @@ final class LocalJournalWipe {
     await _db.delete(_db.syncMediaCache).go();
     await _db.delete(_db.journalSettings).go();
     await _clearSyncStates();
-    if (!startAgain) {
-      return;
+    if (startAgain) {
+      await _db.delete(_db.settings).go();
+      await _db
+          .into(_db.settings)
+          .insert(
+            SettingsCompanion.insert(
+              key: SettingsKeys.onboardingStatus,
+              value: OnboardingStatus.pending.id,
+            ),
+          );
     }
-    await _db.delete(_db.settings).go();
     await _db
         .into(_db.settings)
-        .insert(
-          SettingsCompanion.insert(
-            key: SettingsKeys.onboardingStatus,
-            value: OnboardingStatus.pending.id,
-          ),
-        );
-    await _db
-        .into(_db.settings)
-        .insert(
+        .insertOnConflictUpdate(
           SettingsCompanion.insert(
             key: resetLeftoversKey,
             value: _clock().toUtc().toIso8601String(),

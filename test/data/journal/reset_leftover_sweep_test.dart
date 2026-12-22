@@ -79,6 +79,22 @@ final class _Device {
       write(p.join('media', '${relPathForId(_unknownBlobId)}.jpg'));
 }
 
+final class _KeysThatWillNotClear implements SecureValues {
+  _KeysThatWillNotClear(this._inner);
+
+  final MemorySecureValues _inner;
+
+  @override
+  Future<String?> read(String key) => _inner.read(key);
+
+  @override
+  Future<void> write(String key, String value) => _inner.write(key, value);
+
+  @override
+  Future<void> delete(String key) async =>
+      throw const KeyAccessException('held by another program');
+}
+
 Future<_Device> _device() async {
   final AppDatabase database = AppDatabase(NativeDatabase.memory());
   addTearDown(database.close);
@@ -200,5 +216,52 @@ void main() {
       unorderedEquals(<String>[photo.id, arriving.id]),
     );
     expect(device.values.snapshot, keysBefore);
+  });
+
+  test('a journal erased from another device leaves its stuck files marked '
+      'for the next open', () async {
+    final _Device device = await _device();
+    await device.values.write(KeyStore.journalKeysKey, '{"epoch":1}');
+    await writeSyncState(
+      device.database,
+      SyncStateKeys.relayUrl,
+      'https://relay.example',
+    );
+    await writeSyncState(
+      device.database,
+      SyncStateKeys.syncEnabled,
+      syncEnabledValue,
+    );
+    final FilesystemMediaStore store = device.store;
+    final domain.MediaBlob photo = await store.putBytes(
+      bytes: List<int>.generate(200, (int index) => index % 193),
+      mime: 'image/jpeg',
+      kind: domain.MediaKind.photo,
+    );
+    final File photoFile = File(store.absolutePath(photo));
+    await photoFile.setLastModified(
+      DateTime.now().subtract(const Duration(hours: 1)),
+    );
+    await _makeReadOnly(photoFile.parent);
+
+    await LocalJournalWipe(
+      database: device.database,
+      keyStore: KeyStore(_KeysThatWillNotClear(device.values)),
+      deleteAll: JournalDeleteAllService(
+        database: device.database,
+        mediaRoot: device.mediaRoot,
+      ),
+    ).wipe();
+
+    expect(await photoFile.exists(), isTrue);
+    expect(device.values.snapshot, contains(KeyStore.journalKeysKey));
+    expect(await device.marker(), isNotNull);
+
+    await Process.run('chmod', <String>['755', photoFile.parent.path]);
+    await device.sweep().sweep();
+
+    expect(await photoFile.exists(), isFalse);
+    expect(device.values.snapshot, isEmpty);
+    expect(await device.marker(), isNull);
   });
 }
