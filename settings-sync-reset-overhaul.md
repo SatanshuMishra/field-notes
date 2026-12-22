@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T06:15:52.527Z
+Updated: 2026-12-22T06:24:10.918Z
 Next ids: c9 D5 R8 S1
 
 ## Goal
@@ -20,11 +20,11 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; the run waits for the owner to merge pull request 437 (`mitosis/reset`, a draft because of R7) and 438 (`mitosis/windows-arm`) into it; every CI check passed on both and they merge together without a conflict. Nothing is in main. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there).
+The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; the owner merged pull requests 437 and 438 into it on 2026-12-22 and the drive is in post-merge. Nothing is in main. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding. Confirmed on Windows 11 ARM64 in the lab on 2026-12-22: the released code never left the Data page with a journal photo held open, while the pull request 437 build reached onboarding after one typed confirmation and removed the leftover at the next start. Sign-up, the invite code typed and pasted, the 8-word order, the saved phrase and Delete from everywhere (two confirmations, account erased on a lab relay) also passed there.
 
 ## Next step
 
-The drive entered review and runs it next.
+The drive runs post-merge and then opens the FEATURE pull request; meanwhile finish the lab checks on Android and macOS, then install and test the ARM build that pull request's CI makes.
 
 ## Decisions in force
 
@@ -37,11 +37,11 @@ The drive entered review and runs it next.
 
 - R3 The sync server refuses files over 2 GB (about 70 minutes of video) and the owner put server changes out of scope, so longer videos stay on the recording device and the app says so. Bears on c6.
 
-- R1 Which file Windows refuses to delete during a reset is unconfirmed; test it in the lab with a build from this run. Bears on c2.
-- R2 CI compiles the app and its installer as ARM64 Windows; installing and running it on an ARM machine is untested. Bears on c8.
+- R1 Which file Windows refused to delete on the owner's own PC is unknown; the lab test held a journal photo, and the new reset no longer depends on any file being deletable. Bears on c2.
+- R2 The ARM64 installer of pull request 438 installs and runs natively in the lab (every app file ARM64), but that build has the old reset code; the first ARM build with all changes comes from the FEATURE pull request's CI and is untested. Bears on c8.
 - R4 mitosis built reset, sync set-up, recording and the Settings look as one branch, `mitosis/reset`, so the owner gets two part pull requests instead of the five approved, and those four areas can only merge together. Bears on c7.
 - R5 The lab test with a recreated locked file, first on Windows ARM, then Android and macOS, is not part of the drive and still has to be run on a build of this branch. Bears on c2.
-- R6 The reset waits for the server to drop the device with no 10-second limit, only the 30-second limit of each request, so a server that does not answer can hold the welcome pages back about 30 seconds; time it in the lab. Bears on c2.
+- R6 Measured in the lab: with a server that accepts connections and never answers, Reset this PC stays greyed out for just over 30 seconds with no sign of progress, then reaches onboarding. Show progress and stop waiting for the server. Bears on c2.
 - R7 10 accessibility sweep tests fail on `mitosis/reset` only because mitosis restored their baseline files (commit 3f15da2d); with the files of a44b96fd put back all 294 tests of the three suites pass. Put them back on the FEATURE branch after the parts merge, before main. Bears on c7.
 
 ## Settled, do not reopen
