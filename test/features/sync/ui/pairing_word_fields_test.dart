@@ -234,13 +234,15 @@ void main() {
         }
 
         for (int row = 0; row < pairingWordCount ~/ 2; row++) {
-          final Rect left = tester.getRect(_field(row * 2 + 1));
-          final Rect right = tester.getRect(_field(row * 2 + 2));
+          final Rect left = tester.getRect(_field(row + 1));
+          final Rect right = tester.getRect(
+            _field(row + 1 + pairingWordCount ~/ 2),
+          );
           expect(right.top, left.top);
           expect(right.left, greaterThan(left.right));
           expect(right.width, closeTo(left.width, 0.01));
           if (row > 0) {
-            final Rect above = tester.getRect(_field(row * 2 - 1));
+            final Rect above = tester.getRect(_field(row));
             expect(left.top - above.bottom, closeTo(pairingWordGap, 0.01));
           }
         }

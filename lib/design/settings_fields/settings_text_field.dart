@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 
 import '../interaction/hover_fill.dart';
 import '../tokens/tokens.dart';
@@ -20,6 +22,11 @@ class SettingsTextField extends StatefulWidget {
     this.autocorrect = true,
     this.enableSuggestions = true,
     this.enableIMEPersonalizedLearning = true,
+    this.prefixText,
+    this.inputFormatters = const <TextInputFormatter>[],
+    this.textCapitalization = TextCapitalization.none,
+    this.style,
+    this.lineBreaksAsSpaces = false,
   });
 
   final TextEditingController controller;
@@ -35,17 +42,58 @@ class SettingsTextField extends StatefulWidget {
   final bool autocorrect;
   final bool enableSuggestions;
   final bool enableIMEPersonalizedLearning;
+  final String? prefixText;
+  final List<TextInputFormatter> inputFormatters;
+  final TextCapitalization textCapitalization;
+  final TextStyle? style;
+  final bool lineBreaksAsSpaces;
 
   @override
   State<SettingsTextField> createState() => _SettingsTextFieldState();
 }
 
-class _SettingsTextFieldState extends State<SettingsTextField> {
+final TextInputFormatter _lineBreaksToSpaces = FilteringTextInputFormatter(
+  RegExp(r'\r\n|\r|\n'),
+  allow: false,
+  replacementString: ' ',
+);
+
+TextSelectionControls _platformSelectionControls() =>
+    switch (defaultTargetPlatform) {
+      TargetPlatform.android ||
+      TargetPlatform.fuchsia => materialTextSelectionHandleControls,
+      TargetPlatform.iOS => cupertinoTextSelectionHandleControls,
+      TargetPlatform.macOS => cupertinoDesktopTextSelectionHandleControls,
+      TargetPlatform.windows ||
+      TargetPlatform.linux => desktopTextSelectionHandleControls,
+    };
+
+Widget _platformTextMenu(
+  BuildContext context,
+  EditableTextState editableTextState,
+) => AdaptiveTextSelectionToolbar.editableText(
+  editableTextState: editableTextState,
+);
+
+class _SettingsTextFieldState extends State<SettingsTextField>
+    implements TextSelectionGestureDetectorBuilderDelegate {
   final GlobalKey<EditableTextState> _editableTextKey =
       GlobalKey<EditableTextState>();
+  late final TextSelectionGestureDetectorBuilder _gestures =
+      TextSelectionGestureDetectorBuilder(delegate: this);
   FocusNode? _ownedFocusNode;
   bool _focused = false;
   bool _hovered = false;
+  bool _showSelectionHandles = false;
+
+  @override
+  GlobalKey<EditableTextState> get editableTextKey => _editableTextKey;
+
+  @override
+  bool get forcePressEnabled => false;
+
+  @override
+  bool get selectionEnabled => widget.enabled;
 
   FocusNode get _focusNode =>
       widget.focusNode ?? (_ownedFocusNode ??= FocusNode());
@@ -99,23 +147,45 @@ class _SettingsTextFieldState extends State<SettingsTextField> {
     }
   }
 
-  void _handleTapDown(TapDownDetails details) {
-    if (!widget.enabled) {
-      return;
+  void _handleSelectionChanged(
+    TextSelection selection,
+    SelectionChangedCause? cause,
+  ) {
+    final bool show = _shouldShowSelectionHandles(cause);
+    if (show != _showSelectionHandles) {
+      setState(() => _showSelectionHandles = show);
     }
-    _editableTextKey.currentState?.renderEditable.handleTapDown(details);
   }
 
-  void _handleTapUp(TapUpDetails details) {
-    if (!widget.enabled) {
-      return;
+  bool _shouldShowSelectionHandles(SelectionChangedCause? cause) {
+    if (!widget.enabled || !_gestures.shouldShowSelectionHandles) {
+      return false;
     }
-    if (!_focusNode.hasFocus) {
-      _focusNode.requestFocus();
+    return switch (cause) {
+      SelectionChangedCause.keyboard => false,
+      SelectionChangedCause.longPress ||
+      SelectionChangedCause.stylusHandwriting => true,
+      SelectionChangedCause.tap ||
+      SelectionChangedCause.doubleTap ||
+      SelectionChangedCause.forcePress ||
+      SelectionChangedCause.drag ||
+      SelectionChangedCause.toolbar ||
+      null => widget.controller.text.isNotEmpty,
+    };
+  }
+
+  List<TextInputFormatter> get _formatters => <TextInputFormatter>[
+    if (widget.lineBreaksAsSpaces) _lineBreaksToSpaces,
+    ...widget.inputFormatters,
+  ];
+
+  String? get _semanticsLabel {
+    final String? fieldName = widget.semanticLabel ?? widget.hintText;
+    final String? prefix = widget.prefixText;
+    if (fieldName == null) {
+      return prefix;
     }
-    _editableTextKey.currentState?.renderEditable.selectPosition(
-      cause: SelectionChangedCause.tap,
-    );
+    return prefix == null ? fieldName : '$fieldName, $prefix';
   }
 
   @override
@@ -123,6 +193,85 @@ class _SettingsTextFieldState extends State<SettingsTextField> {
     final FieldNotesColors colors = context.colors;
     final FieldNotesTextStyles textStyles = context.textStyles;
     final Color borderColor = _focused ? Palette.coral : colors.line;
+    final TextStyle textStyle = widget.style ?? textStyles.bodySans;
+    final String? prefixText = widget.prefixText;
+    final Widget editor = Stack(
+      alignment: Alignment.centerLeft,
+      children: <Widget>[
+        if (widget.hintText != null)
+          ExcludeSemantics(
+            child: IgnorePointer(
+              child: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: widget.controller,
+                builder: (BuildContext context, TextEditingValue value, _) {
+                  if (value.text.isNotEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Text(
+                    widget.hintText!,
+                    style: textStyle.copyWith(color: colors.placeholder),
+                  );
+                },
+              ),
+            ),
+          ),
+        EditableText(
+          key: _editableTextKey,
+          controller: widget.controller,
+          focusNode: _focusNode,
+          readOnly: !widget.enabled,
+          obscureText: widget.obscureText,
+          keyboardType: widget.keyboardType ?? TextInputType.text,
+          textInputAction: widget.textInputAction,
+          textCapitalization: widget.textCapitalization,
+          inputFormatters: _formatters,
+          maxLines: widget.lineBreaksAsSpaces ? null : 1,
+          autocorrect: widget.autocorrect,
+          enableSuggestions: widget.enableSuggestions,
+          enableIMEPersonalizedLearning: widget.enableIMEPersonalizedLearning,
+          style: textStyle,
+          cursorColor: colors.accentInk,
+          backgroundCursorColor: colors.muted,
+          selectionColor: DefaultSelectionStyle.of(context).selectionColor,
+          selectionControls: _platformSelectionControls(),
+          contextMenuBuilder: _platformTextMenu,
+          showSelectionHandles: _showSelectionHandles,
+          rendererIgnoresPointer: true,
+          onSelectionChanged: _handleSelectionChanged,
+          onChanged: widget.onChanged,
+          onSubmitted: widget.onSubmitted,
+        ),
+      ],
+    );
+    final Widget content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: prefixText == null
+          ? editor
+          : Row(
+              children: <Widget>[
+                ExcludeSemantics(
+                  child: Text(
+                    prefixText,
+                    style: textStyle.copyWith(color: colors.muted),
+                  ),
+                ),
+                Expanded(child: editor),
+              ],
+            ),
+    );
+    final Widget framed = DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.cardBright,
+        border: Border.all(color: borderColor, width: Shapes.outlineWidth),
+        borderRadius: Shapes.buttonBorderRadius,
+      ),
+      child: HoverFill(
+        hovered: widget.enabled && _hovered,
+        borderRadius: Shapes.buttonBorderRadius,
+        position: DecorationPosition.background,
+        child: content,
+      ),
+    );
     return Opacity(
       opacity: widget.enabled ? 1.0 : 0.5,
       child: MouseRegion(
@@ -131,84 +280,15 @@ class _SettingsTextFieldState extends State<SettingsTextField> {
         onExit: (PointerExitEvent _) => _hover(false),
         child: MergeSemantics(
           child: Semantics(
-            label: widget.semanticLabel ?? widget.hintText,
+            label: _semanticsLabel,
             hint: widget.semanticLabel == null ? null : widget.hintText,
             enabled: widget.enabled ? null : false,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: !widget.enabled,
-              onTapDown: _handleTapDown,
-              onTapUp: _handleTapUp,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.cardBright,
-                  border: Border.all(
-                    color: borderColor,
-                    width: Shapes.outlineWidth,
-                  ),
-                  borderRadius: Shapes.buttonBorderRadius,
-                ),
-                child: HoverFill(
-                  hovered: widget.enabled && _hovered,
-                  borderRadius: Shapes.buttonBorderRadius,
-                  position: DecorationPosition.background,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    child: Stack(
-                      alignment: Alignment.centerLeft,
-                      children: <Widget>[
-                        if (widget.hintText != null)
-                          ExcludeSemantics(
-                            child: IgnorePointer(
-                              child: ValueListenableBuilder<TextEditingValue>(
-                                valueListenable: widget.controller,
-                                builder:
-                                    (
-                                      BuildContext context,
-                                      TextEditingValue value,
-                                      _,
-                                    ) {
-                                      if (value.text.isNotEmpty) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      return Text(
-                                        widget.hintText!,
-                                        style: textStyles.bodySans.copyWith(
-                                          color: colors.placeholder,
-                                        ),
-                                      );
-                                    },
-                              ),
-                            ),
-                          ),
-                        EditableText(
-                          key: _editableTextKey,
-                          controller: widget.controller,
-                          focusNode: _focusNode,
-                          readOnly: !widget.enabled,
-                          obscureText: widget.obscureText,
-                          keyboardType:
-                              widget.keyboardType ?? TextInputType.text,
-                          textInputAction: widget.textInputAction,
-                          autocorrect: widget.autocorrect,
-                          enableSuggestions: widget.enableSuggestions,
-                          enableIMEPersonalizedLearning:
-                              widget.enableIMEPersonalizedLearning,
-                          style: textStyles.bodySans,
-                          cursorColor: colors.accentInk,
-                          backgroundCursorColor: colors.muted,
-                          onChanged: widget.onChanged,
-                          onSubmitted: widget.onSubmitted,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            child: widget.enabled
+                ? _gestures.buildGestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    child: framed,
+                  )
+                : framed,
           ),
         ),
       ),

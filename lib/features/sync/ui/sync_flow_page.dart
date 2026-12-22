@@ -70,7 +70,7 @@ class SyncFlowPage extends StatelessWidget {
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: systemBarsOver(Theme.of(context).brightness),
         child: ColoredBox(
-          color: context.colors.page,
+          color: context.colors.panelTop,
           child: SizedBox.expand(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

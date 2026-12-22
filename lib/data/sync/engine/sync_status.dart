@@ -4,7 +4,9 @@ const String unreachableFix =
     "Your changes are safe here and will go up when it's back.";
 const String clockFix = 'Set the date and time automatically to keep syncing.';
 const String updateAppFix = 'Please update Field Notes to keep syncing.';
-const String removedFix = 'This device was removed from your journal.';
+const String removedFix =
+    'This device was removed from your journal. To erase it, open Data and '
+    'choose Reset.';
 const String keysLockedFix =
     'Allow Field Notes to use its keys when asked, then tap Sync now. '
     'Your notes are safe on this device.';
@@ -66,18 +68,22 @@ sealed class SyncStatus {
 }
 
 final class SyncedStatus extends SyncStatus {
-  const SyncedStatus(this.at);
+  const SyncedStatus(this.at, {this.videosTooLong = 0});
 
   final DateTime at;
+  final int videosTooLong;
 
   @override
   String label(DateTime now) => 'Synced · ${relativeSyncTime(at, now)}';
 
   @override
-  bool operator ==(Object other) => other is SyncedStatus && other.at == at;
+  bool operator ==(Object other) =>
+      other is SyncedStatus &&
+      other.at == at &&
+      other.videosTooLong == videosTooLong;
 
   @override
-  int get hashCode => at.hashCode;
+  int get hashCode => Object.hash(at, videosTooLong);
 }
 
 final class SyncingStatus extends SyncStatus {
@@ -193,6 +199,7 @@ final class SyncStatusInputs {
     required this.attention,
     required this.syncing,
     required this.lastSyncedAt,
+    this.videosTooLong = 0,
   });
 
   final int outboxCount;
@@ -202,6 +209,7 @@ final class SyncStatusInputs {
   final AttentionReason? attention;
   final bool syncing;
   final DateTime? lastSyncedAt;
+  final int videosTooLong;
 }
 
 SyncStatus syncStatusFor(SyncStatusInputs inputs) {
@@ -227,5 +235,5 @@ SyncStatus syncStatusFor(SyncStatusInputs inputs) {
   final DateTime? lastSyncedAt = inputs.lastSyncedAt;
   return lastSyncedAt == null
       ? const NotSyncedYetStatus()
-      : SyncedStatus(lastSyncedAt);
+      : SyncedStatus(lastSyncedAt, videosTooLong: inputs.videosTooLong);
 }

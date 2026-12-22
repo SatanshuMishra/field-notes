@@ -1,5 +1,7 @@
+typedef AlongsideDeleteAll = Future<void> Function();
+
 abstract interface class DeleteAllService {
-  Future<DeleteAllResult> deleteAll();
+  Future<DeleteAllResult> deleteAll({AlongsideDeleteAll? alongside});
 }
 
 class DeleteAllResult {
@@ -9,6 +11,7 @@ class DeleteAllResult {
     required this.deletedPhotos,
     required this.deletedMediaBlobs,
     required this.deletedFiles,
+    this.leftFilesBehind = false,
   });
 
   final int deletedDays;
@@ -16,4 +19,5 @@ class DeleteAllResult {
   final int deletedPhotos;
   final int deletedMediaBlobs;
   final int deletedFiles;
+  final bool leftFilesBehind;
 }

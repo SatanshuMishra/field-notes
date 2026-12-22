@@ -1,8 +1,11 @@
 import 'package:field_notes/data/crypto/recovery_phrase.dart';
 import 'package:field_notes/design/settings_fields/settings_text_field.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
+import 'package:flutter/rendering.dart' show OrdinalSortKey;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+
+import 'numbered_words.dart';
 
 const double pairingWordFieldHeight = 48;
 const double pairingWordGap = 10;
@@ -123,29 +126,23 @@ class _PairingWordFieldsState extends State<PairingWordFields> {
 
   @override
   Widget build(BuildContext context) {
-    final int count = widget.controllers.length;
-    final int columns = widget.columns;
-    final int rows = (count + columns - 1) ~/ columns;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        for (int row = 0; row < rows; row++) ...<Widget>[
-          if (row > 0) const SizedBox(height: pairingWordGap),
-          Row(
-            children: <Widget>[
-              for (int column = 0; column < columns; column++) ...<Widget>[
-                if (column > 0) const SizedBox(width: pairingWordGap),
-                Expanded(
-                  child: row * columns + column < count
-                      ? _buildField(context, row * columns + column)
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ],
-          ),
+    return FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: NumberedColumns(
+        columns: widget.columns,
+        columnGap: pairingWordGap,
+        rowGap: pairingWordGap,
+        children: <Widget>[
+          for (int index = 0; index < widget.controllers.length; index++)
+            FocusTraversalOrder(
+              order: NumericFocusOrder(index.toDouble()),
+              child: Semantics(
+                sortKey: OrdinalSortKey(index.toDouble()),
+                child: _buildField(context, index),
+              ),
+            ),
         ],
-      ],
+      ),
     );
   }
 
@@ -181,6 +178,7 @@ class _PairingWordFieldsState extends State<PairingWordFields> {
                 autocorrect: false,
                 enableSuggestions: false,
                 enableIMEPersonalizedLearning: false,
+                lineBreaksAsSpaces: true,
                 textInputAction: last
                     ? TextInputAction.done
                     : TextInputAction.next,

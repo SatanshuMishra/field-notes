@@ -8,7 +8,6 @@ import 'package:field_notes/features/capture/video/video_composer.dart';
 import 'package:field_notes/features/capture/video/video_recorder.dart';
 import 'package:field_notes/features/capture/video/video_recorder_provider.dart';
 import 'package:field_notes/features/capture/video/video_recorder_sheet.dart';
-import 'package:field_notes/features/capture/video/video_timeline.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,60 +76,9 @@ Future<void> _sendSystemBack(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets(
-      'records, surfaces 5/10/20-min nudges, auto-stops at 30 min, and saves '
-      'a video entry with its thumbnail', (WidgetTester tester) async {
-    final FakeVideoRecorder recorder = FakeVideoRecorder();
-    final FakeCaptureService service = FakeCaptureService();
-    String? result = 'unset';
-
-    await tester.pumpWidget(
-      _recorderApp(
-        recorder: recorder,
-        service: service,
-        onResult: (String? id) => result = id,
-      ),
-    );
-
-    await _openComposer(tester);
-    await _startRecording(tester);
-
-    expect(recorder.startCalls, 1);
-    expect(fakeVideoPreview(), findsOneWidget);
-
-    await tester.pump(const Duration(minutes: 5));
-    await tester.pump();
-    expect(find.text(videoNudge5Message), findsOneWidget);
-
-    await tester.pump(const Duration(minutes: 5));
-    await tester.pump();
-    expect(find.text(videoNudge10Message), findsOneWidget);
-
-    await tester.pump(const Duration(minutes: 10));
-    await tester.pump();
-    expect(find.text(videoNudge20Message), findsOneWidget);
-
-    expect(service.requests, isEmpty);
-
-    await tester.pump(const Duration(minutes: 10));
-    await tester.pumpAndSettle();
-
-    expect(recorder.stopCalls, 1);
-    expect(service.requests, hasLength(1));
-    final VideoCaptureRequest request =
-        service.requests.single as VideoCaptureRequest;
-    expect(request.date, '2026-07-21');
-    expect(request.durationMs, 6000);
-    expect(request.type, EntryType.video);
-    expect(request.thumbnail, isNotNull);
-    await finishKeptName(tester);
-    await tester.pumpAndSettle();
-    expect(result, 'entry-1');
-    expect(find.byType(VideoRecorderSheet), findsNothing);
-  });
-
-  testWidgets('a manual stop saves the video entry and closes with its id',
-      (WidgetTester tester) async {
+  testWidgets('a manual stop saves the video entry and closes with its id', (
+    WidgetTester tester,
+  ) async {
     final FakeVideoRecorder recorder = FakeVideoRecorder();
     final FakeCaptureService service = FakeCaptureService();
     String? result = 'unset';
@@ -154,6 +102,7 @@ void main() {
     expect(service.requests, hasLength(1));
     final VideoCaptureRequest request =
         service.requests.single as VideoCaptureRequest;
+    expect(request.date, '2026-07-21');
     expect(request.type, EntryType.video);
     expect(request.durationMs, 6000);
     expect(request.thumbnail, isNotNull);
@@ -164,101 +113,109 @@ void main() {
   });
 
   testWidgets(
-      'a granted camera shows the live capture UI and never surfaces a denied '
-      'state', (WidgetTester tester) async {
-    final FakeVideoRecorder recorder = FakeVideoRecorder();
-    final FakeCaptureService service = FakeCaptureService();
+    'a granted camera shows the live capture UI and never surfaces a denied '
+    'state',
+    (WidgetTester tester) async {
+      final FakeVideoRecorder recorder = FakeVideoRecorder();
+      final FakeCaptureService service = FakeCaptureService();
 
-    await tester.pumpWidget(
-      _recorderApp(
-        recorder: recorder,
-        service: service,
-        onResult: (String? id) {},
-      ),
-    );
+      await tester.pumpWidget(
+        _recorderApp(
+          recorder: recorder,
+          service: service,
+          onResult: (String? id) {},
+        ),
+      );
 
-    await _openComposer(tester);
-    await _startRecording(tester);
+      await _openComposer(tester);
+      await _startRecording(tester);
 
-    expect(recorder.startCalls, 1);
-    expect(fakeVideoPreview(), findsOneWidget);
-    expect(find.text(stageRecordingStatus), findsOneWidget);
-    expect(find.text(cameraPermissionMessage), findsNothing);
-    expect(find.text(stageIdleStatus), findsNothing);
+      expect(recorder.startCalls, 1);
+      expect(fakeVideoPreview(), findsOneWidget);
+      expect(find.text(stageRecordingStatus), findsOneWidget);
+      expect(find.text(cameraPermissionMessage), findsNothing);
+      expect(find.text(stageIdleStatus), findsNothing);
 
-    await tester.tap(find.byKey(videoCloseKey));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(videoCloseKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets(
-      'a denied camera shows the denied-state UI with guidance and a retry, and '
-      'records nothing', (WidgetTester tester) async {
-    final FakeVideoRecorder recorder =
-        FakeVideoRecorder(devices: const <VideoCaptureDevice>[]);
-    final FakeCaptureService service = FakeCaptureService();
-    String? result = 'unset';
-
-    await tester.pumpWidget(
-      _recorderApp(
-        recorder: recorder,
-        service: service,
-        onResult: (String? id) => result = id,
-      ),
-    );
-
-    await _openComposer(tester);
-
-    expect(find.text(videoDeviceListMessage), findsOneWidget);
-    expect(find.byKey(videoShutterKey), findsOneWidget);
-    expect(find.text(stageIdleStatus), findsNothing);
-    expect(recorder.startCalls, 0);
-    expect(service.requests, isEmpty);
-    expect(fakeVideoPreview(), findsNothing);
-    expect(result, 'unset');
-
-    await tester.tap(find.byKey(videoTryAgainKey));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-
-    expect(find.text(videoDeviceListMessage), findsOneWidget);
-    expect(recorder.startCalls, 0);
-  });
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets(
-      'a camera that never becomes ready surfaces the timeout guidance and '
-      'returns to idle so the user can retry', (WidgetTester tester) async {
-    final FakeVideoRecorder recorder = FakeVideoRecorder(
-      startError: const VideoRecorderException(videoStartTimeoutMessage),
-    );
-    final FakeCaptureService service = FakeCaptureService();
+    'a denied camera shows the denied-state UI with guidance and a retry, and '
+    'records nothing',
+    (WidgetTester tester) async {
+      final FakeVideoRecorder recorder = FakeVideoRecorder(
+        devices: const <VideoCaptureDevice>[],
+      );
+      final FakeCaptureService service = FakeCaptureService();
+      String? result = 'unset';
 
-    await tester.pumpWidget(
-      _recorderApp(
-        recorder: recorder,
-        service: service,
-        onResult: (String? id) {},
-      ),
-    );
+      await tester.pumpWidget(
+        _recorderApp(
+          recorder: recorder,
+          service: service,
+          onResult: (String? id) => result = id,
+        ),
+      );
 
-    await _openComposer(tester);
-    await _startRecording(tester);
+      await _openComposer(tester);
 
-    expect(recorder.startCalls, 1);
-    expect(find.text(videoStartTimeoutMessage), findsOneWidget);
-    expect(find.text(stageIdleStatus), findsOneWidget);
-    expect(find.text(stageRecordingStatus), findsNothing);
-    expect(fakeVideoPreview(deviceId: 'built-in-id'), findsOneWidget);
+      expect(find.text(videoDeviceListMessage), findsOneWidget);
+      expect(find.byKey(videoShutterKey), findsOneWidget);
+      expect(find.text(stageIdleStatus), findsNothing);
+      expect(recorder.startCalls, 0);
+      expect(service.requests, isEmpty);
+      expect(fakeVideoPreview(), findsNothing);
+      expect(result, 'unset');
 
-    await tester.tap(find.byKey(videoCloseKey));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-  });
+      await tester.tap(find.byKey(videoTryAgainKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-  testWidgets('a failed save surfaces the reason and stays open to retry',
-      (WidgetTester tester) async {
+      expect(find.text(videoDeviceListMessage), findsOneWidget);
+      expect(recorder.startCalls, 0);
+    },
+  );
+
+  testWidgets(
+    'a camera that never becomes ready surfaces the timeout guidance and '
+    'returns to idle so the user can retry',
+    (WidgetTester tester) async {
+      final FakeVideoRecorder recorder = FakeVideoRecorder(
+        startError: const VideoRecorderException(videoStartTimeoutMessage),
+      );
+      final FakeCaptureService service = FakeCaptureService();
+
+      await tester.pumpWidget(
+        _recorderApp(
+          recorder: recorder,
+          service: service,
+          onResult: (String? id) {},
+        ),
+      );
+
+      await _openComposer(tester);
+      await _startRecording(tester);
+
+      expect(recorder.startCalls, 1);
+      expect(find.text(videoStartTimeoutMessage), findsOneWidget);
+      expect(find.text(stageIdleStatus), findsOneWidget);
+      expect(find.text(stageRecordingStatus), findsNothing);
+      expect(fakeVideoPreview(deviceId: 'built-in-id'), findsOneWidget);
+
+      await tester.tap(find.byKey(videoCloseKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    },
+  );
+
+  testWidgets('a failed save surfaces the reason and stays open to retry', (
+    WidgetTester tester,
+  ) async {
     final FakeVideoRecorder recorder = FakeVideoRecorder();
     final FakeCaptureService service = FakeCaptureService(
       failure: const CaptureException('Could not save your entry.'),
@@ -288,8 +245,9 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('cancelling while recording discards and closes',
-      (WidgetTester tester) async {
+  testWidgets('cancelling while recording discards and closes', (
+    WidgetTester tester,
+  ) async {
     final FakeVideoRecorder recorder = FakeVideoRecorder();
     final FakeCaptureService service = FakeCaptureService();
     String? result = 'unset';
@@ -321,8 +279,9 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('a confirmed save releases the capture files',
-      (WidgetTester tester) async {
+  testWidgets('a confirmed save releases the capture files', (
+    WidgetTester tester,
+  ) async {
     Future<FakeVideoRecorder> recordAndSave(CaptureService service) async {
       final FakeVideoRecorder recorder = FakeVideoRecorder();
       await tester.pumpWidget(
@@ -354,8 +313,9 @@ void main() {
     expect(failed.releaseSavedCalls, 0);
   });
 
-  testWidgets('Escape closes an idle video recorder',
-      (WidgetTester tester) async {
+  testWidgets('Escape closes an idle video recorder', (
+    WidgetTester tester,
+  ) async {
     String? result = 'unset';
 
     await tester.pumpWidget(
@@ -376,8 +336,9 @@ void main() {
     expect(result, isNull);
   });
 
-  testWidgets('Escape while recording asks to discard first',
-      (WidgetTester tester) async {
+  testWidgets('Escape while recording asks to discard first', (
+    WidgetTester tester,
+  ) async {
     final FakeVideoRecorder recorder = FakeVideoRecorder();
     String? result = 'unset';
 
@@ -413,38 +374,10 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets(
-    'Android back while recording asks to discard first',
-    (WidgetTester tester) async {
-      final FakeVideoRecorder recorder = FakeVideoRecorder();
-      String? result = 'unset';
-
-      await tester.pumpWidget(
-        _recorderApp(
-          recorder: recorder,
-          service: FakeCaptureService(),
-          onResult: (String? id) => result = id,
-        ),
-      );
-
-      await _openComposer(tester);
-      await _startRecording(tester);
-
-      await _sendSystemBack(tester);
-
-      expect(find.text(letGoTitle), findsOneWidget);
-      expect(find.byType(VideoRecorderSheet), findsOneWidget);
-      expect(recorder.cancelCalls, 0);
-      expect(result, 'unset');
-
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.android),
-  );
-
-  testWidgets('a second Escape while the camera releases closes only the recorder',
-      (WidgetTester tester) async {
-    final _GatedReleaseVideoRecorder recorder = _GatedReleaseVideoRecorder();
+  testWidgets('Android back while recording asks to discard first', (
+    WidgetTester tester,
+  ) async {
+    final FakeVideoRecorder recorder = FakeVideoRecorder();
     String? result = 'unset';
 
     await tester.pumpWidget(
@@ -456,19 +389,47 @@ void main() {
     );
 
     await _openComposer(tester);
+    await _startRecording(tester);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
+    await _sendSystemBack(tester);
 
-    recorder.releaseGate.complete();
-    await tester.pumpAndSettle();
+    expect(find.text(letGoTitle), findsOneWidget);
+    expect(find.byType(VideoRecorderSheet), findsOneWidget);
+    expect(recorder.cancelCalls, 0);
+    expect(result, 'unset');
 
-    expect(find.byType(VideoRecorderSheet), findsNothing);
-    expect(find.text('open'), findsOneWidget);
-    expect(result, isNull);
-  });
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets(
+    'a second Escape while the camera releases closes only the recorder',
+    (WidgetTester tester) async {
+      final _GatedReleaseVideoRecorder recorder = _GatedReleaseVideoRecorder();
+      String? result = 'unset';
+
+      await tester.pumpWidget(
+        _recorderApp(
+          recorder: recorder,
+          service: FakeCaptureService(),
+          onResult: (String? id) => result = id,
+        ),
+      );
+
+      await _openComposer(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+
+      recorder.releaseGate.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(VideoRecorderSheet), findsNothing);
+      expect(find.text('open'), findsOneWidget);
+      expect(result, isNull);
+    },
+  );
 }
 
 class _GatedReleaseVideoRecorder extends FakeVideoRecorder {

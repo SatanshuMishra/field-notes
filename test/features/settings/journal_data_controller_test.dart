@@ -94,9 +94,7 @@ JournalDataController _controller({
   Future<Directory> Function()? temporaryDirectory,
   void Function(Object error)? onError,
 }) {
-  final AppDatabase database = AppDatabase(NativeDatabase.memory());
-  addTearDown(database.close);
-  Future<void> untouched() async =>
+  Future<void> untouched({required bool startAgain}) async =>
       fail('a reset step ran outside a reset test');
   return JournalDataController(
     exportRunner: ExportRunner(
@@ -104,10 +102,7 @@ JournalDataController _controller({
       delivery: _StubDelivery(outcome),
     ),
     reclaim: reclaim ?? _StubReclaim().call,
-    applicationReset: ApplicationReset(
-      database: database,
-      reminders: RecordingReminderScheduler(),
-    ),
+    applicationReset: ApplicationReset(reminders: RecordingReminderScheduler()),
     syncOn: false,
     wipeLocally: untouched,
     removeThisDevice: untouched,

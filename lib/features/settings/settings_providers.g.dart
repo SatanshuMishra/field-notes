@@ -97,4 +97,4 @@ final class SettingsDataControllerProvider
 }
 
 String _$settingsDataControllerHash() =>
-    r'd23194655e1bd04b0c8374c6bb10a8e2e41f48ab';
+    r'721d79db96f152fd0f9bcfa3355125d1b0a92aa6';

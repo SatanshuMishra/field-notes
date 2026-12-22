@@ -116,7 +116,7 @@ Future<void> _pumpOn(
 
 typedef _DestructiveFlow = ({
   String name,
-  String destructive,
+  String Function(TargetPlatform platform) destructive,
   String cancel,
   Widget Function(List<bool?> results) home,
 });
@@ -124,7 +124,7 @@ typedef _DestructiveFlow = ({
 final List<_DestructiveFlow> _flows = <_DestructiveFlow>[
   (
     name: 'showConfirmDialog',
-    destructive: 'Delete',
+    destructive: (TargetPlatform _) => 'Delete',
     cancel: 'Keep it',
     home: (List<bool?> results) => _opener(
       'Open',
@@ -142,17 +142,20 @@ final List<_DestructiveFlow> _flows = <_DestructiveFlow>[
   ),
   (
     name: 'reset application',
-    destructive: 'Reset application',
+    destructive: resetThisDeviceAction,
     cancel: 'Keep my journal',
-    home: (List<bool?> results) => _opener(
-      'Open',
-      (BuildContext context) async =>
-          results.add(await confirmDeleteAll(context)),
+    home: (List<bool?> results) => ProviderScope(
+      overrides: syncOffOverrides(),
+      child: _opener(
+        'Open',
+        (BuildContext context) async =>
+            results.add(await confirmDeleteAll(context)),
+      ),
     ),
   ),
   (
     name: 'composer discard',
-    destructive: composerDiscardLabel,
+    destructive: (TargetPlatform _) => composerDiscardLabel,
     cancel: composerKeepEditingLabel,
     home: (List<bool?> results) => Scaffold(
       body: ComposerGuard(
@@ -220,6 +223,13 @@ void _expectWrapsInFull(WidgetTester tester, String label) {
   expect(paragraph.didExceedMaxLines, isFalse, reason: label);
   expect(_lineCount(tester, text), greaterThanOrEqualTo(2), reason: label);
   expect(tester.takeException(), isNull, reason: label);
+}
+
+Future<void> _openLastCheck(WidgetTester tester) async {
+  await tester.tap(find.byKey(deleteEverywhereKey));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(continueLabel));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -310,8 +320,9 @@ void main() {
           await tester.tap(find.text('Open'));
           await tester.pumpAndSettle();
 
+          final String destructiveLabel = flow.destructive(platform);
           final Offset destructive = tester.getCenter(
-            find.text(flow.destructive).last,
+            find.text(destructiveLabel).last,
           );
           final Offset cancel = tester.getCenter(find.text(flow.cancel).last);
           final String reason = '${flow.name} on $platform';
@@ -327,7 +338,7 @@ void main() {
             tester
                 .widget<StickerButton>(
                   find.ancestor(
-                    of: find.text(flow.destructive).last,
+                    of: find.text(destructiveLabel).last,
                     matching: find.byType(StickerButton),
                   ),
                 )
@@ -451,7 +462,8 @@ void main() {
       );
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
-      final Finder everywhere = find.byKey(deleteEverywhereKey);
+      await _openLastCheck(tester);
+      final Finder everywhere = find.byKey(resetConfirmKey);
       expect(
         tester.widget<StickerButton>(everywhere).variant,
         StickerButtonVariant.danger,
@@ -481,9 +493,10 @@ void main() {
       );
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
+      await _openLastCheck(tester);
       final RenderParagraph label = tester.renderObject<RenderParagraph>(
         find.descendant(
-          of: find.byKey(deleteEverywhereKey),
+          of: find.byKey(resetConfirmKey),
           matching: find.byType(RichText),
         ),
       );

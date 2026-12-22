@@ -322,16 +322,15 @@ void _expectStatusRow(
   expect(find.byType(SettingsStatusPill), findsNothing, reason: reason);
 }
 
-void _expectManageDevices(
-  WidgetTester tester,
-  String description,
-  String reason,
-) {
-  final Finder row = _rowOf('Manage devices');
+void _expectDevicesRow(WidgetTester tester, int count, String reason) {
+  final Finder row = find.byKey(devicesRowKey);
   expect(row, findsOneWidget, reason: reason);
-  final SettingsFieldRow field = tester.widget<SettingsFieldRow>(row);
-  expect(field.description, description, reason: reason);
-  expect(field.onPressed, isNotNull, reason: reason);
+  expect(tester.widget<SettingsFieldRow>(row).label, 'Devices', reason: reason);
+  expect(
+    find.descendant(of: row, matching: find.text('$count')),
+    findsOneWidget,
+    reason: reason,
+  );
   final Finder chevron = find.descendant(
     of: row,
     matching: find.byType(ChevronGlyph),
@@ -432,7 +431,7 @@ void main() {
     await tester.tap(find.text('Start syncing'));
     await tester.pumpAndSettle();
 
-    expect(find.text(startSyncMessage), findsOneWidget);
+    expect(find.byType(StartSyncFlow), findsOneWidget);
     expect(find.text(serverAddressLabel), findsOneWidget);
     expect(find.text(inviteCodeLabel), findsOneWidget);
     expect(find.text(syncCancelLabel), findsOneWidget);
@@ -466,8 +465,7 @@ void main() {
     expect(find.text('Add a device'), findsOneWidget);
     expect(find.text('Show a code to scan'), findsOneWidget);
     expect(_rowControl('Add a device', _action('Show code')), findsOneWidget);
-    expect(find.text('Manage devices'), findsOneWidget);
-    expect(find.text('2 devices · add or remove'), findsOneWidget);
+    _expectDevicesRow(tester, 2, 'the Mac');
     expect(find.text('Delete journal everywhere'), findsNothing);
     _expectNoInlineDevices(tester, 'the Mac');
     expect(find.text('Keep all media on this device'), findsOneWidget);
@@ -514,8 +512,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Off: full videos move on Wi-Fi only'), findsOneWidget);
-    expect(find.text('Devices'), findsOneWidget);
-    expect(find.text('2 devices · add or remove'), findsOneWidget);
+    _expectDevicesRow(tester, 2, 'the phone');
     expect(_rowControl('Server address', _button('Change')), findsOneWidget);
     expect(find.text('Background uploads'), findsOneWidget);
     expect(find.text('Keep all media on this device'), findsNothing);
@@ -524,7 +521,7 @@ void main() {
     _expectNoMockUpControls();
     _expectOnlyUsableControls(tester);
 
-    await tester.tap(_rowControl('Devices', find.byType(StickerButton)));
+    await tester.tap(find.byKey(devicesRowKey));
     await tester.pumpAndSettle();
 
     expect(manages, 1);
@@ -610,8 +607,7 @@ void main() {
         _address,
         'Add a device',
         'Show a code to scan',
-        'Manage devices',
-        '2 devices · add or remove',
+        'Devices',
         'media',
         'Keep all media on this device',
         _macMediaCaption,
@@ -630,7 +626,7 @@ void main() {
       );
       expect(_rowControl('Server address', _action('Change')), findsOneWidget);
       expect(_rowControl('Add a device', _action('Show code')), findsOneWidget);
-      _expectManageDevices(tester, '2 devices · add or remove', 'Mac, synced');
+      _expectDevicesRow(tester, 2, 'Mac, synced');
       expect(
         _rowControl(
           'Keep all media on this device',
@@ -658,7 +654,7 @@ void main() {
         'Sync paused',
         'Pause sync',
         'server & devices',
-        'Manage devices',
+        'Devices',
         'media',
       ], 'Mac, paused');
       _expectStatusRow(
@@ -669,7 +665,7 @@ void main() {
         syncNow: false,
         reason: 'Mac, paused',
       );
-      _expectManageDevices(tester, '1 device · add or remove', 'Mac, paused');
+      _expectDevicesRow(tester, 1, 'Mac, paused');
       _expectNoInlineDevices(tester, 'Mac, paused');
 
       await _pumpOn(tester, TargetPlatform.windows, syncOffOverrides());
@@ -705,7 +701,7 @@ void main() {
         'server & devices',
         'Server address',
         'Add a device',
-        'Manage devices',
+        'Devices',
         'media',
         'Keep all media on this device',
         _pcMediaCaption,
@@ -718,11 +714,7 @@ void main() {
         syncNow: true,
         reason: 'Windows, attention',
       );
-      _expectManageDevices(
-        tester,
-        '2 devices · add or remove',
-        'Windows, attention',
-      );
+      _expectDevicesRow(tester, 2, 'Windows, attention');
       _expectNoInlineDevices(tester, 'Windows, attention');
       expect(find.text(_macMediaCaption), findsNothing);
 
@@ -756,7 +748,6 @@ void main() {
         'sync',
         'server & devices',
         'media',
-        'Manage devices',
       ]) {
         expect(find.text(label), findsNothing, reason: 'phone: $label');
       }
@@ -772,14 +763,13 @@ void main() {
       expect(find.byType(SettingsStatusPill), findsOneWidget);
       expect(find.text(_address), findsNWidgets(2));
       expect(_button('Sync now'), findsOneWidget);
-      expect(_rowControl('Devices', _button('Manage')), findsOneWidget);
+      _expectDevicesRow(tester, 2, 'phone, synced');
       expect(_rowControl('Server address', _button('Change')), findsOneWidget);
-      expect(find.text('2 devices · add or remove'), findsOneWidget);
       expect(find.byType(DeviceList), findsNothing);
-      expect(find.byType(ChevronGlyph), findsNothing);
+      expect(find.byType(ChevronGlyph), findsOneWidget);
       expect(_sectionDividers(tester), 6);
 
-      await tester.tap(_rowControl('Devices', _button('Manage')));
+      await tester.tap(find.byKey(devicesRowKey));
       await tester.pumpAndSettle();
       expect(manages, 1);
     },

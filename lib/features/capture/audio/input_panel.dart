@@ -93,10 +93,10 @@ Key outputChoiceKey(String? id) =>
 final Provider<AudioRecorderFactory> inputLevelRecorderProvider =
     Provider<AudioRecorderFactory>((Ref ref) => AudioRecorder.new);
 
-AppSettings _settingsOf(WidgetRef ref) =>
+AppSettings audioSettingsOf(WidgetRef ref) =>
     ref.watch(appSettingsProvider).value ?? AppSettings.defaults;
 
-Future<void> _store(
+Future<void> storeAudioSetting(
   Future<void> Function() write, {
   VoidCallback? onFailed,
 }) async {
@@ -105,6 +105,67 @@ Future<void> _store(
   } catch (error, stackTrace) {
     debugPrint('An audio setting was not saved: $error\n$stackTrace');
     onFailed?.call();
+  }
+}
+
+void chooseInputProfile(
+  WidgetRef ref,
+  InputProfile profile, {
+  VoidCallback? onSaveFailed,
+}) {
+  final SettingsRepository repository = ref.read(settingsRepositoryProvider);
+  final InputProfile current =
+      (ref.read(appSettingsProvider).value ?? AppSettings.defaults)
+          .inputProfile;
+  if (profile == current) {
+    return;
+  }
+  unawaited(
+    storeAudioSetting(
+      () => repository.setInputProfile(profile),
+      onFailed: onSaveFailed,
+    ),
+  );
+}
+
+void chooseAudioOutput(WidgetRef ref, AudioOutputDevice output) {
+  final SettingsRepository repository = ref.read(settingsRepositoryProvider);
+  unawaited(storeAudioSetting(() => repository.setAudioOutputId(output.id)));
+}
+
+String audioOutputLabel(AudioOutputDevice? resolved, String? storedId) =>
+    resolved?.name ?? (storedId == null ? systemOutputLabel : '');
+
+String audioInputLabel(AudioInput? resolved, String? storedId) =>
+    resolved?.label ?? (storedId == null ? systemDefaultInputLabel : '');
+
+mixin AudioInputChoosing<W extends ConsumerStatefulWidget> on ConsumerState<W> {
+  List<AudioInput>? _audioInputs;
+  int _listing = 0;
+
+  List<AudioInput>? get audioInputs => _audioInputs;
+
+  Future<List<AudioInput>> listAudioInputsNow() async {
+    final int listing = ++_listing;
+    final List<AudioInput> inputs = await listAudioInputs(
+      ref.read(audioInputListerProvider),
+    );
+    if (mounted && listing == _listing) {
+      setState(() => _audioInputs = inputs);
+    }
+    return inputs;
+  }
+
+  void relistAudioInputs() {
+    ref.invalidate(selectedAudioInputProvider);
+    unawaited(listAudioInputsNow());
+  }
+
+  Future<void> chooseAudioInput(AudioInput chosen) async {
+    final SettingsRepository repository = ref.read(settingsRepositoryProvider);
+    final List<AudioInput> inputs = await listAudioInputsNow();
+    final AudioInput resolved = resolveAudioInput(inputs, chosen.id);
+    await storeAudioSetting(() => repository.setAudioInputId(resolved.id));
   }
 }
 
@@ -428,10 +489,6 @@ class InputLevelRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final Color ink = this.ink ?? context.colors.ink;
-    final AudioInput input =
-        ref.watch(selectedAudioInputProvider).value ??
-        const AudioInput(id: null, label: systemDefaultInputLabel);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -445,15 +502,40 @@ class InputLevelRow extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: _meterGap),
-        InputLevelMeter(
-          input: input,
-          volume: _settingsOf(ref).inputVolume,
-          recorderFactory: ref.watch(inputLevelRecorderProvider),
+        SelectedInputLevelMeter(
           ink: ink,
           levels: levels ?? takeLevels,
           startingLevel: startingLevel,
         ),
       ],
+    );
+  }
+}
+
+class SelectedInputLevelMeter extends ConsumerWidget {
+  const SelectedInputLevelMeter({
+    super.key,
+    this.ink,
+    this.levels,
+    this.startingLevel,
+  });
+
+  final Color? ink;
+  final Stream<double>? levels;
+  final double? startingLevel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AudioInput input =
+        ref.watch(selectedAudioInputProvider).value ??
+        const AudioInput(id: null, label: systemDefaultInputLabel);
+    return InputLevelMeter(
+      input: input,
+      volume: audioSettingsOf(ref).inputVolume,
+      recorderFactory: ref.watch(inputLevelRecorderProvider),
+      ink: ink ?? context.colors.ink,
+      levels: levels,
+      startingLevel: startingLevel,
     );
   }
 }
@@ -480,39 +562,14 @@ class InputDeviceRow extends ConsumerStatefulWidget {
   ConsumerState<InputDeviceRow> createState() => _InputDeviceRowState();
 }
 
-class _InputDeviceRowState extends ConsumerState<InputDeviceRow> {
-  List<AudioInput>? _inputs;
-  int _listing = 0;
-
+class _InputDeviceRowState extends ConsumerState<InputDeviceRow>
+    with AudioInputChoosing<InputDeviceRow> {
   @override
   void initState() {
     super.initState();
     if (!widget.androidVideo) {
-      unawaited(_list());
+      unawaited(listAudioInputsNow());
     }
-  }
-
-  Future<List<AudioInput>> _list() async {
-    final int listing = ++_listing;
-    final List<AudioInput> inputs = await listAudioInputs(
-      ref.read(audioInputListerProvider),
-    );
-    if (mounted && listing == _listing) {
-      setState(() => _inputs = inputs);
-    }
-    return inputs;
-  }
-
-  void _refresh() {
-    ref.invalidate(selectedAudioInputProvider);
-    unawaited(_list());
-  }
-
-  Future<void> _choose(AudioInput chosen) async {
-    final SettingsRepository repository = ref.read(settingsRepositoryProvider);
-    final List<AudioInput> inputs = await _list();
-    final AudioInput resolved = resolveAudioInput(inputs, chosen.id);
-    await _store(() => repository.setAudioInputId(resolved.id));
   }
 
   @override
@@ -528,8 +585,8 @@ class _InputDeviceRowState extends ConsumerState<InputDeviceRow> {
         mutedInk: mutedInk,
       );
     }
-    final String? storedId = _settingsOf(ref).audioInputId;
-    final List<AudioInput>? inputs = _inputs;
+    final String? storedId = audioSettingsOf(ref).audioInputId;
+    final List<AudioInput>? inputs = audioInputs;
     final AudioInput? resolved = inputs == null
         ? null
         : resolveAudioInput(inputs, storedId);
@@ -545,8 +602,7 @@ class _InputDeviceRowState extends ConsumerState<InputDeviceRow> {
         mutedInk: mutedInk,
       );
     }
-    final String label =
-        resolved?.label ?? (storedId == null ? systemDefaultInputLabel : '');
+    final String label = audioInputLabel(resolved, storedId);
     return AnchoredDropdown<AudioInput>(
       menuKey: inputDeviceMenuKey,
       tone: widget.tone,
@@ -562,8 +618,8 @@ class _InputDeviceRowState extends ConsumerState<InputDeviceRow> {
             ),
       ],
       current: resolved,
-      onOpen: _refresh,
-      onSelected: (AudioInput input) => unawaited(_choose(input)),
+      onOpen: relistAudioInputs,
+      onSelected: (AudioInput input) => unawaited(chooseAudioInput(input)),
       builder: (BuildContext context, bool open, VoidCallback toggle) =>
           _PanelRow(
             key: inputDeviceRowKey,
@@ -600,23 +656,10 @@ class InputProfileRow extends ConsumerWidget {
   final VoidCallback? onSaveFailed;
   final DropdownRowBuilder? rowBuilder;
 
-  void _choose(WidgetRef ref, InputProfile profile) {
-    final SettingsRepository repository = ref.read(settingsRepositoryProvider);
-    final InputProfile current =
-        (ref.read(appSettingsProvider).value ?? AppSettings.defaults)
-            .inputProfile;
-    if (profile == current) {
-      return;
-    }
-    unawaited(
-      _store(() => repository.setInputProfile(profile), onFailed: onSaveFailed),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final Color ink = this.ink ?? context.colors.ink;
-    final InputProfile current = _settingsOf(ref).inputProfile;
+    final InputProfile current = audioSettingsOf(ref).inputProfile;
     final String Function(InputProfile profile)? describe = this.describe;
     final DropdownRowBuilder? rowBuilder = this.rowBuilder;
     return AnchoredDropdown<InputProfile>(
@@ -634,7 +677,8 @@ class InputProfileRow extends ConsumerWidget {
           ),
       ],
       current: current,
-      onSelected: (InputProfile profile) => _choose(ref, profile),
+      onSelected: (InputProfile profile) =>
+          chooseInputProfile(ref, profile, onSaveFailed: onSaveFailed),
       builder: (BuildContext context, bool open, VoidCallback toggle) =>
           rowBuilder == null
           ? _PanelRow(
@@ -679,15 +723,14 @@ class OutputDeviceRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final Color ink = this.ink ?? context.colors.ink;
-    final String? storedId = _settingsOf(ref).audioOutputId;
+    final String? storedId = audioSettingsOf(ref).audioOutputId;
     final List<AudioOutputDevice>? outputs = ref
         .watch(audioOutputsProvider)
         .value;
     final AudioOutputDevice? resolved = outputs == null
         ? null
         : resolveAudioOutput(outputs, storedId);
-    final String label =
-        resolved?.name ?? (storedId == null ? systemOutputLabel : '');
+    final String label = audioOutputLabel(resolved, storedId);
     return AnchoredDropdown<AudioOutputDevice>(
       menuKey: outputDeviceMenuKey,
       tone: tone,
@@ -704,12 +747,7 @@ class OutputDeviceRow extends ConsumerWidget {
       ],
       current: resolved,
       onOpen: () => ref.invalidate(audioOutputsProvider),
-      onSelected: (AudioOutputDevice output) {
-        final SettingsRepository repository = ref.read(
-          settingsRepositoryProvider,
-        );
-        unawaited(_store(() => repository.setAudioOutputId(output.id)));
-      },
+      onSelected: (AudioOutputDevice output) => chooseAudioOutput(ref, output),
       builder: (BuildContext context, bool open, VoidCallback toggle) =>
           _PanelRow(
             key: outputDeviceRowKey,
@@ -740,16 +778,11 @@ class InputVolumeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _VolumeRow(
+    return AudioVolumeControl.input(
       key: inputVolumeRowKey,
-      title: inputVolumeTitle,
-      maximum: inputVolumeMaximum,
       ink: ink,
-      mutedInk: mutedInk,
       surface: surface,
-      read: (AppSettings settings) => settings.inputVolume,
-      write: (SettingsRepository repository, int volume) =>
-          repository.setInputVolume(volume),
+      layout: _panelVolumeLayout(inputVolumeTitle, ink, mutedInk),
     );
   }
 }
@@ -768,31 +801,62 @@ class OutputVolumeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _VolumeRow(
+    return AudioVolumeControl.output(
       key: outputVolumeRowKey,
-      title: outputVolumeTitle,
-      maximum: outputVolumeMaximum,
       ink: ink,
-      mutedInk: mutedInk,
       surface: surface,
-      read: (AppSettings settings) => settings.outputVolume,
-      write: (SettingsRepository repository, int volume) =>
-          repository.setOutputVolume(volume),
+      layout: _panelVolumeLayout(outputVolumeTitle, ink, mutedInk),
     );
   }
 }
 
-class _VolumeRow extends ConsumerStatefulWidget {
-  const _VolumeRow({
+typedef AudioVolumeLayout = Widget Function(
+  BuildContext context,
+  String shown,
+  Widget slider,
+);
+
+AudioVolumeLayout _panelVolumeLayout(
+  String title,
+  Color? ink,
+  Color? mutedInk,
+) =>
+    (BuildContext context, String shown, Widget slider) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ExcludeSemantics(
+          child: _PanelRow(
+            title: title,
+            value: shown,
+            ink: ink ?? context.colors.ink,
+            mutedInk: mutedInk ?? context.colors.muted,
+          ),
+        ),
+        slider,
+      ],
+    );
+
+class AudioVolumeControl extends ConsumerStatefulWidget {
+  const AudioVolumeControl.input({
     super.key,
-    required this.title,
-    required this.maximum,
-    required this.read,
-    required this.write,
-    required this.surface,
+    required this.layout,
+    this.surface = FocusRingSurface.light,
     this.ink,
-    this.mutedInk,
-  });
+  }) : title = inputVolumeTitle,
+       maximum = inputVolumeMaximum,
+       read = _readInputVolume,
+       write = _writeInputVolume;
+
+  const AudioVolumeControl.output({
+    super.key,
+    required this.layout,
+    this.surface = FocusRingSurface.light,
+    this.ink,
+  }) : title = outputVolumeTitle,
+       maximum = outputVolumeMaximum,
+       read = _readOutputVolume,
+       write = _writeOutputVolume;
 
   final String title;
   final int maximum;
@@ -800,13 +864,23 @@ class _VolumeRow extends ConsumerStatefulWidget {
   final Future<void> Function(SettingsRepository repository, int volume) write;
   final FocusRingSurface surface;
   final Color? ink;
-  final Color? mutedInk;
+  final AudioVolumeLayout layout;
 
   @override
-  ConsumerState<_VolumeRow> createState() => _VolumeRowState();
+  ConsumerState<AudioVolumeControl> createState() => _VolumeRowState();
 }
 
-class _VolumeRowState extends ConsumerState<_VolumeRow> {
+int _readInputVolume(AppSettings settings) => settings.inputVolume;
+
+int _readOutputVolume(AppSettings settings) => settings.outputVolume;
+
+Future<void> _writeInputVolume(SettingsRepository repository, int volume) =>
+    repository.setInputVolume(volume);
+
+Future<void> _writeOutputVolume(SettingsRepository repository, int volume) =>
+    repository.setOutputVolume(volume);
+
+class _VolumeRowState extends ConsumerState<AudioVolumeControl> {
   late final FocusNode _sliderFocus = FocusNode(debugLabel: widget.title);
   double? _dragging;
   int? _released;
@@ -866,66 +940,56 @@ class _VolumeRowState extends ConsumerState<_VolumeRow> {
       }
     });
     final Color ink = widget.ink ?? context.colors.ink;
-    final Color mutedInk = widget.mutedInk ?? context.colors.muted;
     final FocusRingSurface surface = widget.surface;
     final double maximum = widget.maximum.toDouble();
-    final double value = (_dragging ?? widget.read(_settingsOf(ref)).toDouble())
-        .clamp(0, maximum)
-        .toDouble();
+    final double value =
+        (_dragging ?? widget.read(audioSettingsOf(ref)).toDouble())
+            .clamp(0, maximum)
+            .toDouble();
     final String shown = '${value.round()}%';
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        ExcludeSemantics(
-          child: _PanelRow(
-            title: widget.title,
-            value: shown,
-            ink: ink,
-            mutedInk: mutedInk,
-          ),
+    return widget.layout(
+      context,
+      shown,
+      SliderTheme(
+        data: SliderTheme.of(context).copyWith(
+          activeTrackColor: ink,
+          inactiveTrackColor: ink.withValues(alpha: _trackAlpha),
+          thumbColor: ink,
+          overlayColor: ink.withValues(alpha: _overlayAlpha),
+          activeTickMarkColor: Colors.transparent,
+          inactiveTickMarkColor: Colors.transparent,
+          showValueIndicator: ShowValueIndicator.never,
         ),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: ink,
-            inactiveTrackColor: ink.withValues(alpha: _trackAlpha),
-            thumbColor: ink,
-            overlayColor: ink.withValues(alpha: _overlayAlpha),
-            activeTickMarkColor: Colors.transparent,
-            inactiveTickMarkColor: Colors.transparent,
-            showValueIndicator: ShowValueIndicator.never,
-          ),
-          child: KeyboardFocusBuilder(
-            focusNode: _sliderFocus,
-            builder: (BuildContext context, bool shown) => DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                border: shown
-                    ? Border.all(
-                        color: surface.colorIn(context.colors),
-                        width: surface.width,
-                      )
-                    : null,
-                borderRadius: Shapes.buttonBorderRadius,
-              ),
-              child: Semantics(
-                label: widget.title,
-                child: Slider(
-                  focusNode: _sliderFocus,
-                  value: value,
-                  max: maximum,
-                  divisions: widget.maximum,
-                  semanticFormatterCallback: (double value) =>
-                      '${value.round()}%',
-                  onChangeStart: _start,
-                  onChanged: (double next) => setState(() => _dragging = next),
-                  onChangeEnd: _release,
-                ),
+        child: KeyboardFocusBuilder(
+          focusNode: _sliderFocus,
+          builder: (BuildContext context, bool shown) => DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: shown
+                  ? Border.all(
+                      color: surface.colorIn(context.colors),
+                      width: surface.width,
+                    )
+                  : null,
+              borderRadius: Shapes.buttonBorderRadius,
+            ),
+            child: Semantics(
+              label: widget.title,
+              child: Slider(
+                focusNode: _sliderFocus,
+                value: value,
+                max: maximum,
+                divisions: widget.maximum,
+                semanticFormatterCallback: (double value) =>
+                    '${value.round()}%',
+                onChangeStart: _start,
+                onChanged: (double next) => setState(() => _dragging = next),
+                onChangeEnd: _release,
               ),
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }

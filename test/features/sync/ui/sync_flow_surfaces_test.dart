@@ -14,6 +14,8 @@ import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/features/settings/sections/sync_storage_section.dart';
 import 'package:field_notes/features/sync/ui/recovery_phrase_check.dart';
+import 'package:field_notes/features/sync/ui/server_address_field.dart';
+import 'package:field_notes/features/sync/ui/pairing_word_fields.dart';
 import 'package:field_notes/features/sync/ui/restore_flow.dart';
 import 'package:field_notes/features/sync/ui/start_sync_flow.dart';
 import 'package:field_notes/features/sync/ui/sync_flow_page.dart';
@@ -39,6 +41,8 @@ const double _footerSide = 12;
 const double _dialogMaxWidth = 460;
 const Offset _macCorner = Offset(5, 5);
 const Offset _aboveSheet = Offset(192, 120);
+
+const String _inviteCode = 'ABCD-EFGH-JKMN-PQ23';
 
 final RegExp _checkLabel = RegExp(r'^Word (\d+)$');
 
@@ -131,24 +135,34 @@ Future<void> _continueToPhrase(WidgetTester tester) async {
     _fieldLabelled(serverAddressLabel),
     'https://sync.example.com',
   );
-  await tester.enterText(_fieldLabelled(inviteCodeLabel), 'invite-1');
+  await tester.enterText(_fieldLabelled(inviteCodeLabel), _inviteCode);
   await tester.pump();
   await tester.tap(find.byKey(startSyncContinueKey));
   await tester.pumpAndSettle();
   expect(find.text(recoveryPhraseTitle), findsOneWidget);
 }
 
+Finder _recoveryWord(int position) => find
+    .descendant(
+      of: find.byKey(recoveryWordKey(position)),
+      matching: find.byType(Text),
+    )
+    .last;
+
 Map<int, String> _readWords(WidgetTester tester) => <int, String>{
   for (int position = 1; position <= 12; position++)
-    position: tester.widget<Text>(find.byKey(recoveryWordKey(position))).data!,
+    position: tester.widget<Text>(_recoveryWord(position)).data!,
 };
 
 void _expectWordColumns(WidgetTester tester, int columns) {
-  final double firstRow = tester.getTopLeft(find.byKey(recoveryWordKey(1))).dy;
-  expect(tester.getTopLeft(find.byKey(recoveryWordKey(columns))).dy, firstRow);
+  final int rows = 12 ~/ columns;
+  final Offset first = tester.getTopLeft(_recoveryWord(1));
+  expect(tester.getTopLeft(_recoveryWord(rows)).dx, first.dx);
+  expect(tester.getTopLeft(_recoveryWord(rows + 1)).dy, first.dy);
+  expect(tester.getTopLeft(_recoveryWord(rows + 1)).dx, greaterThan(first.dx));
   expect(
-    tester.getTopLeft(find.byKey(recoveryWordKey(columns + 1))).dy,
-    greaterThan(firstRow),
+    tester.getTopLeft(_recoveryWord(12)).dx,
+    greaterThan(tester.getTopLeft(_recoveryWord(12 - rows)).dx),
   );
 }
 
@@ -216,7 +230,7 @@ Future<void> _expectPhonePage(
   final ColoredBox ground = tester.widget<ColoredBox>(
     find.descendant(of: page, matching: find.byType(ColoredBox)).first,
   );
-  expect(ground.color.toARGB32(), colors.page.toARGB32(), reason: title);
+  expect(ground.color.toARGB32(), colors.panelTop.toARGB32(), reason: title);
   expect(
     tester
         .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
@@ -360,7 +374,7 @@ Future<void> _provePhone(WidgetTester tester) async {
     await _expectPhonePage(
       tester,
       title: recoveryPhraseTitle,
-      actions: <String>[writtenDownLabel],
+      actions: <String>[syncContinueLabel],
       closable: false,
     );
     _expectWordColumns(tester, 2);
@@ -369,7 +383,7 @@ Future<void> _provePhone(WidgetTester tester) async {
     await tester.pumpAndSettle();
     expect(start.closed, isFalse);
     expect(find.text(recoveryPhraseTitle), findsOneWidget);
-    await tester.tap(find.byKey(writtenDownKey));
+    await tester.tap(find.byKey(recoveryContinueKey));
     await tester.pumpAndSettle();
     await _expectPhonePage(
       tester,
@@ -449,7 +463,7 @@ Future<void> _proveMac(WidgetTester tester) async {
     final Map<int, String> words = _readWords(tester);
     await _escape(tester);
     expect(start.closed, isFalse);
-    await tester.tap(find.byKey(writtenDownKey));
+    await tester.tap(find.byKey(recoveryContinueKey));
     await tester.pumpAndSettle();
     _expectMacDialog(tester, checkPhraseTitle);
     await _confirmWords(tester, words);
@@ -504,7 +518,7 @@ void main() {
         );
         await _open<bool>(tester, start, const StartSyncFlow());
         await _continueToPhrase(tester);
-        await tester.tap(find.byKey(writtenDownKey));
+        await tester.tap(find.byKey(recoveryContinueKey));
         await tester.pumpAndSettle();
         final List<int> asked = _askedPositions();
         expect(asked, hasLength(2), reason: '$platform');
@@ -525,7 +539,7 @@ void main() {
       platform: TargetPlatform.android,
       overrides: syncOffOverrides(),
     );
-    _openUnsettled(sheet, const BackgroundUploadsSheet());
+    _openUnsettled(sheet, const ChangeServerAddressFlow());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
     final Rect rising = tester.getRect(find.byType(PhoneSheet));
@@ -565,7 +579,7 @@ void main() {
       platform: TargetPlatform.android,
       overrides: syncOffOverrides(),
     );
-    _openUnsettled(still, const BackgroundUploadsSheet());
+    _openUnsettled(still, const ChangeServerAddressFlow());
     await tester.pump();
     expect(tester.getRect(_scrim()), Offset.zero & _phone);
     expect(_scrimOpacity(tester), 1);
@@ -578,16 +592,16 @@ void main() {
       platform: TargetPlatform.android,
       overrides: syncOffOverrides(),
     );
-    final _Opened<bool> battery = await _open<bool>(
+    final _Opened<void> dismissed = await _open<void>(
       tester,
       phone,
-      const BackgroundUploadsSheet(),
+      const ChangeServerAddressFlow(),
     );
-    _expectPhoneSheet(tester, backgroundUploadsTitle);
+    _expectPhoneSheet(tester, changeAddressTitle);
     await tester.tapAt(_aboveSheet);
     await tester.pumpAndSettle();
-    expect(battery.closed, isTrue);
-    expect(find.text(backgroundUploadsTitle), findsNothing);
+    expect(dismissed.closed, isTrue);
+    expect(find.text(changeAddressTitle), findsNothing);
 
     final _Opened<void> change = await _open<void>(
       tester,
@@ -604,16 +618,6 @@ void main() {
       platform: TargetPlatform.macOS,
       overrides: syncOffOverrides(),
     );
-    final _Opened<bool> macBattery = await _open<bool>(
-      tester,
-      mac,
-      const BackgroundUploadsSheet(),
-    );
-    _expectMacDialog(tester, backgroundUploadsTitle);
-    await _escape(tester);
-    expect(macBattery.closed, isTrue);
-    expect(find.text(backgroundUploadsTitle), findsNothing);
-
     final _Opened<void> macChange = await _open<void>(
       tester,
       mac,
@@ -663,13 +667,22 @@ void main() {
     expect(find.byKey(syncFlowPageCloseKey), findsOneWidget);
 
     await tester.enterText(
-      _fieldLabelled(serverAddressLabel),
-      'https://sync.example.com',
+      find.descendant(
+        of: find.byType(ServerAddressField),
+        matching: find.byType(EditableText),
+      ),
+      'sync.example.com',
     );
     await tester.enterText(
-      _fieldLabelled(restoreWordsLabel),
+      find
+          .descendant(
+            of: find.byType(PairingWordFields),
+            matching: find.byType(EditableText),
+          )
+          .first,
       encodeRecoveryPhrase(Uint8List.fromList(List<int>.filled(16, 7))),
     );
+    await tester.pump();
     await tester.tap(find.byKey(restoreConfirmKey));
     await tester.pump();
     await tester.pump();

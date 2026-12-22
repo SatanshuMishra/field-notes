@@ -16,7 +16,6 @@ import 'package:field_notes/data/sync/pairing/pairing_service.dart';
 import 'package:field_notes/data/sync/relay_client.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/features/settings/sections/sync_storage_section.dart';
-import 'package:field_notes/features/settings/widgets/devices_dialog.dart';
 import 'package:field_notes/features/sync/ui/add_device_sheet.dart';
 import 'package:field_notes/features/sync/ui/device_list.dart';
 import 'package:field_notes/features/sync/ui/join_journal_flow.dart';
@@ -38,7 +37,7 @@ import '../support/a11y_state.dart';
 final DateTime _now = DateTime.utc(2026, 9, 18, 15, 30);
 final Uri _relay = Uri.parse('https://sync.example.com');
 const String _typedServer = 'https://sync.example.com';
-const String _typedInvite = 'invite-1';
+const String _typedInvite = 'ABCD-EFGH-JKMN-PQ23';
 
 final class _Host {
   BuildContext? context;
@@ -202,25 +201,28 @@ Future<void> _pumpDevices(
 }) async {
   final _Host host = await _pumpHost(tester, variant, overrides: overrides);
   final BuildContext context = host.context!;
-  if (variant.desktop) {
-    unawaited(showDevicesDialog(context, onFeedback: (String _) {}));
-  } else {
-    unawaited(
-      Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (BuildContext page) => Scaffold(
-            backgroundColor: page.colors.page,
-            body: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: DeviceList(onFeedback: (String _) {}, now: () => _now),
+  unawaited(
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext page) => Scaffold(
+          backgroundColor: page.colors.page,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  DevicesHeader(onBack: variant.desktop ? () {} : null),
+                  const SizedBox(height: 16),
+                  DeviceList(onFeedback: (String _) {}, now: () => _now),
+                ],
               ),
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
   await tester.pumpAndSettle();
 }
 

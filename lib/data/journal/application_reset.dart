@@ -1,20 +1,19 @@
-import 'package:field_notes/data/database/app_database.dart';
 import 'package:field_notes/features/reminders/reminder_scheduler.dart';
+import 'package:flutter/foundation.dart';
 
-typedef JournalResetStep = Future<void> Function();
+typedef JournalResetStep = Future<void> Function({required bool startAgain});
 
 final class ApplicationReset {
-  const ApplicationReset({
-    required AppDatabase database,
-    required this._reminders,
-  }) : _db = database;
+  const ApplicationReset({required this._reminders});
 
-  final AppDatabase _db;
   final ReminderScheduler _reminders;
 
   Future<void> reset(JournalResetStep journalStep) async {
-    await journalStep();
-    await _db.delete(_db.settings).go();
-    await _reminders.cancel();
+    await journalStep(startAgain: true);
+    try {
+      await _reminders.cancel();
+    } on Exception catch (error) {
+      debugPrint('Reset could not cancel reminders: $error');
+    }
   }
 }

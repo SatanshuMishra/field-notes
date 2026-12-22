@@ -115,12 +115,12 @@ class SettingsIconPainter extends CustomPainter {
       clockwise: true,
     )
     ..relativeLineTo(-3, -3)
-    ..moveTo(18, 3)
-    ..lineTo(18, 8)
-    ..lineTo(13, 8)
-    ..moveTo(6, 21)
-    ..lineTo(6, 16)
-    ..lineTo(11, 16);
+    ..moveTo(21, 3)
+    ..lineTo(21, 8)
+    ..lineTo(16, 8)
+    ..moveTo(3, 21)
+    ..lineTo(3, 16)
+    ..lineTo(8, 16);
 
   Path _bell() => Path()
     ..moveTo(6, 16)

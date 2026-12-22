@@ -1,5 +1,6 @@
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/data/media/audio_output.dart';
+import 'package:field_notes/design/settings_fields/settings_fields.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/capture/audio/audio_inputs.dart';
@@ -223,7 +224,14 @@ void main() {
     );
     await tester.ensureVisible(find.byKey(outputDeviceRowKey));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(outputDeviceRowKey));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(outputDeviceRowKey),
+        matching: find.byWidgetPredicate(
+          (Widget widget) => widget is SettingsSelect,
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     final Finder choice = find.descendant(
       of: find.byKey(outputDeviceMenuKey),

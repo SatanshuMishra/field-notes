@@ -10,11 +10,13 @@ import 'package:field_notes/design/motion/motion_tokens.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/icon_sticker_button.dart';
 import 'package:field_notes/features/capture/audio/hearing_status_line.dart';
+import 'package:field_notes/features/capture/core/take_watch.dart';
 import 'package:field_notes/features/capture/core/capture_day_line.dart';
 import 'package:field_notes/features/capture/audio/input_panel.dart';
 import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
 import 'package:field_notes/features/capture/immersive/capture_button.dart';
 import 'package:field_notes/features/capture/immersive/immersive.dart';
+import 'package:field_notes/features/capture/immersive/take_notice_line.dart';
 
 enum VoiceRecorderPhase {
   idle(StagePhase.idle),
@@ -164,6 +166,7 @@ class VoiceRecorderSheet extends StatefulWidget {
     this.levels = const Stream<double>.empty(),
     this.savingText = voiceSavingStatus,
     this.hearing = MicrophoneHearing.hearing,
+    this.notice,
     this.kept,
     this.questionIndex,
     this.dayLine,
@@ -186,6 +189,7 @@ class VoiceRecorderSheet extends StatefulWidget {
   final Stream<double> levels;
   final String savingText;
   final MicrophoneHearing hearing;
+  final TakeNotice? notice;
   final RecorderKeptName? kept;
   final int? questionIndex;
   final CaptureDayLine? dayLine;
@@ -212,7 +216,8 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
 
   final SoundBackClock _soundBack = SoundBackClock();
 
-  HearingLine? get _hearingLine => hearingLineFor(
+  Widget? get _statusStandIn => takeStatusStandIn(
+    notice: widget.notice,
     phase: _phase.stage,
     elapsed: widget.elapsed,
     hearing: widget.hearing,
@@ -221,6 +226,9 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
 
   @override
   bool get chromeControlsEnabled => !widget.asking && !widget.hearing.isFault;
+
+  @override
+  bool get chromeWordsHeld => widget.notice != null;
 
   @override
   bool get takeIsRunning => _phase == VoiceRecorderPhase.recording;
@@ -393,7 +401,6 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
   Widget _status(BuildContext context) {
     final String? errorMessage = widget.errorMessage;
     final RecorderKeptName? kept = _keptName;
-    final HearingLine? hearingLine = _hearingLine;
     if (kept != null) {
       return RecorderNameStep(
         kept: kept,
@@ -414,9 +421,7 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
               elapsed: widget.elapsed,
               savingText: widget.savingText,
               inline: false,
-              standIn: hearingLine == null
-                  ? null
-                  : HearingStatusLine(line: hearingLine),
+              standIn: _statusStandIn,
             ),
           ),
         ),

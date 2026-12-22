@@ -1,3 +1,5 @@
+import 'package:field_notes/features/settings/widgets/delete_all_dialog.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -119,15 +121,29 @@ void main() {
     ),
   );
 
-  testWidgets(
-    'the reset confirm sheet buttons are 48 dp',
-    (WidgetTester tester) => _expectConfirmButtons(
+  testWidgets('the reset confirm sheet buttons are 48 dp', (
+    WidgetTester tester,
+  ) async {
+    await _expectConfirmButtons(
       tester,
       settingsStates,
       'b5-delete-all-dialog',
-      <String>['Keep my journal', 'Reset application'],
-    ),
-  );
+      <String>['Keep my journal'],
+    );
+    final String action = resetThisDeviceAction(defaultTargetPlatform);
+    final SemanticsHandle handle = tester.ensureSemantics();
+    final List<SemanticsNode> nodes = _nodes(
+      tester,
+      (SemanticsNode node) => node.label == action,
+    );
+    expect(nodes, hasLength(1), reason: action);
+    expect(
+      _atLeast48(nodes.single.rect.size),
+      isTrue,
+      reason: '$action ${nodes.single.rect.size}',
+    );
+    handle.dispose();
+  });
 
   testWidgets('the settings notice dismiss is 48 dp', (
     WidgetTester tester,

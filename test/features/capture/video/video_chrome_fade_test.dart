@@ -1,7 +1,9 @@
 import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
+import 'package:field_notes/features/capture/core/take_watch.dart';
 import 'package:field_notes/features/capture/immersive/recorder_chrome.dart';
 import 'package:field_notes/features/capture/immersive/recorder_shortcuts.dart';
 import 'package:field_notes/features/capture/immersive/reflection_prompt.dart';
+import 'package:field_notes/features/capture/immersive/take_notice_line.dart';
 import 'package:field_notes/features/capture/video/video_recorder_sheet.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +15,6 @@ import 'video_test_support.dart';
 
 const String _recordingWords = 'I’m listening. Take your time.';
 const String _sixtyFiveSeconds = '1:05';
-const String _nudge = 'Still there? Take your time.';
 const String _takeError = 'The take could not be saved.';
 const Size _phoneScreen = Size(412, 915);
 const Size _desktopScreen = Size(1440, 900);
@@ -62,7 +63,7 @@ VideoRecorderSheet _sheet({
   bool asking = false,
   bool cameraOn = true,
   Duration elapsed = Duration.zero,
-  String? nudgeMessage,
+  TakeNotice? notice,
   String? errorMessage,
   MicrophoneHearing hearing = MicrophoneHearing.hearing,
   FakeVideoRecorder? controls,
@@ -81,7 +82,7 @@ VideoRecorderSheet _sheet({
     asking: asking,
     cameraOn: cameraOn,
     elapsed: elapsed,
-    nudgeMessage: nudgeMessage,
+    notice: notice,
     errorMessage: errorMessage,
     hearing: hearing,
     controls: camera,
@@ -517,20 +518,26 @@ void main() {
     );
   });
 
-  testWidgets('a nudge or an error brings the controls back for one hold', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a notice holds the controls and an error brings them back '
+      'for one hold', (WidgetTester tester) async {
     await tester.pumpWidget(_app(_sheet(phase: VideoRecorderPhase.recording)));
     await _pastHold(tester);
 
     await tester.pumpWidget(
-      _app(_sheet(phase: VideoRecorderPhase.recording, nudgeMessage: _nudge)),
+      _app(
+        _sheet(
+          phase: VideoRecorderPhase.recording,
+          notice: const TakeQuietNote(),
+        ),
+      ),
     );
     await tester.pump(_fade);
-    _expectFade(tester, find.text(_nudge), 1, 'the nudge');
+    _expectFade(tester, find.text(stillRecordingMessage), 1, 'the notice');
     await _pastHold(tester);
-    _expectFade(tester, find.text(_nudge), 0, 'the nudge');
+    _expectFade(tester, find.text(stillRecordingMessage), 1, 'the notice');
 
+    await tester.pumpWidget(_app(_sheet(phase: VideoRecorderPhase.recording)));
+    await _pastHold(tester);
     await tester.pumpWidget(
       _app(
         _sheet(phase: VideoRecorderPhase.recording, errorMessage: _takeError),

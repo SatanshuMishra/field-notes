@@ -1,7 +1,9 @@
 import 'package:field_notes/design/feedback/feedback.dart';
 import 'package:field_notes/design/motion/motion.dart';
 import 'package:field_notes/features/capture/audio/input_panel.dart';
+import 'package:field_notes/features/capture/core/take_watch.dart';
 import 'package:field_notes/features/capture/immersive/immersive.dart';
+import 'package:field_notes/features/capture/immersive/take_notice_line.dart';
 import 'package:field_notes/features/capture/video/camera_picker.dart';
 import 'package:field_notes/features/capture/video/video_recorder.dart';
 import 'package:field_notes/features/capture/video/video_recorder_sheet.dart';
@@ -70,7 +72,7 @@ void main() {
       expect(find.byKey(videoShutterKey), findsOneWidget);
       expect(find.byKey(videoCloseKey), findsOneWidget);
       expect(find.text(stageIdleStatus), findsOneWidget);
-      expect(find.text('Auto-stops at 30:00.'), findsOneWidget);
+      expect(find.textContaining('Auto-stops'), findsNothing);
       expect(find.byType(Blink), findsNothing);
       expect(find.byKey(recorderTimerKey), findsNothing);
       expect(find.byType(Toast), findsNothing);
@@ -103,40 +105,57 @@ void main() {
     expect(find.byType(Blink), findsOneWidget);
     expect(find.text(stageRecordingStatus), findsOneWidget);
     expect(find.byKey(recorderTimerKey), findsOneWidget);
-    expect(find.text('Auto-stops at 30:00.'), findsNothing);
+    expect(find.textContaining('Auto-stops'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets(
-    'a nudge message surfaces as a non-blocking line while recording',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(
-        videoSheetHarness(
-          VideoRecorderSheet(
-            phase: VideoRecorderPhase.recording,
-            nudgeMessage: '5 minutes in — looking good.',
-            onStart: () {},
-            onStop: () {},
-            onLeave: () {},
-          ),
+  testWidgets('a take notice stands in for the status words while recording', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      videoSheetHarness(
+        VideoRecorderSheet(
+          phase: VideoRecorderPhase.recording,
+          notice: const TakeQuietNote(),
+          onStart: () {},
+          onStop: () {},
+          onLeave: () {},
         ),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.text('5 minutes in — looking good.'), findsOneWidget);
-      expect(find.byType(Toast), findsNothing);
-      expect(find.text(stageRecordingStatus), findsOneWidget);
-      expect(
-        tester.getRect(find.text('5 minutes in — looking good.')).top,
-        greaterThanOrEqualTo(
-          tester.getRect(find.byType(RecorderStatusLine)).bottom,
+    expect(find.text(stillRecordingMessage), findsOneWidget);
+    expect(find.text(stageRecordingStatus), findsNothing);
+    expect(find.byType(Toast), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(RecorderStatusLine),
+        matching: find.byKey(takeNoticeLineKey),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      videoSheetHarness(
+        VideoRecorderSheet(
+          phase: VideoRecorderPhase.paused,
+          notice: const TakePaused(reason: TakePauseReason.nothingHeard),
+          onStart: () {},
+          onStop: () {},
+          onLeave: () {},
         ),
-      );
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 600));
 
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+    expect(find.text(pausedNothingHeardMessage), findsOneWidget);
+    expect(find.text(stillRecordingMessage), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('idle and recording taps invoke the matching callbacks', (
     WidgetTester tester,

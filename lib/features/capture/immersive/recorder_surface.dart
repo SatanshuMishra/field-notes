@@ -674,6 +674,8 @@ mixin RecorderChromeFade<T extends StatefulWidget> on State<T>, TickerProvider {
 
   bool get takeIsRunning;
 
+  bool get chromeWordsHeld => false;
+
   Animation<double> get chromeOpacity => _chromeOpacity;
 
   Animation<double> get takeIndicatorOpacity => _takeIndicatorOpacity;
@@ -734,12 +736,14 @@ mixin RecorderChromeFade<T extends StatefulWidget> on State<T>, TickerProvider {
     }
   }
 
-  bool get _canAutoHideChrome => canAutoHideVideoControls(
-    controlsEnabled: chromeControlsEnabled,
-    isPlaying: takeIsRunning,
-    focusWithin: _focusWithin,
-    accessibleNavigation: _accessibleNavigation,
-  );
+  bool get _canAutoHideChrome =>
+      !chromeWordsHeld &&
+      canAutoHideVideoControls(
+        controlsEnabled: chromeControlsEnabled,
+        isPlaying: takeIsRunning,
+        focusWithin: _focusWithin,
+        accessibleNavigation: _accessibleNavigation,
+      );
 
   bool get _chromeVisible => videoControlsVisible(
     canAutoHide: _canAutoHideChrome,

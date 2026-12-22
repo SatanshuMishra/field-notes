@@ -269,7 +269,7 @@ Future<PairingCode> _expectPhonePage(
         )
         .color
         .toARGB32(),
-    _colorsFor(brightness).page.toARGB32(),
+    _colorsFor(brightness).panelTop.toARGB32(),
   );
   expect(
     find.descendant(of: page, matching: find.text(addDeviceKicker)),

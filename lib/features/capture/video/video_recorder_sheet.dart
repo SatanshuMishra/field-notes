@@ -12,10 +12,12 @@ import 'package:field_notes/design/widgets/icon_sticker_button.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/features/capture/audio/hearing_status_line.dart';
 import 'package:field_notes/features/capture/core/capture_day_line.dart';
+import 'package:field_notes/features/capture/core/take_watch.dart';
 import 'package:field_notes/features/capture/audio/input_panel.dart';
 import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
 import 'package:field_notes/features/capture/immersive/capture_button.dart';
 import 'package:field_notes/features/capture/immersive/immersive.dart';
+import 'package:field_notes/features/capture/immersive/take_notice_line.dart';
 
 import 'camera_gestures.dart';
 import 'camera_glyphs.dart';
@@ -122,9 +124,7 @@ const double _sidebarCameraOffSize = 18;
 const double _bottomBarCameraOffSize = 14;
 const double _cameraOffLeading = 1.45;
 
-const double _noteSize = 12;
 const double _errorSize = 13;
-const double _noteGap = 6;
 const double _errorGap = 8;
 const double _keyboardHintSize = 11;
 const double _keyboardHintTracking = 0.22;
@@ -184,15 +184,14 @@ class VideoRecorderSheet extends StatefulWidget {
     this.onCameraChanged,
     this.controls,
     this.elapsed = Duration.zero,
-    this.nudgeMessage,
     this.errorMessage,
     this.cameraLabel = 'Camera',
     this.armingHint = 'Getting the camera ready…',
     this.savingHint = videoSavingHint,
-    this.capHint = 'Auto-stops at 30:00.',
     this.deniedMessage = cameraPermissionMessage,
     this.levels = const Stream<double>.empty(),
     this.hearing = MicrophoneHearing.hearing,
+    this.notice,
     this.kept,
     this.keptStill,
     this.dayLine,
@@ -217,15 +216,14 @@ class VideoRecorderSheet extends StatefulWidget {
   final ValueChanged<bool>? onCameraChanged;
   final CameraControls? controls;
   final Duration elapsed;
-  final String? nudgeMessage;
   final String? errorMessage;
   final String cameraLabel;
   final String armingHint;
   final String savingHint;
-  final String capHint;
   final String deniedMessage;
   final Stream<double> levels;
   final MicrophoneHearing hearing;
+  final TakeNotice? notice;
   final RecorderKeptName? kept;
   final ImageProvider? keptStill;
   final CaptureDayLine? dayLine;
@@ -244,7 +242,8 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
   bool _hintDue = false;
   final SoundBackClock _soundBack = SoundBackClock();
 
-  HearingLine? get _hearingLine => hearingLineFor(
+  Widget? get _statusStandIn => takeStatusStandIn(
+    notice: widget.notice,
     phase: _phase.stage,
     elapsed: widget.elapsed,
     hearing: widget.hearing,
@@ -253,6 +252,9 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
 
   @override
   bool get chromeControlsEnabled => !_isAsking && !widget.hearing.isFault;
+
+  @override
+  bool get chromeWordsHeld => widget.notice != null;
 
   @override
   bool get takeIsRunning => _isRecording;
@@ -271,8 +273,7 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
     _followGettingReady(wasGettingReady: _gettingReadyIn(oldWidget.phase));
     _soundBack.follow(oldWidget.hearing, widget.hearing, _soundBackEnded);
     followChrome();
-    if (_isNewMessage(oldWidget.nudgeMessage, widget.nudgeMessage) ||
-        _isNewMessage(oldWidget.errorMessage, widget.errorMessage)) {
+    if (_isNewMessage(oldWidget.errorMessage, widget.errorMessage)) {
       revealChrome();
     }
   }
@@ -340,9 +341,6 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
       MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.fade;
 
   Widget _fadeSwitch(Widget? child) => RecorderFadeSwitch(child: child);
-
-  Widget _collapseSwitch(Widget? child) =>
-      RecorderFadeSwitch(collapsing: true, child: child);
 
   VideoRecorderPhase get _phase => widget.phase;
   bool get _isRecording => _phase == VideoRecorderPhase.recording;
@@ -748,16 +746,12 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
         onDismiss: widget.onLeave,
       );
     }
-    final String? nudge = _isRecording ? widget.nudgeMessage : null;
     final String? error = widget.errorMessage;
     final Widget? line = _statusLine();
-    final bool capHint = _phase == VideoRecorderPhase.idle;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         _fadeSwitch(line),
-        if (nudge != null) _note(nudge),
-        _collapseSwitch(capHint ? _note(widget.capHint) : null),
         if (error != null)
           Padding(
             padding: const EdgeInsets.only(top: _errorGap),
@@ -801,7 +795,6 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
       return null;
     }
     final StagePhase stage = _phase.stage;
-    final HearingLine? hearingLine = _hearingLine;
     return KeyedSubtree(
       key: ValueKey<StagePhase>(stage),
       child: RecorderStatusLine(
@@ -809,25 +802,7 @@ class _VideoRecorderSheetState extends State<VideoRecorderSheet>
         elapsed: widget.elapsed,
         savingText: widget.savingHint,
         inline: true,
-        standIn: hearingLine == null
-            ? null
-            : HearingStatusLine(line: hearingLine),
-      ),
-    );
-  }
-
-  Widget _note(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(top: _noteGap),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontFamily: TypographyTokens.sans,
-          fontSize: _noteSize,
-          fontWeight: FontWeight.w500,
-          color: _hintInk,
-        ),
+        standIn: _statusStandIn,
       ),
     );
   }
