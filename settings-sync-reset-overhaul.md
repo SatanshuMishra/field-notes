@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T06:47:54.399Z
+Updated: 2026-12-22T07:31:02.320Z
 Next ids: c9 D5 R9 S1
 
 ## Goal
@@ -24,7 +24,7 @@ The drive holds the run on branch feat/settings-sync-reset-overhaul, where both 
 
 ## Next step
 
-When the drive opens the FEATURE pull request, install and test the ARM build its CI makes, including the reset label with a silent server and the 8-word page in a small window, then tell the owner whether it is safe to merge.
+The drive entered lead and runs it next.
 
 ## Decisions in force
 
