@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T09:00:08.961Z
+Updated: 2026-12-22T09:20:55.686Z
 Next ids: c9 D6 R11 S1
 
 ## Goal
@@ -16,11 +16,11 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 - [x] c5 The 8 pairing words read in the same column order on both devices evidence: both pages seen on Windows, the entry page on Android
 - [ ] c6 Voice and video recordings have no 30-minute limit and auto-pause after repeated silence warnings
 - [ ] c7 Every Settings modal, the Start syncing page and the Voice page match the app's look on phone and desktop
-- [ ] c8 A release ships a native Windows ARM64 build that installs and runs
+- [x] c8 A release ships a native Windows ARM64 build that installs and runs evidence: the public 1.17.0 ARM installer matched its checksum, installed with every app file ARM64 in the Windows ARM lab, opened, and About showed 1.17.0 up to date
 
 ## Where things stand
 
-All of the approved work is in main through pull requests 439 and 440 and the run is cleaned up. The 1.17.0 notes are in main and v1.17.0 is tagged on their merge commit d50fae40; release run 51016771181 is building it. The final ARM installer (pr159) was tested in the Windows ARM lab on 2026-12-22: it updates over the x64 build the way the app does it and keeps the entry and the sync link, one confirmed reset reaches the first welcome page in about 7 seconds with a file held open and a silent server, Resetting shows at once, the held file goes at the next start, and the 8-word page shows its whole outline in the default window. Unchecked in the lab: recording and silence pausing (no working microphone) and the sync pages on macOS. CI's pull request APK is the Play version without sync; build with `flutter build apk --release -P fieldNotesSelfUpdate=true` to test sync pages on Android. Letters on the Data page look garbled on the macOS lab machine in 1.16.0 as well as the new build, so this change did not cause it; the owner is asked to look on a real Mac.
+All of the approved work is in main through pull requests 439 and 440 and the run is cleaned up. Version 1.17.0 is published with macOS, Windows, Windows ARM and Android files, and Google Play holds it as a draft on the alpha track for the owner to roll out. The final ARM installer (pr159) was tested in the Windows ARM lab on 2026-12-22: it updates over the x64 build the way the app does it and keeps the entry and the sync link, one confirmed reset reaches the first welcome page in about 7 seconds with a file held open and a silent server, Resetting shows at once, the held file goes at the next start, and the 8-word page shows its whole outline in the default window. Unchecked in the lab: recording and silence pausing (no working microphone) and the sync pages on macOS. CI's pull request APK is the Play version without sync; build with `flutter build apk --release -P fieldNotesSelfUpdate=true` to test sync pages on Android. Letters on the Data page look garbled on the macOS lab machine in 1.16.0 as well as the new build, so this change did not cause it; the owner is asked to look on a real Mac.
 
 ## Next step
 
