@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:field_notes/app/theme/app_theme.dart';
+import 'package:field_notes/data/media/media_work_budget.dart';
 import 'package:field_notes/domain/services/capture_service.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
 import 'package:field_notes/features/capture/video/camera_glyphs.dart';
@@ -554,7 +555,7 @@ void main() {
 
     await tester.tap(find.byKey(videoSaveCircleKey));
     await tester.pump();
-    await tester.pump(const Duration(seconds: 20));
+    await tester.pump(videoSaveTimeout + mediaWorkBudget(Duration.zero));
     await tester.pump();
 
     expect(find.text(videoSaveTimeoutMessage), findsOneWidget);
@@ -582,15 +583,11 @@ void main() {
     await _open(tester);
     await _tapKey(tester, videoCameraKey);
     await _startNow(tester);
-    voice.elapsed = const Duration(minutes: 29, seconds: 59);
+    voice.elapsed = const Duration(minutes: 3);
+    await tester.pump(videoElapsedTick);
     expect(recorder.elapsed, Duration.zero);
-    await _tapKey(tester, videoShutterKey);
-    expect(_phase(tester), VideoRecorderPhase.paused);
-    await tester.tap(find.byKey(videoShutterKey));
-    await tester.pump();
-    expect(_phase(tester), VideoRecorderPhase.recording);
-    await tester.pump(const Duration(seconds: 1));
-    await _settle(tester);
+    expect(_sheet(tester).elapsed, const Duration(minutes: 3));
+    await _tapKey(tester, videoSaveCircleKey);
 
     expect(voice.stopCalls, 1);
     expect(service.requests, hasLength(1));
@@ -602,14 +599,10 @@ void main() {
     voice.elapsed = Duration.zero;
     await _open(tester);
     await _startNow(tester);
-    recorder.elapsedValue = const Duration(minutes: 29, seconds: 59);
-    await _tapKey(tester, videoShutterKey);
-    expect(_phase(tester), VideoRecorderPhase.paused);
-    await tester.tap(find.byKey(videoShutterKey));
-    await tester.pump();
-    expect(_phase(tester), VideoRecorderPhase.recording);
-    await tester.pump(const Duration(seconds: 1));
-    await _settle(tester);
+    recorder.elapsedValue = const Duration(minutes: 3);
+    await tester.pump(videoElapsedTick);
+    expect(_sheet(tester).elapsed, const Duration(minutes: 3));
+    await _tapKey(tester, videoSaveCircleKey);
 
     expect(recorder.stopCalls, 1);
     expect(service.requests, hasLength(2));
