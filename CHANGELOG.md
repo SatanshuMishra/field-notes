@@ -6,6 +6,32 @@ Write the entries in plain English for the people who use Field Notes: say clear
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-22
+
+This release makes Reset application work the first time, makes sync easier to set up, lets a video run for as long as you need, and adds a version made for Windows PCs with an ARM processor.
+
+### New
+
+- Video recordings no longer stop at 30 minutes. Voice and video now run for as long as your device has room. A video of more than about an hour can be too long to sync: it stays safe on the device you recorded it on, and Sync & storage tells you.
+- If Field Notes hears nothing for a long time, it reminds you that it is still recording and pauses after about 10 minutes, so a forgotten recording doesn't run for hours. Everything so far is kept, and you can carry on from there. A few quiet minutes while you think change nothing.
+- Windows PCs with an ARM processor, such as Snapdragon ones, now have their own version of Field Notes. To switch now, close Field Notes and run the ARM installer from the download page. If you update inside the app from 1.16.0 or earlier, your PC moves to the ARM version with the release after this one. Your journal stays either way.
+- When you turn on sync, you can save your recovery phrase as a picture or a text file, or copy it. A copied phrase is cleared after a minute.
+- Devices now has its own page in Sync & storage. This device comes first, and devices you haven't used for a month are listed together, so you can remove them all at once.
+
+### Improved
+
+- Reset application says in a few words what will be erased, asks you to type "delete" every time, and shows that it is working. If you sync, you choose between this device and everywhere. Everywhere also erases your server and your other devices, so it asks a second time, with the words "delete everywhere".
+- Starting to sync is easier to get right. The server address already begins with https://, and the invite code adds its own capitals and dashes, whether you type it or paste it.
+- When you add a device, the 8 words are in the same order on both screens: 1 to 4 on the left, 5 to 8 on the right. You can also paste all 8 at once.
+- Restoring your journal has 12 numbered boxes for your recovery phrase, and you can paste the whole phrase.
+- If your microphone stops working while you record, or your device is almost full, Field Notes warns you first and then pauses, so what you recorded is kept.
+- The Voice page and the pop-ups in Settings are redrawn to match the rest of Field Notes, and on phones the sync pages now use the same colours as the rest of the app.
+
+### Fixed
+
+- Reset application takes you straight back to the welcome pages on Android, Windows and Mac. Before, it could leave you in an empty app, and on some computers a file that couldn't be deleted stopped it.
+- The Sync & storage icon in Settings is drawn properly again.
+
 ## [1.16.0] - 2026-12-18
 
 This release rebuilds Find a day, so you can find your logs by their kind and by how the day felt, not only by a word in them.
