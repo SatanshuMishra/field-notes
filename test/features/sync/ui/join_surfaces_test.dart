@@ -11,6 +11,7 @@ import 'package:field_notes/data/sync/pairing/pairing_code.dart';
 import 'package:field_notes/data/sync/pairing/pairing_service.dart';
 import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/design/settings_fields/settings_text_field.dart';
+import 'package:field_notes/design/tokens/panel_wash.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/icon_sticker_button.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
@@ -272,19 +273,23 @@ void _expectTwoColumns(WidgetTester tester) {
       tester.getRect(_wordFields().at(index)),
   ];
   expect(fields, hasLength(8));
+  const int rows = 4;
   for (int index = 0; index < fields.length; index++) {
     final Rect field = fields[index];
-    final Rect first = fields[index % 2];
-    expect(field.left, closeTo(first.left, 0.01), reason: 'word ${index + 1}');
+    expect(
+      field.left,
+      closeTo(fields[index - index % rows].left, 0.01),
+      reason: 'word ${index + 1}',
+    );
     expect(
       field.top,
-      closeTo(fields[index - index % 2].top, 0.01),
+      closeTo(fields[index % rows].top, 0.01),
       reason: 'word ${index + 1}',
     );
   }
-  expect(fields[1].left, greaterThan(fields[0].right));
-  expect(fields[2].top, greaterThan(fields[0].bottom));
-  expect(fields[6].top, greaterThan(fields[4].bottom));
+  expect(fields[rows].left, greaterThan(fields[0].right));
+  expect(fields[1].top, greaterThan(fields[0].bottom));
+  expect(fields[rows + 3].top, greaterThan(fields[rows + 2].bottom));
 }
 
 void _expectPhoneSheet(WidgetTester tester, String title) {
@@ -642,7 +647,7 @@ void main() {
     final ColoredBox ground = tester.widget<ColoredBox>(
       find.descendant(of: page, matching: find.byType(ColoredBox)).first,
     );
-    expect(ground.color.toARGB32(), FieldNotesColors.light.page.toARGB32());
+    expect(ground.color.toARGB32(), FieldNotesColors.light.panelTop.toARGB32());
 
     expect(_wordFields(), findsNWidgets(8));
     for (int number = 1; number <= 8; number++) {
@@ -660,9 +665,12 @@ void main() {
       find.descendant(of: page, matching: find.text(serverAddressLabel)),
       findsOneWidget,
     );
-    expect(find.bySemanticsLabel(serverAddressLabel), findsOneWidget);
     expect(
-      find.descendant(of: page, matching: find.text(serverAddressHint)),
+      find.bySemanticsLabel(RegExp('^${RegExp.escape(serverAddressLabel)}')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: page, matching: find.text(joinServerHint)),
       findsOneWidget,
     );
 
@@ -677,7 +685,7 @@ void main() {
     final Finder footer = find.byKey(syncFlowPageFooterKey);
     final Finder back = find.descendant(
       of: footer,
-      matching: find.text(joinBackLabel),
+      matching: find.text(joinScanInsteadLabel),
     );
     final Finder joinButton = find.descendant(
       of: footer,
@@ -771,8 +779,8 @@ void main() {
       of: window,
       matching: find.byWidgetPredicate(
         (Widget widget) =>
-            widget is ColoredBox &&
-            widget.color.toARGB32() == FieldNotesColors.light.page.toARGB32(),
+            widget is DecoratedBox &&
+            widget.decoration == panelWash(FieldNotesColors.light),
       ),
     );
     expect(
@@ -809,9 +817,19 @@ void main() {
       of: window,
       matching: find.byType(DashedDivider),
     );
-    expect(tester.widget<DashedDivider>(divider).axis, Axis.vertical);
-    final Rect dividerRect = tester.getRect(divider);
-    expect(dividerRect.width, _dividerWidth);
+    expect(divider, findsNWidgets(2));
+    final List<Rect> halves = <Rect>[
+      for (final Element element in divider.evaluate())
+        tester.getRect(find.byElementPredicate((Element e) => e == element)),
+    ];
+    for (final DashedDivider half in tester.widgetList<DashedDivider>(
+      divider,
+    )) {
+      expect(half.axis, Axis.vertical);
+    }
+    expect(halves.first.width, _dividerWidth);
+    expect(halves.last.left, halves.first.left);
+    final Rect dividerRect = halves.first.expandToInclude(halves.last);
     expect(dividerRect.top, closeTo(scan.top, 0.01));
     expect(dividerRect.bottom, closeTo(scan.bottom, 0.01));
     final Rect or = tester.getRect(
@@ -894,8 +912,7 @@ void main() {
       find.descendant(
         of: typeColumn,
         matching: find.text(
-          "They're under the code on your other device. Paste all 8 at once "
-          'if you like.',
+          'Your other device shows them. You can paste all 8.',
         ),
       ),
       findsOneWidget,

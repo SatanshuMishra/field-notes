@@ -261,7 +261,7 @@ Future<void> _pumpDevices(WidgetTester tester) async {
     ),
   );
   await _tap(tester, find.byKey(settingsTabKey(SettingsTab.syncStorage)));
-  final Finder manage = find.widgetWithText(StickerButton, manageLabel);
+  final Finder manage = find.byKey(devicesRowKey);
   await tester.ensureVisible(manage);
   await _settle(tester);
   await _tap(tester, manage);

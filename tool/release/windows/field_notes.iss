@@ -7,6 +7,9 @@
 #ifndef OutputBaseName
   #define OutputBaseName "field-notes-" + AppVersion + "-windows-x64-setup"
 #endif
+#ifndef Architectures
+  #define Architectures "x64compatible"
+#endif
 
 [Setup]
 AppId={{221D3C8A-133F-4449-A299-0C4F9690F2A2}
@@ -16,8 +19,8 @@ AppPublisher=dev.satanshumishra
 DefaultDirName={localappdata}\Programs\Field Notes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed={#Architectures}
+ArchitecturesInstallIn64BitMode={#Architectures}
 OutputBaseFilename={#OutputBaseName}
 SetupIconFile={#AddBackslash(SourcePath)}..\..\..\windows\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\field_notes.exe

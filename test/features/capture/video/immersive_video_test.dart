@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:field_notes/app/theme/app_theme.dart';
-import 'package:field_notes/design/feedback/feedback.dart';
 import 'package:field_notes/design/motion/motion.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
 import 'package:field_notes/features/capture/immersive/immersive.dart';
@@ -11,7 +10,6 @@ import 'package:field_notes/features/capture/video/video_composer.dart';
 import 'package:field_notes/features/capture/video/video_recorder.dart';
 import 'package:field_notes/features/capture/video/video_recorder_provider.dart';
 import 'package:field_notes/features/capture/video/video_recorder_sheet.dart';
-import 'package:field_notes/features/capture/video/video_timeline.dart';
 import 'package:field_notes/features/capture/voice/voice_recorder_provider.dart';
 import 'package:field_notes/state/settings_providers.dart';
 import 'package:flutter/foundation.dart';
@@ -43,7 +41,6 @@ const String _openLabel = 'open';
 const String _behindLabel = 'behind';
 const String _preparing = 'Getting the camera ready…';
 const String _saving = 'Saving your video…';
-const String _capHint = 'Auto-stops at 30:00.';
 const String _cameraOffTitle = 'Camera off.';
 const String _cameraOffMessage = 'Only your voice is kept, as a voice log.';
 const String _letGoToast = 'Let go · nothing was saved';
@@ -981,74 +978,6 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     },
   );
-
-  testWidgets('nudges show below the status line and the cap keeps the take', (
-    WidgetTester tester,
-  ) async {
-    final FakeVideoRecorder recorder = FakeVideoRecorder();
-    final FakeCaptureService service = FakeCaptureService();
-    final _Harness harness = await _pumpApp(
-      tester,
-      layout: _Layout.sidebar,
-      recorder: recorder,
-      service: service,
-    );
-    await _open(tester);
-
-    expect(find.text(_capHint), findsOneWidget);
-    expect(
-      tester.getRect(find.text(_capHint)).top,
-      greaterThanOrEqualTo(
-        tester.getRect(find.byType(RecorderStatusLine)).bottom,
-      ),
-    );
-
-    await _startNow(tester);
-    expect(find.text(_capHint), findsNothing);
-
-    recorder.elapsedValue = const Duration(minutes: 5);
-    await tester.pump(const Duration(minutes: 5));
-    await tester.pump();
-    final Finder nudge = find.text(videoNudge5Message);
-    expect(nudge, findsOneWidget);
-    expect(find.byType(Toast), findsNothing);
-    expect(
-      tester.getRect(nudge).top,
-      greaterThanOrEqualTo(
-        tester.getRect(find.byType(RecorderStatusLine)).bottom,
-      ),
-    );
-    expect(
-      tester.getRect(nudge).bottom,
-      lessThanOrEqualTo(tester.getRect(find.byKey(videoShutterKey)).top),
-    );
-    expect(tester.widget<Text>(nudge).style?.color, const Color(0xFFB7A58C));
-
-    recorder.elapsedValue = const Duration(minutes: 10);
-    await tester.pump(const Duration(minutes: 5));
-    await tester.pump();
-    expect(find.text(videoNudge10Message), findsOneWidget);
-
-    recorder.elapsedValue = const Duration(minutes: 20);
-    await tester.pump(const Duration(minutes: 10));
-    await tester.pump();
-    expect(find.text(videoNudge20Message), findsOneWidget);
-    expect(service.requests, isEmpty);
-
-    recorder.elapsedValue = videoHardCap;
-    await tester.pump(const Duration(minutes: 10));
-    await _settle(tester);
-
-    expect(recorder.stopCalls, 1);
-    expect(recorder.cancelCalls, 0);
-    await finishKeptName(tester);
-    await _settle(tester);
-    expect(service.requests, hasLength(1));
-    expect(harness.results, <String?>['entry-1']);
-    expect(find.byType(VideoRecorderSheet), findsNothing);
-    await _closeAll(tester);
-    debugDefaultTargetPlatformOverride = null;
-  });
 
   testWidgets(
     'the video recorder shows the reflection question without the kicker when the setting is on',

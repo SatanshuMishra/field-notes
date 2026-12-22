@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:field_notes/data/crypto/device_keys.dart';
+import 'package:field_notes/data/crypto/key_store.dart';
 import 'package:field_notes/data/database/app_database.dart';
 import 'package:field_notes/data/journal/journal_delete_all_service.dart';
 import 'package:field_notes/data/sync/change_recorder.dart';
@@ -12,21 +14,57 @@ import 'package:field_notes/data/sync/erase/device_unlink_service.dart';
 import 'package:field_notes/data/sync/erase/journal_erase_service.dart';
 import 'package:field_notes/data/sync/erase/local_journal_wipe.dart';
 import 'package:field_notes/data/sync/media/network_policy.dart';
+import 'package:field_notes/data/sync/relay_client.dart';
 import 'package:field_notes/domain/models/models.dart' as domain;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import '../../../support/sync_overrides.dart';
 import '../../../sync/support/relay_fixture.dart';
 
-LocalJournalWipe _wipeFor(SyncTestDevice device, SyncTestMedia media) =>
-    LocalJournalWipe(
-      database: device.database,
-      keyStore: device.keyStore,
-      deleteAll: JournalDeleteAllService(
-        database: device.database,
-        mediaRoot: media.root,
-      ),
-    );
+const Duration _slowAnswer = Duration(seconds: 3);
+const Duration _longestQuietReset = Duration(seconds: 12);
+
+final class _LockedValues implements SecureValues {
+  static KeyAccessException get _locked =>
+      KeyAccessException(PlatformException(code: 'locked'));
+
+  @override
+  Future<String?> read(String key) async => throw _locked;
+
+  @override
+  Future<void> write(String key, String value) async => throw _locked;
+
+  @override
+  Future<void> delete(String key) async => throw _locked;
+}
+
+final class _SlowServer extends http.BaseClient {
+  final http.Client _inner = http.Client();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    await Future<void>.delayed(_slowAnswer);
+    return _inner.send(request);
+  }
+
+  @override
+  void close() => _inner.close();
+}
+
+LocalJournalWipe _wipeFor(
+  SyncTestDevice device,
+  SyncTestMedia media, {
+  KeyStore? keyStore,
+}) => LocalJournalWipe(
+  database: device.database,
+  keyStore: keyStore ?? device.keyStore,
+  deleteAll: JournalDeleteAllService(
+    database: device.database,
+    mediaRoot: media.root,
+  ),
+);
 
 DeviceUnlinkService _unlinker(SyncTestDevice device, SyncTestMedia media) =>
     DeviceUnlinkService(
@@ -126,21 +164,6 @@ void main() {
       await _sync(mac);
       final String phoneId = await phone.deviceId();
 
-      phone.network.kind = NetworkKind.offline;
-      await expectLater(
-        _unlinker(phone, phoneMedia).removeThisDevice(),
-        throwsA(
-          isA<DeviceUnlinkException>().having(
-            (DeviceUnlinkException error) => error.message,
-            'message',
-            'Connect to the internet to remove this device.',
-          ),
-        ),
-      );
-      expect(relay.isActiveDevice(phoneId), isTrue);
-      expect(await phone.keyStore.readDeviceKeys(), isNotNull);
-      expect(await keepsake.exists(), isTrue);
-
       phone.network.kind = NetworkKind.unmetered;
       await _unlinker(phone, phoneMedia).removeThisDevice();
 
@@ -194,4 +217,97 @@ void main() {
 
     await _expectWiped(tablet, tabletKeepsake);
   });
+
+  test('locked device keys never stop this device from being reset', () async {
+    final SyncTestDevice mac = await enrolDevice(relay, device('Mac'));
+    final SyncTestDevice phone = await pairDevice(relay, mac, device('Phone'));
+    final SyncTestMedia phoneMedia = await SyncTestMedia.create(phone);
+    await _note(phone, '2026-12-20', 'written on the phone');
+    final File keepsake = await _keepsake(phone, phoneMedia);
+    final KeyStore locked = KeyStore(_LockedValues());
+
+    await DeviceUnlinkService(
+      database: phone.database,
+      keyStore: locked,
+      wipe: _wipeFor(phone, phoneMedia, keyStore: locked),
+      network: phone.network,
+    ).removeThisDevice(startAgain: true);
+
+    final AppDatabase database = phone.database;
+    expect(await database.select(database.entries).get(), isEmpty);
+    expect(await database.select(database.mediaBlobs).get(), isEmpty);
+    expect(await keepsake.exists(), isFalse);
+    expect(await phone.syncState(SyncStateKeys.syncEnabled), isNull);
+  });
+
+  test(
+    'a slow server is waited for and the reset device keeps no sync state',
+    () async {
+      final SyncTestDevice mac = await enrolDevice(relay, device('Mac'));
+      final SyncTestDevice phone = await pairDevice(
+        relay,
+        mac,
+        device('Phone'),
+      );
+      final SyncTestMedia phoneMedia = await SyncTestMedia.create(phone);
+      await _note(phone, '2026-12-20', 'written on the phone');
+      final File keepsake = await _keepsake(phone, phoneMedia);
+      final String phoneId = await phone.deviceId();
+      phone.network.kind = NetworkKind.unmetered;
+
+      await DeviceUnlinkService(
+        database: phone.database,
+        keyStore: phone.keyStore,
+        wipe: _wipeFor(phone, phoneMedia),
+        network: phone.network,
+        clientFor: (Uri url, DeviceKeys? keys) => RelayClient(
+          baseUrl: url,
+          device: keys,
+          client: _SlowServer(),
+          timeout: resetAnswerLimit,
+        ),
+      ).removeThisDevice(startAgain: true);
+
+      expect(relay.isActiveDevice(phoneId), isFalse);
+      await _expectWiped(phone, keepsake);
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  test(
+    'a server that never answers is given up on after a few seconds',
+    () async {
+      final SyncTestDevice phone = await enrolDevice(relay, device('Phone'));
+      final SyncTestMedia phoneMedia = await SyncTestMedia.create(phone);
+      await _note(phone, '2026-12-20', 'written on the phone');
+      final File keepsake = await _keepsake(phone, phoneMedia);
+      phone.network.kind = NetworkKind.unmetered;
+      final ServerSocket silent = await ServerSocket.bind(
+        InternetAddress.loopbackIPv4,
+        0,
+      );
+      final List<Socket> held = <Socket>[];
+      silent.listen(held.add);
+      addTearDown(() async {
+        for (final Socket socket in held) {
+          socket.destroy();
+        }
+        await silent.close();
+      });
+      await writeSyncState(
+        phone.database,
+        SyncStateKeys.relayUrl,
+        'http://${silent.address.address}:${silent.port}',
+      );
+
+      final Stopwatch waited = Stopwatch()..start();
+      await _unlinker(phone, phoneMedia).removeThisDevice(startAgain: true);
+      waited.stop();
+
+      expect(held, isNotEmpty);
+      expect(waited.elapsed, lessThan(_longestQuietReset));
+      await _expectWiped(phone, keepsake);
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }

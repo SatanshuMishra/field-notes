@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:field_notes/data/media/media_work_budget.dart';
 import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
 import 'package:field_notes/features/capture/voice/voice_composer.dart';
@@ -13,6 +14,8 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'voice_test_support.dart';
+
+const Duration _saveTimeout = Duration(milliseconds: 100);
 
 class _HangingStopRecorder implements VoiceRecorder {
   final Completer<VoiceRecording> _never = Completer<VoiceRecording>();
@@ -114,9 +117,7 @@ void main() {
             captureServiceProvider.overrideWith((Ref ref) => service),
             reflectionPromptsEnabledProvider.overrideWithValue(false),
           ],
-          child: voiceHarness(
-            const _Trigger(timeout: Duration(milliseconds: 100)),
-          ),
+          child: voiceHarness(const _Trigger(timeout: _saveTimeout)),
         ),
       );
 
@@ -130,7 +131,12 @@ void main() {
       await tester.pump();
       expect(find.text('Saving your recording…'), findsOneWidget);
 
-      await tester.pump(const Duration(milliseconds: 150));
+      final Duration bound = _saveTimeout + mediaWorkBudget(Duration.zero);
+      await tester.pump(bound - const Duration(milliseconds: 50));
+      expect(find.text('Saving your recording…'), findsOneWidget);
+      expect(find.text(voiceSaveTimeoutMessage), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 100));
 
       expect(recorder.stopCalls, 1);
       expect(service.requests, isEmpty);

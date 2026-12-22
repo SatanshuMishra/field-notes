@@ -67,8 +67,8 @@ void main() {
     expect(setup['AppVersion'], '{#AppVersion}');
     expect(setup['AppPublisher'], 'dev.satanshumishra');
     expect(setup['DisableProgramGroupPage'], 'yes');
-    expect(setup['ArchitecturesAllowed'], 'x64compatible');
-    expect(setup['ArchitecturesInstallIn64BitMode'], 'x64compatible');
+    expect(setup['ArchitecturesAllowed'], '{#Architectures}');
+    expect(setup['ArchitecturesInstallIn64BitMode'], '{#Architectures}');
     expect(setup['OutputBaseFilename'], '{#OutputBaseName}');
     expect(setup['UninstallDisplayIcon'], r'{app}\field_notes.exe');
     expect(setup['CloseApplications'], 'yes');
@@ -113,6 +113,7 @@ void main() {
         'AppVersion',
         'SourceDir',
         'OutputBaseName',
+        'Architectures',
       ]) {
         expect(
           RegExp(
@@ -124,6 +125,7 @@ void main() {
         );
       }
       expect(script, contains('#define AppVersion "0.0.0"\n'));
+      expect(script, contains('#define Architectures "x64compatible"\n'));
       expect(
         script,
         contains(

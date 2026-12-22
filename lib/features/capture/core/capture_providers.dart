@@ -1,3 +1,4 @@
+import 'package:field_notes/data/media/device_storage.dart';
 import 'package:field_notes/data/media/media_probe.dart';
 import 'package:field_notes/domain/services/capture_service.dart';
 import 'package:field_notes/domain/services/note_writer.dart';
@@ -9,6 +10,10 @@ import 'journal_note_writer.dart';
 
 final Provider<MediaProbe> mediaProbeProvider = Provider<MediaProbe>(
   (Ref ref) => const PlatformMediaProbe(),
+);
+
+final Provider<DeviceStorage> deviceStorageProvider = Provider<DeviceStorage>(
+  (Ref ref) => const PlatformDeviceStorage(),
 );
 
 final FutureProvider<CaptureService> captureServiceProvider =

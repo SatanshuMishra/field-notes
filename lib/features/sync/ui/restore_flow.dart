@@ -1,8 +1,11 @@
+import 'package:field_notes/data/crypto/recovery_phrase.dart';
 import 'package:field_notes/data/sync/enrolment/enrolment_service.dart';
 import 'package:field_notes/state/sync_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'pairing_word_fields.dart';
+import 'server_address_field.dart';
 import 'start_sync_flow.dart';
 import 'sync_flow_page.dart';
 
@@ -34,24 +37,47 @@ class RestoreFlow extends ConsumerStatefulWidget {
 
 class _RestoreFlowState extends ConsumerState<RestoreFlow> {
   final TextEditingController _address = TextEditingController();
-  final TextEditingController _words = TextEditingController();
+  final List<TextEditingController> _words =
+      List<TextEditingController>.unmodifiable(<TextEditingController>[
+        for (int index = 0; index < recoveryWordCount; index++)
+          TextEditingController(),
+      ]);
   String? _error;
   bool _busy = false;
 
+  bool get _readyToRestore =>
+      _address.text.trim().isNotEmpty &&
+      filledPairingWords(_words) == _words.length;
+
+  @override
+  void initState() {
+    super.initState();
+    _address.addListener(_refresh);
+  }
+
   @override
   void dispose() {
-    _address.dispose();
-    _words.dispose();
+    _address
+      ..removeListener(_refresh)
+      ..dispose();
+    for (final TextEditingController word in _words) {
+      word.dispose();
+    }
     super.dispose();
   }
 
+  void _refresh() => setState(() {});
+
   Future<void> _restore() async {
-    if (_busy) {
+    if (_busy || !_readyToRestore) {
       return;
     }
-    final Uri? address = parseServerAddress(_address.text);
+    final String typed = _address.text.trim();
+    final Uri? address = readServerAddress(typed);
     if (address == null) {
-      setState(() => _error = serverAddressRefusal(_address.text));
+      setState(
+        () => _error = serverAddressRefusal('$serverAddressPrefix$typed'),
+      );
       return;
     }
     setState(() {
@@ -61,7 +87,12 @@ class _RestoreFlowState extends ConsumerState<RestoreFlow> {
     try {
       await ref
           .read(restoreServiceProvider)
-          .restore(relayUrl: address, phrase: _words.text);
+          .restore(
+            relayUrl: address,
+            phrase: <String>[
+              for (final TextEditingController word in _words) word.text,
+            ].join(' '),
+          );
       if (mounted) {
         Navigator.of(context).pop(true);
       }
@@ -85,20 +116,30 @@ class _RestoreFlowState extends ConsumerState<RestoreFlow> {
         title: restoreTitle,
         closable: !_busy,
         content: <Widget>[
-          SyncFlowField(
-            label: serverAddressLabel,
-            controller: _address,
-            hintText: serverAddressHint,
-            keyboardType: TextInputType.url,
-            enabled: !_busy,
+          SyncFlowPanel(
+            children: <Widget>[
+              SyncFieldLabel(
+                label: serverAddressLabel,
+                child: ServerAddressField(
+                  controller: _address,
+                  enabled: !_busy,
+                ),
+              ),
+            ],
           ),
-          SyncFlowField(
-            label: restoreWordsLabel,
-            controller: _words,
-            enabled: !_busy,
-            autocorrect: false,
-            enableSuggestions: false,
-            enableIMEPersonalizedLearning: false,
+          SyncFlowPanel(
+            children: <Widget>[
+              SyncFieldLabel(
+                label: restoreWordsLabel,
+                child: PairingWordFields(
+                  controllers: _words,
+                  columns: recoveryWordColumns(context),
+                  enabled: !_busy,
+                  onChanged: _refresh,
+                  onSubmitted: _restore,
+                ),
+              ),
+            ],
           ),
           Text(restoreHint, style: syncFlowHintStyle(context)),
           if (error != null) SyncFlowError(message: error),
@@ -112,7 +153,7 @@ class _RestoreFlowState extends ConsumerState<RestoreFlow> {
             key: restoreConfirmKey,
             label: restoreLabel,
             primary: true,
-            onPressed: _busy ? null : _restore,
+            onPressed: _busy || !_readyToRestore ? null : _restore,
           ),
         ],
       ),

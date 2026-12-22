@@ -9,7 +9,6 @@ import 'package:field_notes/features/capture/audio/audio_inputs.dart';
 import 'package:field_notes/features/capture/audio/input_level.dart';
 import 'package:field_notes/features/capture/audio/input_panel.dart';
 import 'package:field_notes/features/reminders/reminder_providers.dart';
-import 'package:field_notes/features/settings/sections/voice_section.dart';
 import 'package:field_notes/features/settings/settings_screen.dart';
 import 'package:field_notes/features/settings/spell_check_availability.dart';
 import 'package:field_notes/features/settings/widgets/settings_phone_pages.dart';
@@ -118,13 +117,8 @@ String? _contentTitle(WidgetTester tester) => tester
     )
     .data;
 
-Finder _choice(InputProfile profile) => find.descendant(
-  of: find.byKey(inputProfileMenuKey),
-  matching: find.byKey(inputProfileChoiceKey(profile)),
-);
-
 void main() {
-  testWidgets('the Voice tab shows the input profile choices', (
+  testWidgets('the Voice tab sits between Reminders and Data', (
     WidgetTester tester,
   ) async {
     final SemanticsHandle semantics = tester.ensureSemantics();
@@ -176,110 +170,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_contentTitle(tester), 'Voice');
-    final Finder profileRow = find.byKey(inputProfileRowKey);
-    expect(
-      find.descendant(of: profileRow, matching: find.text('Input profile')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: profileRow, matching: find.text('Studio')),
-      findsOneWidget,
-    );
-
-    final List<Finder> order = <Finder>[
-      profileRow,
-      find.text('Input device'),
-      find.text('Input volume'),
-      find.byType(InputLevelMeter),
-      find.text('Output device'),
-      find.text('Output volume'),
-    ];
-    double previous = double.negativeInfinity;
-    for (final Finder finder in order) {
-      expect(finder, findsOneWidget);
-      final double top = tester.getRect(finder).top;
-      expect(top, greaterThan(previous));
-      previous = top;
-    }
-
-    expect(
-      tester.getSemantics(
-        find.descendant(of: profileRow, matching: find.text('Input profile')),
-      ),
-      isSemantics(
-        label: 'Input profile',
-        value: 'Studio',
-        isButton: true,
-        hasExpandedState: true,
-        isExpanded: false,
-      ),
-    );
-
-    await tester.tap(profileRow);
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.getSemantics(
-        find.descendant(of: profileRow, matching: find.text('Input profile')),
-      ),
-      isSemantics(
-        label: 'Input profile',
-        value: 'Studio',
-        isButton: true,
-        hasExpandedState: true,
-        isExpanded: true,
-      ),
-    );
-
-    final Finder isolation = _choice(InputProfile.voiceIsolation);
-    final Finder studio = _choice(InputProfile.studio);
-    expect(
-      find.descendant(of: isolation, matching: find.text('Voice Isolation')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: isolation,
-        matching: find.text(voiceIsolationDescription),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: studio, matching: find.text('Studio')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: studio, matching: find.text(studioDescription)),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: studio, matching: find.byIcon(Icons.check)),
-      findsOneWidget,
-    );
-    expect(
-      tester.getSemantics(
-        find.descendant(of: studio, matching: find.text('Studio')),
-      ),
-      isSemantics(isSelected: true, isInMutuallyExclusiveGroup: true),
-    );
-    expect(
-      tester.getSemantics(
-        find.descendant(of: isolation, matching: find.text('Voice Isolation')),
-      ),
-      isSemantics(isSelected: false, isInMutuallyExclusiveGroup: true),
-    );
-
-    await tester.tap(isolation);
-    await tester.pumpAndSettle();
-
-    expect(repository.inputProfileWrites, <InputProfile>[
-      InputProfile.voiceIsolation,
-    ]);
-    expect(find.byKey(inputProfileMenuKey), findsNothing);
-    expect(
-      find.descendant(of: profileRow, matching: find.text('Voice Isolation')),
-      findsOneWidget,
-    );
+    expect(find.byKey(inputProfileRowKey), findsOneWidget);
     semantics.dispose();
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 

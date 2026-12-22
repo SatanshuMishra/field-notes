@@ -14,11 +14,11 @@ import 'package:field_notes/features/reminders/reminder_providers.dart';
 import 'package:field_notes/features/settings/sections/sync_storage_section.dart';
 import 'package:field_notes/features/settings/settings_providers.dart';
 import 'package:field_notes/features/settings/settings_screen.dart';
-import 'package:field_notes/features/settings/widgets/devices_dialog.dart';
 import 'package:field_notes/features/sync/ui/start_sync_flow.dart'
     show serverAddressLabel;
 import 'package:field_notes/features/settings/spell_check_availability.dart';
 import 'package:field_notes/features/settings/widgets/settings_tabs.dart';
+import 'package:field_notes/features/sync/ui/device_list.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:field_notes/state/repository_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
@@ -48,7 +48,7 @@ const Map<String, double> _desktopLefts = <String, double>{
   'title': 341.5,
   'heading': 341.5,
   'server address': 341.5,
-  'manage devices': 341.5,
+  'devices': 341.5,
 };
 
 List<JournalDevice> _devices(DateTime now) => <JournalDevice>[
@@ -163,7 +163,7 @@ Future<void> _openManageDevices(WidgetTester tester) async {
   await _pumpScreen(tester);
   await tester.tap(find.byKey(settingsTabKey(SettingsTab.syncStorage)));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text(manageDevicesLabel));
+  await tester.ensureVisible(find.text(devicesLabel));
   await tester.pumpAndSettle();
 }
 
@@ -465,35 +465,35 @@ void main() {
       'title': leftOf(_titleText),
       'heading': leftOf(find.text(serverAndDevicesGroupLabel)),
       'server address': leftOf(find.text(serverAddressLabel)),
-      'manage devices': leftOf(find.text(manageDevicesLabel)),
+      'devices': leftOf(find.text(devicesLabel)),
     };
     expect(lefts, _desktopLefts);
   });
 
-  testWidgets(
-    'Manage devices takes a hover and a click 6 px left of its words',
-    (WidgetTester tester) async {
-      await _openManageDevices(tester);
-      final Rect words = tester.getRect(find.text(manageDevicesLabel));
-      final Offset beside = Offset(words.left - 6, words.center.dy);
-      final TestGesture mouse = await tester.createGesture(
-        kind: PointerDeviceKind.mouse,
-      );
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
-      await mouse.moveTo(beside);
-      await tester.pump();
-      final DecoratedBox fill = tester.widget<DecoratedBox>(
-        find.descendant(
-          of: find.widgetWithText(SettingsFieldRow, manageDevicesLabel),
-          matching: find.byKey(pressableHoverFillKey),
-        ),
-      );
-      expect((fill.decoration as BoxDecoration).color, isNotNull);
+  testWidgets('Devices takes a hover and a click 6 px left of its words', (
+    WidgetTester tester,
+  ) async {
+    await _openManageDevices(tester);
+    final Rect words = tester.getRect(find.text(devicesLabel));
+    final Offset beside = Offset(words.left - 6, words.center.dy);
+    final TestGesture mouse = await tester.createGesture(
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(beside);
+    await tester.pump();
+    final DecoratedBox fill = tester.widget<DecoratedBox>(
+      find.descendant(
+        of: find.byKey(devicesRowKey),
+        matching: find.byKey(pressableHoverFillKey),
+      ),
+    );
+    expect((fill.decoration as BoxDecoration).color, isNotNull);
 
-      await tester.tapAt(beside);
-      await tester.pumpAndSettle();
-      expect(find.byType(DevicesDialog), findsOneWidget);
-    },
-  );
+    await tester.tapAt(beside);
+    await tester.pumpAndSettle();
+    expect(find.byType(DeviceList), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
+  });
 }

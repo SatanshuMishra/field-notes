@@ -17,6 +17,7 @@ SyncStatus _expected({
   required bool paused,
   required AttentionReason? attention,
   required DateTime syncedAt,
+  required int videosTooLong,
 }) {
   if (paused) {
     return const PausedStatus();
@@ -33,7 +34,7 @@ SyncStatus _expected({
   if (uploads > 0) {
     return UploadingStatus(uploads);
   }
-  return SyncedStatus(syncedAt);
+  return SyncedStatus(syncedAt, videosTooLong: videosTooLong);
 }
 
 void main() {
@@ -50,41 +51,48 @@ void main() {
         for (final int uploads in <int>[0, 1, 3]) {
           for (final bool paused in <bool>[false, true]) {
             for (final AttentionReason? attention in errors) {
-              final SyncStatus status = syncStatusFor(
-                SyncStatusInputs(
-                  outboxCount: outbox,
-                  online: online,
-                  uploadCount: uploads,
-                  paused: paused,
-                  attention: attention,
-                  syncing: false,
-                  lastSyncedAt: syncedAt,
-                ),
-              );
-              final String label = status.label(now);
-              expect(
-                _sixStates.where((RegExp state) => state.hasMatch(label)),
-                hasLength(1),
-                reason: label,
-              );
-              expect(
-                status,
-                _expected(
-                  outbox: outbox,
-                  online: online,
-                  uploads: uploads,
-                  paused: paused,
-                  attention: attention,
-                  syncedAt: syncedAt,
-                ),
-              );
-              combinations += 1;
+              for (final int videosTooLong in <int>[0, 2]) {
+                final SyncStatus status = syncStatusFor(
+                  SyncStatusInputs(
+                    outboxCount: outbox,
+                    online: online,
+                    uploadCount: uploads,
+                    paused: paused,
+                    attention: attention,
+                    syncing: false,
+                    lastSyncedAt: syncedAt,
+                    videosTooLong: videosTooLong,
+                  ),
+                );
+                final String label = status.label(now);
+                expect(
+                  _sixStates.where((RegExp state) => state.hasMatch(label)),
+                  hasLength(1),
+                  reason: label,
+                );
+                expect(
+                  status,
+                  _expected(
+                    outbox: outbox,
+                    online: online,
+                    uploads: uploads,
+                    paused: paused,
+                    attention: attention,
+                    syncedAt: syncedAt,
+                    videosTooLong: videosTooLong,
+                  ),
+                );
+                combinations += 1;
+              }
             }
           }
         }
       }
     }
-    expect(combinations, 3 * 2 * 3 * 2 * (AttentionReason.values.length + 1));
+    expect(
+      combinations,
+      3 * 2 * 3 * 2 * (AttentionReason.values.length + 1) * 2,
+    );
 
     expect(const WaitingStatus(1).label(now), '1 change waiting');
     expect(const WaitingStatus(4).label(now), '4 changes waiting');
@@ -92,6 +100,7 @@ void main() {
     expect(const UploadingStatus(3).label(now), 'Uploading 3 files');
     expect(SyncedStatus(syncedAt).label(now), 'Synced · 3 minutes ago');
     expect(SyncedStatus(now).label(now), 'Synced · just now');
+    expect(SyncedStatus(now, videosTooLong: 1), isNot(SyncedStatus(now)));
     expect(const PausedStatus().label(now), 'Sync paused');
     expect(
       const OfflineStatus().label(now),
@@ -129,7 +138,8 @@ void main() {
     );
     expect(
       const AttentionStatus(AttentionReason.removed).fix,
-      'This device was removed from your journal.',
+      'This device was removed from your journal. To erase it, open Data '
+      'and choose Reset.',
     );
   });
 

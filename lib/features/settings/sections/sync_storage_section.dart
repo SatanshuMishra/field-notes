@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:field_notes/design/interaction/min_target.dart';
 import 'package:field_notes/data/sync/devices/device_service.dart';
 import 'package:field_notes/data/sync/engine/sync_status.dart';
-import 'package:field_notes/data/sync/erase/device_unlink_service.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/icons/chevron_glyph.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
@@ -16,6 +15,7 @@ import 'package:field_notes/features/sync/ui/add_device_sheet.dart';
 import 'package:field_notes/features/sync/ui/device_list.dart';
 import 'package:field_notes/features/sync/ui/join_journal_flow.dart';
 import 'package:field_notes/features/sync/ui/restore_flow.dart';
+import 'package:field_notes/features/sync/ui/server_address_field.dart';
 import 'package:field_notes/features/sync/ui/start_sync_flow.dart';
 import 'package:field_notes/state/repository_providers.dart';
 import 'package:field_notes/state/sync_providers.dart';
@@ -23,8 +23,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../settings_feedback.dart';
-import '../widgets/delete_all_dialog.dart';
-import '../widgets/devices_dialog.dart';
 
 const String turnOnSyncGroupLabel = 'turn on sync';
 const String syncGroupLabel = 'sync';
@@ -53,6 +51,7 @@ const String restoreCaptionPhone = 'Use your 12 words.';
 const double _actionRowMinHeight = 48;
 const double _actionChevronSize = 20;
 const double _statusDotSize = 8;
+const double _devicesCountGap = 8;
 
 const String syncNowLabel = 'Sync now';
 const String pauseSyncLabel = 'Pause sync';
@@ -83,9 +82,7 @@ const String keepMediaPhoneCaption = 'Off: videos download when you open them';
 const String mobileDataLabel = 'Allow mobile data for media';
 const String mobileDataCaption = 'Off: full videos move on Wi-Fi only';
 const String devicesLabel = 'Devices';
-const String devicesFallbackCaption = 'Add or remove';
-const String manageLabel = 'Manage';
-const String manageDevicesLabel = 'Manage devices';
+const Key devicesRowKey = ValueKey<String>('sync-devices-row');
 const String backgroundUploadsLabel = 'Background uploads';
 const String batteryUnrestrictedLabel = 'Battery: Unrestricted';
 const String batteryOptimisedLabel = 'Battery: Optimised';
@@ -107,6 +104,10 @@ const Duration syncedShownFor = Duration(seconds: 2);
 const double syncNowMinWidth = 132;
 const double _syncNowMarkSize = 13;
 const double _syncNowSpinnerStroke = 1.8;
+
+String videosTooLongLine(int count) => count == 1
+    ? '1 video is too long to sync. It stays safe on this device.'
+    : '$count videos are too long to sync. They stay safe on this device.';
 
 String lastSyncedLabel(DateTime at, DateTime now) =>
     'Last synced ${relativeSyncTime(at, now)}';
@@ -199,9 +200,6 @@ class SyncStorageSection extends ConsumerStatefulWidget {
 
 class _SyncStorageSectionState extends ConsumerState<SyncStorageSection> {
   late final AppLifecycleListener _lifecycle;
-  final FocusNode _manageDevicesFocus = FocusNode(
-    debugLabel: manageDevicesLabel,
-  );
   DateTime? _lastSynced;
   bool _syncFailed = false;
 
@@ -216,7 +214,6 @@ class _SyncStorageSectionState extends ConsumerState<SyncStorageSection> {
   @override
   void dispose() {
     _lifecycle.dispose();
-    _manageDevicesFocus.dispose();
     super.dispose();
   }
 
@@ -305,6 +302,7 @@ class _SyncStorageSectionState extends ConsumerState<SyncStorageSection> {
                 descriptionColor: _showsSyncFailure(status)
                     ? context.colors.dangerInk
                     : null,
+                below: _videosTooLong(status),
                 control: status is PausedStatus
                     ? const SizedBox.shrink()
                     : _syncNowButton(status),
@@ -331,24 +329,7 @@ class _SyncStorageSectionState extends ConsumerState<SyncStorageSection> {
                 ),
               ),
             ),
-            Focus(
-              focusNode: _manageDevicesFocus,
-              canRequestFocus: false,
-              skipTraversal: true,
-              child: MinTarget(
-                child: SettingsFieldRow(
-                  label: manageDevicesLabel,
-                  description: devices == null
-                      ? devicesFallbackCaption
-                      : deviceCountLabel(devices.length),
-                  control: ChevronGlyph(
-                    pointsBack: false,
-                    color: context.colors.muted,
-                  ),
-                  onPressed: _openDevices,
-                ),
-              ),
-            ),
+            _devicesRow(devices),
           ],
         ),
         SettingsGroup(
@@ -364,16 +345,43 @@ class _SyncStorageSectionState extends ConsumerState<SyncStorageSection> {
     );
   }
 
-  Future<void> _openDevices() async {
-    await showDevicesDialog(context, onFeedback: widget.onFeedback);
-    if (!mounted) {
-      return;
-    }
-    _manageDevicesFocus.descendants
-        .where((FocusNode node) => node.canRequestFocus)
-        .firstOrNull
-        ?.requestFocus();
+  Widget _devicesRow(List<JournalDevice>? devices) {
+    final String count = devices == null
+        ? ''
+        : deviceCountLabel(devices.length);
+    return MinTarget(
+      child: SettingsFieldRow(
+        key: devicesRowKey,
+        label: devicesLabel,
+        semanticsValue: count,
+        onPressed: widget.onManageDevices,
+        control: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: <Widget>[
+            Text(
+              count,
+              style: context.textStyles.labelSans.copyWith(
+                color: context.colors.muted,
+              ),
+            ),
+            const SizedBox(width: _devicesCountGap),
+            ChevronGlyph(pointsBack: false, color: context.colors.muted),
+          ],
+        ),
+      ),
+    );
   }
+
+  Widget? _videosTooLong(SyncStatus? status) =>
+      status is SyncedStatus && status.videosTooLong > 0
+      ? Text(
+          videosTooLongLine(status.videosTooLong),
+          style: context.textStyles.captionSans.copyWith(
+            color: context.colors.ink,
+          ),
+        )
+      : null;
 
   Widget _phoneOn(SyncStatus? status, String? address) {
     final DateTime now = DateTime.now().toUtc();
@@ -381,7 +389,7 @@ class _SyncStorageSectionState extends ConsumerState<SyncStorageSection> {
     final List<JournalDevice>? devices = ref
         .watch(journalDevicesProvider)
         .value;
-    final VoidCallback? onManageDevices = widget.onManageDevices;
+    final Widget? videosTooLong = _videosTooLong(status);
     return SettingsSection.grouped(
       groups: <SettingsGroup>[
         SettingsGroup(
@@ -395,6 +403,10 @@ class _SyncStorageSectionState extends ConsumerState<SyncStorageSection> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       if (status != null) _statusPill(status, now),
+                      if (videosTooLong != null) ...<Widget>[
+                        const SizedBox(height: 6),
+                        videosTooLong,
+                      ],
                       if (address != null) ...<Widget>[
                         const SizedBox(height: 6),
                         Text(address, style: syncFlowHintStyle(context)),
@@ -428,19 +440,7 @@ class _SyncStorageSectionState extends ConsumerState<SyncStorageSection> {
                   ),
                 ),
               ),
-            if (onManageDevices != null)
-              SettingsFieldRow(
-                label: devicesLabel,
-                description: devices == null
-                    ? devicesFallbackCaption
-                    : deviceCountLabel(devices.length),
-                control: StickerButton(
-                  label: manageLabel,
-                  variant: StickerButtonVariant.secondary,
-                  padTapTarget: true,
-                  onPressed: onManageDevices,
-                ),
-              ),
+            _devicesRow(devices),
             SettingsFieldRow(
               label: serverAddressLabel,
               description: address,
@@ -559,20 +559,6 @@ class _SyncStorageSectionState extends ConsumerState<SyncStorageSection> {
     if (fix == null) {
       return const <Widget>[];
     }
-    if (status.reason == AttentionReason.removed) {
-      return <Widget>[
-        SettingsFieldRow(
-          label: fix,
-          control: StickerButton(
-            label: removeFromThisDeviceLabel,
-            variant: StickerButtonVariant.danger,
-            padTapTarget: true,
-            onPressed: _removeThisDevice,
-          ),
-          labelColor: context.colors.dangerInk,
-        ),
-      ];
-    }
     return <Widget>[
       Text(
         fix,
@@ -618,17 +604,6 @@ class _SyncStorageSectionState extends ConsumerState<SyncStorageSection> {
     } on Exception catch (error) {
       debugPrint('Media setting failed: $error');
       widget.onFeedback(mediaSettingFailedMessage);
-    }
-  }
-
-  Future<void> _removeThisDevice() async {
-    try {
-      final DeviceUnlinkService unlink = await ref.read(
-        deviceUnlinkServiceProvider.future,
-      );
-      await unlink.removeThisDevice();
-    } on DeviceUnlinkException catch (error) {
-      widget.onFeedback(error.message);
     }
   }
 }
@@ -690,6 +665,13 @@ class SyncActionRow extends StatelessWidget {
   }
 }
 
+final RegExp _leadingScheme = RegExp(r'^\s*https?://', caseSensitive: false);
+
+String addressAfterScheme(String address) {
+  final String rest = address.trim().replaceFirst(_leadingScheme, '');
+  return rest.endsWith('/') ? rest.substring(0, rest.length - 1) : rest;
+}
+
 class ChangeServerAddressFlow extends ConsumerStatefulWidget {
   const ChangeServerAddressFlow({super.key});
 
@@ -705,6 +687,28 @@ class _ChangeServerAddressFlowState
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    ref.listenManual<AsyncValue<String?>>(
+      relayAddressProvider,
+      (AsyncValue<String?>? _, AsyncValue<String?> next) =>
+          _fillCurrent(next.value),
+      fireImmediately: true,
+    );
+  }
+
+  void _fillCurrent(String? current) {
+    if (current == null || _address.text.isNotEmpty) {
+      return;
+    }
+    final String shown = addressAfterScheme(current);
+    _address.value = TextEditingValue(
+      text: shown,
+      selection: TextSelection.collapsed(offset: shown.length),
+    );
+  }
+
+  @override
   void dispose() {
     _address.dispose();
     super.dispose();
@@ -714,9 +718,12 @@ class _ChangeServerAddressFlowState
     if (_busy) {
       return;
     }
-    final Uri? address = parseServerAddress(_address.text);
+    final String typed = _address.text.trim();
+    final Uri? address = readServerAddress(typed);
     if (address == null) {
-      setState(() => _error = serverAddressRefusal(_address.text));
+      setState(
+        () => _error = serverAddressRefusal('$serverAddressPrefix$typed'),
+      );
       return;
     }
     setState(() {
@@ -748,12 +755,14 @@ class _ChangeServerAddressFlowState
         title: changeAddressTitle,
         message: '$serverAddressCaption.',
         content: <Widget>[
-          SyncFlowField(
+          SyncFieldLabel(
             label: newServerAddressLabel,
-            controller: _address,
-            hintText: serverAddressHint,
-            keyboardType: TextInputType.url,
-            enabled: !_busy,
+            child: ServerAddressField(
+              controller: _address,
+              semanticLabel: newServerAddressLabel,
+              enabled: !_busy,
+              onSubmitted: (String _) => _change(),
+            ),
           ),
           if (error != null) SyncFlowError(message: error),
         ],

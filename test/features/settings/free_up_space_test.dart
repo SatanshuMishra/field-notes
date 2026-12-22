@@ -45,17 +45,13 @@ class _QueuedCollector {
 SettingsDataController _freeUpController(
   Future<MediaCollection> Function() reclaim,
 ) {
-  final AppDatabase database = AppDatabase(NativeDatabase.memory());
-  addTearDown(database.close);
   final _UnusedExport export = _UnusedExport();
-  Future<void> neverReset() async => fail('Free up space never resets');
+  Future<void> neverReset({required bool startAgain}) async =>
+      fail('Free up space never resets');
   return JournalDataController(
     exportRunner: ExportRunner(exportService: export, delivery: export),
     reclaim: reclaim,
-    applicationReset: ApplicationReset(
-      database: database,
-      reminders: RecordingReminderScheduler(),
-    ),
+    applicationReset: ApplicationReset(reminders: RecordingReminderScheduler()),
     syncOn: false,
     wipeLocally: neverReset,
     removeThisDevice: neverReset,

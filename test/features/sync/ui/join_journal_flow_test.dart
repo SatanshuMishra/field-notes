@@ -93,6 +93,18 @@ class _FrameMacCamera implements MacScannerCamera {
   Future<void> stop() async => send(null);
 }
 
+Finder get _firstWord => find
+    .descendant(
+      of: find.byKey(joinWordsPanelKey),
+      matching: find.byType(EditableText),
+    )
+    .first;
+
+Finder get _addressField => find.descendant(
+  of: find.byKey(joinAddressPanelKey),
+  matching: find.byType(EditableText),
+);
+
 class _FakeJoin {
   final List<String> codes = <String>[];
   final List<Uri?> relays = <Uri?>[];
@@ -302,13 +314,10 @@ void main() {
     final _FakeJoin join = _FakeJoin();
     await _openFlow(tester, join);
     await tester.enterText(
-      find.byType(EditableText).first,
+      _firstWord,
       'abandon ability able about above absent absorb abstract',
     );
-    await tester.enterText(
-      find.byType(EditableText).last,
-      'https://relay.example',
-    );
+    await tester.enterText(_addressField, 'https://relay.example');
     await tester.tap(find.byKey(joinConfirmKey));
     await tester.pump();
 
@@ -572,30 +581,32 @@ void main() {
     expect(find.byType(ReaderWidget), findsNothing);
     expect(find.text(joinTypeTitle), findsOneWidget);
 
-    await tester.tap(find.text(joinBackLabel));
+    await tester.tap(find.text(joinScanInsteadLabel));
     await tester.pump();
     expect(find.byType(ReaderWidget), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('a typed plain HTTP server address asks for https', (
+  testWidgets('a typed plain HTTP server address is joined over https', (
     WidgetTester tester,
   ) async {
     final _FakeJoin join = _FakeJoin();
     await _openFlow(tester, join);
     await tester.enterText(
-      find.byType(EditableText).first,
+      _firstWord,
       'abandon ability able about above absent absorb abstract',
     );
-    await tester.enterText(
-      find.byType(EditableText).last,
-      'http://192.168.1.20:8080',
+    await tester.enterText(_addressField, 'http://192.168.1.20:8080');
+    await tester.pump();
+
+    expect(
+      tester.widget<EditableText>(_addressField).controller.text,
+      '192.168.1.20:8080',
     );
     await tester.tap(find.byKey(joinConfirmKey));
     await tester.pump();
 
-    expect(find.text(plainHttpAddressMessage), findsOneWidget);
-    expect(find.text(unreachableMessage), findsNothing);
-    expect(join.codes, isEmpty);
+    expect(find.text(plainHttpAddressMessage), findsNothing);
+    expect(join.relays, <Uri?>[Uri.parse('https://192.168.1.20:8080')]);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('a pairing code from a plain HTTP server says how to fix it', (
@@ -609,7 +620,7 @@ void main() {
     );
     expect(plain, isNot(_pairing));
 
-    await tester.enterText(find.byType(EditableText).first, plain);
+    await tester.enterText(_firstWord, plain);
     await tester.pump();
     await tester.tap(find.byKey(joinConfirmKey));
     await tester.pump();
@@ -625,7 +636,7 @@ void main() {
     final _FakeJoin join = _FakeJoin();
     await _openFlow(tester, join);
 
-    await tester.enterText(find.byType(EditableText).first, _pairing);
+    await tester.enterText(_firstWord, _pairing);
     await tester.pump();
     await tester.tap(find.byKey(joinConfirmKey));
     await tester.pump();
@@ -651,11 +662,8 @@ void main() {
       final _FakeJoin join = _FakeJoin();
       await _openFlow(tester, join);
 
-      await tester.enterText(find.byType(EditableText).first, _pairing);
-      await tester.enterText(
-        find.byType(EditableText).last,
-        'sync.example.test',
-      );
+      await tester.enterText(_firstWord, _pairing);
+      await tester.enterText(_addressField, 'sync.example.test');
       await tester.tap(find.byKey(joinConfirmKey));
       await tester.pump();
 
@@ -677,7 +685,7 @@ void main() {
     expect(find.byType(ReaderWidget), findsNothing);
     expect(find.byType(JoinWindow), findsOneWidget);
     expect(find.text(joinTypeTitle), findsOneWidget);
-    expect(find.text(joinBackLabel), findsNothing);
+    expect(find.text(joinScanInsteadLabel), findsNothing);
 
     await tester.tap(find.text(syncCancelLabel));
     await tester.pumpAndSettle();

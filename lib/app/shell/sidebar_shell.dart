@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 
 import '../../design/flowers/flowers.dart';
 import '../../design/icons/nav_icons.dart';
+import '../../design/tokens/panel_wash.dart';
 import '../../design/tokens/tokens.dart';
 import '../../design/widgets/icon_sticker_button.dart';
 import '../../design/widgets/widgets.dart';
@@ -299,7 +300,7 @@ class _SidebarShellState extends State<SidebarShell> {
                   child: AbsorbPointer(
                     absorbing: obscured,
                     child: DecoratedBox(
-                      decoration: _panelWash(colors),
+                      decoration: panelWash(colors),
                       child: DecoratedBox(
                         decoration: _panelGlow,
                         child: _panel(context),
@@ -754,14 +755,6 @@ const double _panelGlowCentreX = 0.15;
 const double _panelGlowFadeStop = 0.55;
 
 const Color _panelCoralTintFade = Color(0x00B8566A);
-
-BoxDecoration _panelWash(FieldNotesColors colors) => BoxDecoration(
-  gradient: LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: <Color>[colors.panelTop, colors.panelBottom],
-  ),
-);
 
 const BoxDecoration _panelGlow = BoxDecoration(
   gradient: RadialGradient(

@@ -9,8 +9,9 @@ import 'settings_harness.dart';
 
 void main() {
   group('SettingsTextField', () {
-    testWidgets('shows the hint only while empty and updates the controller',
-        (WidgetTester tester) async {
+    testWidgets('shows the hint only while empty and updates the controller', (
+      WidgetTester tester,
+    ) async {
       final TextEditingController controller = TextEditingController();
       String? seen;
       addTearDown(controller.dispose);
@@ -38,8 +39,9 @@ void main() {
       expect(find.text('https://journal.example.com'), findsNothing);
     });
 
-    testWidgets('is read-only and dimmed when disabled',
-        (WidgetTester tester) async {
+    testWidgets('is read-only and dimmed when disabled', (
+      WidgetTester tester,
+    ) async {
       final TextEditingController controller = TextEditingController();
       addTearDown(controller.dispose);
 
@@ -47,16 +49,14 @@ void main() {
         settingsHarness(
           SizedBox(
             width: 260,
-            child: SettingsTextField(
-              controller: controller,
-              enabled: false,
-            ),
+            child: SettingsTextField(controller: controller, enabled: false),
           ),
         ),
       );
 
-      final EditableText editable =
-          tester.widget<EditableText>(find.byType(EditableText));
+      final EditableText editable = tester.widget<EditableText>(
+        find.byType(EditableText),
+      );
       expect(editable.readOnly, isTrue);
 
       final double opacity = tester
@@ -83,20 +83,23 @@ void main() {
         ),
       );
 
-      final EditableText before =
-          tester.widget<EditableText>(find.byType(EditableText));
+      final EditableText before = tester.widget<EditableText>(
+        find.byType(EditableText),
+      );
       expect(before.focusNode.hasFocus, isFalse);
 
       await tester.tap(find.byType(SettingsTextField));
       await tester.pump();
 
-      final EditableText after =
-          tester.widget<EditableText>(find.byType(EditableText));
+      final EditableText after = tester.widget<EditableText>(
+        find.byType(EditableText),
+      );
       expect(after.focusNode.hasFocus, isTrue);
     });
 
-    testWidgets('gains focus when clicked in its padding',
-        (WidgetTester tester) async {
+    testWidgets('gains focus when clicked in its padding', (
+      WidgetTester tester,
+    ) async {
       final TextEditingController controller = TextEditingController();
       addTearDown(controller.dispose);
 
@@ -109,8 +112,9 @@ void main() {
         ),
       );
 
-      final TestGesture mouse =
-          await tester.createGesture(kind: PointerDeviceKind.mouse);
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
       await mouse.addPointer(location: Offset.zero);
       addTearDown(mouse.removePointer);
       final Rect field = tester.getRect(find.byType(SettingsTextField));
@@ -130,15 +134,43 @@ void main() {
         await mouse.down(field.topLeft + inset);
         await mouse.up();
         await tester.pump();
-        final EditableText editable =
-            tester.widget<EditableText>(find.byType(EditableText));
+        final EditableText editable = tester.widget<EditableText>(
+          find.byType(EditableText),
+        );
         expect(editable.focusNode.hasFocus, isTrue, reason: 'click at $inset');
       }
     });
 
-    testWidgets('cannot gain focus via tap when disabled',
-        (WidgetTester tester) async {
+    testWidgets('cannot gain focus via tap when disabled', (
+      WidgetTester tester,
+    ) async {
       final TextEditingController controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        settingsHarness(
+          SizedBox(
+            width: 260,
+            child: SettingsTextField(controller: controller, enabled: false),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(SettingsTextField));
+      await tester.pump();
+
+      final EditableText editable = tester.widget<EditableText>(
+        find.byType(EditableText),
+      );
+      expect(editable.focusNode.canRequestFocus, isFalse);
+      expect(editable.focusNode.hasFocus, isFalse);
+    });
+
+    testWidgets('turns line breaks into spaces when asked', (
+      WidgetTester tester,
+    ) async {
+      final TextEditingController controller = TextEditingController();
+      final List<String> seen = <String>[];
       addTearDown(controller.dispose);
 
       await tester.pumpWidget(
@@ -147,25 +179,73 @@ void main() {
             width: 260,
             child: SettingsTextField(
               controller: controller,
-              enabled: false,
+              lineBreaksAsSpaces: true,
+              onChanged: seen.add,
             ),
           ),
         ),
       );
 
-      await tester.tap(find.byType(SettingsTextField));
+      await tester.enterText(find.byType(EditableText), 'maple\nriver');
+      await tester.pump();
+      expect(controller.text, 'maple river');
+
+      await tester.enterText(find.byType(EditableText), 'maple\r\nriver\rfern');
+      await tester.pump();
+      expect(controller.text, 'maple river fern');
+
+      expect(seen, <String>['maple river', 'maple river fern']);
+      final EditableText editable = tester.widget<EditableText>(
+        find.byType(EditableText),
+      );
+      expect(editable.keyboardType, TextInputType.text);
+    });
+
+    testWidgets('the fixed text in front is heard in the label and a tap on it '
+        'puts the cursor in the field', (WidgetTester tester) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      final TextEditingController controller = TextEditingController(
+        text: 'sync.example.com',
+      );
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        settingsHarness(
+          SizedBox(
+            width: 260,
+            child: SettingsTextField(
+              controller: controller,
+              prefixText: 'https://',
+              semanticLabel: 'Server address',
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Server address, https://')),
+        isSemantics(
+          label: 'Server address, https://',
+          value: 'sync.example.com',
+          isTextField: true,
+        ),
+      );
+
+      await tester.tap(find.text('https://'));
       await tester.pump();
 
-      final EditableText editable =
-          tester.widget<EditableText>(find.byType(EditableText));
-      expect(editable.focusNode.canRequestFocus, isFalse);
-      expect(editable.focusNode.hasFocus, isFalse);
+      final EditableText editable = tester.widget<EditableText>(
+        find.byType(EditableText),
+      );
+      expect(editable.focusNode.hasFocus, isTrue);
+      expect(controller.text, 'sync.example.com');
+      expect(controller.selection, const TextSelection.collapsed(offset: 0));
+      semantics.dispose();
     });
   });
 
   group('SettingsSecretField', () {
-    testWidgets('obscures its input',
-        (WidgetTester tester) async {
+    testWidgets('obscures its input', (WidgetTester tester) async {
       final TextEditingController controller = TextEditingController();
       addTearDown(controller.dispose);
 
@@ -181,8 +261,9 @@ void main() {
         ),
       );
 
-      final EditableText editable =
-          tester.widget<EditableText>(find.byType(EditableText));
+      final EditableText editable = tester.widget<EditableText>(
+        find.byType(EditableText),
+      );
       expect(editable.obscureText, isTrue);
     });
   });

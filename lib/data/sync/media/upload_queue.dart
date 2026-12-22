@@ -16,6 +16,7 @@ import 'package:path/path.dart' as p;
 import 'package:sync_protocol/sync_protocol.dart' hide RecordState;
 
 const int uploadPartBytes = 8 * 1024 * 1024;
+const int maxUploadParts = 256;
 const String preparedUploadStatus = 'prepared';
 const String uploadWorkSubdir = 'sync_uploads';
 const Duration firstPrepareRetry = Duration(minutes: 1);
@@ -254,6 +255,12 @@ final class UploadQueue {
   Future<int>? _preparing;
   Future<void> _turn = Future<void>.value();
 
+  int get largestUploadBytes => maxUploadParts * partBytes;
+
+  late final int _tooLargeFromBytes = _smallestPlainLengthOver(
+    largestUploadBytes,
+  );
+
   bool get waitingForSpace =>
       _deferred.values.any((_Deferral deferral) => deferral.forSpace);
 
@@ -277,7 +284,9 @@ final class UploadQueue {
     };
     final List<String> ids = <String>[];
     for (final MediaBlob blob in blobs) {
-      if (queued.contains(blob.id) || uploaded.contains(blob.id)) {
+      if (queued.contains(blob.id) ||
+          uploaded.contains(blob.id) ||
+          blob.bytes >= _tooLargeFromBytes) {
         continue;
       }
       if (await _localFile(blob.id) != null) {
@@ -285,6 +294,25 @@ final class UploadQueue {
       }
     }
     return List<String>.unmodifiable(ids);
+  }
+
+  Future<int> tooLargeCount() async {
+    final Expression<int> count = _db.mediaBlobs.id.count(distinct: true);
+    final TypedResult row =
+        await (_db.selectOnly(_db.mediaBlobs).join(<Join>[
+                innerJoin(
+                  _db.entries,
+                  _db.entries.mediaId.equalsExp(_db.mediaBlobs.id) &
+                      _db.entries.deletedAt.isNull(),
+                  useColumns: false,
+                ),
+              ])
+              ..addColumns(<Expression<Object>>[count])
+              ..where(
+                _db.mediaBlobs.bytes.isBiggerOrEqualValue(_tooLargeFromBytes),
+              ))
+            .getSingle();
+    return row.read(count) ?? 0;
   }
 
   Future<int> prepareAll() =>
@@ -304,9 +332,13 @@ final class UploadQueue {
     if (source == null) {
       return null;
     }
+    final Directory parts = Directory(p.join(_workRoot.path, blobId));
+    if (encryptedFileLength(await source.length()) > largestUploadBytes) {
+      await _forgetTooLarge(blobId, parts.path);
+      return null;
+    }
     final JournalKeys keys = await _keys();
     final String uploadId = newSyncId(_random);
-    final Directory parts = Directory(p.join(_workRoot.path, blobId));
     await _workRoot.create(recursive: true);
     if (await parts.exists()) {
       await parts.delete(recursive: true);
@@ -527,7 +559,27 @@ final class UploadQueue {
     return await first.exists() ? first.length() : partBytes;
   }
 
+  Future<void> _forgetTooLarge(String blobId, String partsDir) async {
+    await (_db.delete(
+      _db.syncUploads,
+    )..where((t) => t.blobId.equals(blobId))).go();
+    await _deleteParts(partsDir);
+  }
+
+  Future<void> _forgetQueuedTooLarge() async {
+    final List<SyncUpload> tooLarge = await (_db.select(
+      _db.syncUploads,
+    )..where((t) => t.partCount.isBiggerThanValue(maxUploadParts))).get();
+    for (final SyncUpload row in tooLarge) {
+      await _forgetTooLarge(
+        row.blobId,
+        row.partsDir ?? p.join(_workRoot.path, row.blobId),
+      );
+    }
+  }
+
   Future<int> _prepareAll() async {
+    await _forgetQueuedTooLarge();
     int prepared = 0;
     final List<String> ids = await unpreparedBlobIds();
     _deferred.removeWhere((String id, _Deferral _) => !ids.contains(id));
@@ -604,4 +656,18 @@ final class UploadQueue {
       return;
     }
   }
+}
+
+int _smallestPlainLengthOver(int encryptedLimit) {
+  int below = 0;
+  int over = encryptedLimit + 1;
+  while (over - below > 1) {
+    final int middle = below + (over - below) ~/ 2;
+    if (encryptedFileLength(middle) > encryptedLimit) {
+      over = middle;
+    } else {
+      below = middle;
+    }
+  }
+  return over;
 }

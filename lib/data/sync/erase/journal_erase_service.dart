@@ -12,6 +12,8 @@ const String eraseFailedMessage =
     "Your journal couldn't be deleted from your server. Try again.";
 const String eraseOfflineMessage =
     'Connect to the internet to delete your journal everywhere.';
+const String eraseLocalFailedMessage =
+    "Your server copy is gone, but this device wasn't reset. Try again.";
 
 class JournalEraseException implements Exception {
   const JournalEraseException(this.message, [this.cause]);
@@ -38,7 +40,7 @@ final class JournalEraseService {
   final LocalJournalWipe _wipe;
   final RelayClientFactory _clientFor;
 
-  Future<void> eraseEverywhere() async {
+  Future<void> eraseEverywhere({bool startAgain = false}) async {
     final String? address = await readSyncState(_db, SyncStateKeys.relayUrl);
     final DeviceKeys? device = await _keyStore.readDeviceKeys();
     if (address == null || device == null) {
@@ -58,6 +60,10 @@ final class JournalEraseService {
     } finally {
       client.close();
     }
-    await _wipe.wipe();
+    try {
+      await _wipe.wipe(startAgain: startAgain);
+    } on Exception catch (error) {
+      throw JournalEraseException(eraseLocalFailedMessage, error);
+    }
   }
 }

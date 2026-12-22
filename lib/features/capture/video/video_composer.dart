@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'package:field_notes/data/media/media_work_budget.dart';
 import 'package:field_notes/design/feedback/toast.dart';
@@ -16,7 +17,9 @@ import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
 import 'package:field_notes/features/capture/core/capture_day_line.dart';
 import 'package:field_notes/features/capture/core/capture_providers.dart';
 import 'package:field_notes/features/capture/core/capture_route.dart';
+import 'package:field_notes/features/capture/core/recording_space.dart';
 import 'package:field_notes/features/capture/core/recording_wake_hold.dart';
+import 'package:field_notes/features/capture/core/take_watch.dart';
 import 'package:field_notes/features/capture/immersive/immersive.dart';
 import 'package:field_notes/features/capture/voice/voice_composer.dart'
     show voiceSavedToastMessage;
@@ -35,7 +38,6 @@ import 'camera_selection.dart';
 import 'video_recorder.dart';
 import 'video_recorder_provider.dart';
 import 'video_recorder_sheet.dart';
-import 'video_timeline.dart';
 
 const String unexpectedVideoSaveMessage =
     'Could not save your video. Please try again.';
@@ -76,7 +78,6 @@ class _VideoComposerConnectorState
   VideoRecorderPhase _phase = VideoRecorderPhase.preparing;
   String? _errorMessage;
   String? _deniedMessage;
-  String? _nudgeMessage;
   Widget? _preview;
   List<VideoCaptureDevice> _devices = const <VideoCaptureDevice>[];
   String? _deviceId;
@@ -98,8 +99,8 @@ class _VideoComposerConnectorState
   Timer? _elapsedTicker;
   Timer? _breathTimer;
   StreamSubscription<void>? _cameraRefusals;
-  final List<Timer> _timers = <Timer>[];
-  List<VideoTimelineEvent> _pendingEvents = const <VideoTimelineEvent>[];
+  TakeWatch? _takeWatch;
+  late final Future<Directory> _takeFolder = _findTakeFolder();
   late final VideoRecorder _recorder;
   late final RecordingWakeHold _wakeHold;
 
@@ -121,8 +122,59 @@ class _VideoComposerConnectorState
         return;
       }
       setState(() => _elapsed = _takeElapsed);
+      _takeWatch?.tick();
     });
   }
+
+  Future<Directory> _findTakeFolder() async {
+    try {
+      return await getTemporaryDirectory();
+    } on MissingPluginException catch (error) {
+      debugPrint('Video take folder unknown, using system temp: $error');
+      return Directory.systemTemp;
+    } on PlatformException catch (error) {
+      debugPrint('Video take folder unknown, using system temp: $error');
+      return Directory.systemTemp;
+    }
+  }
+
+  void _watchTake() {
+    _endTakeWatch();
+    final bool cameraOn = _cameraOn;
+    final VoiceRecorder? voice = cameraOn ? null : _voice;
+    final TakeWatch watch = TakeWatch(
+      elapsed: () => _takeElapsed,
+      levels: voice?.level ?? _recorder.level,
+      hearing: voice?.hearing ?? _recorder.hearing,
+      storage: ref.read(deviceStorageProvider),
+      takeFolder: null,
+      bytesPerMinute:
+          (cameraOn ? RecordingRate.video : RecordingRate.voice).bytesPerMinute,
+      pauseTake: _pauseForWatch,
+      temporaryFolder: () => _takeFolder,
+    );
+    watch.notice.addListener(_onTakeNotice);
+    _takeWatch = watch;
+    watch.start(hearingNow: voice?.hearingNow ?? _recorder.hearingNow);
+  }
+
+  void _endTakeWatch() {
+    final TakeWatch? watch = _takeWatch;
+    _takeWatch = null;
+    if (watch == null) {
+      return;
+    }
+    watch.notice.removeListener(_onTakeNotice);
+    watch.dispose();
+  }
+
+  void _onTakeNotice() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _pauseForWatch() => unawaited(_pause());
 
   void _stopTicker() {
     _elapsedTicker?.cancel();
@@ -389,7 +441,6 @@ class _VideoComposerConnectorState
     setState(() {
       _phase = VideoRecorderPhase.breathing;
       _errorMessage = null;
-      _nudgeMessage = null;
     });
     _breathTimer = Timer(stageBreathDuration, () {
       _breathTimer = null;
@@ -418,7 +469,6 @@ class _VideoComposerConnectorState
     setState(() {
       _phase = VideoRecorderPhase.arming;
       _errorMessage = null;
-      _nudgeMessage = null;
     });
     try {
       await _recorder.start();
@@ -430,8 +480,7 @@ class _VideoComposerConnectorState
         _phase = VideoRecorderPhase.recording;
         _elapsed = Duration.zero;
       });
-      _pendingEvents = videoTimelineEvents();
-      _armTimeline();
+      _watchTake();
       _startTicker();
     } on VideoRecorderException catch (error) {
       _failBackToIdle(error.message);
@@ -446,7 +495,6 @@ class _VideoComposerConnectorState
     setState(() {
       _phase = VideoRecorderPhase.arming;
       _errorMessage = null;
-      _nudgeMessage = null;
     });
     final Future<void>? cameraChange = _cameraChange;
     if (cameraChange != null) {
@@ -484,8 +532,7 @@ class _VideoComposerConnectorState
       _phase = VideoRecorderPhase.recording;
       _elapsed = Duration.zero;
     });
-    _pendingEvents = videoTimelineEvents();
-    _armTimeline();
+    _watchTake();
     _startTicker();
   }
 
@@ -498,43 +545,6 @@ class _VideoComposerConnectorState
       _phase = VideoRecorderPhase.idle;
       _errorMessage = message;
     });
-  }
-
-  void _armTimeline() {
-    _cancelTimers();
-    final Duration elapsed = _takeElapsed;
-    for (final VideoTimelineEvent event in _pendingEvents) {
-      final Duration remaining = event.at - elapsed;
-      _timers.add(
-        Timer(
-          remaining.isNegative ? Duration.zero : remaining,
-          () => _onTimelineEvent(event),
-        ),
-      );
-    }
-  }
-
-  void _onTimelineEvent(VideoTimelineEvent event) {
-    if (!mounted || _phase != VideoRecorderPhase.recording) {
-      return;
-    }
-    _pendingEvents = <VideoTimelineEvent>[
-      for (final VideoTimelineEvent pending in _pendingEvents)
-        if (!identical(pending, event)) pending,
-    ];
-    switch (event.kind) {
-      case VideoTimelineEventKind.nudge:
-        setState(() => _nudgeMessage = event.message);
-      case VideoTimelineEventKind.cap:
-        _stop();
-    }
-  }
-
-  void _cancelTimers() {
-    for (final Timer timer in _timers) {
-      timer.cancel();
-    }
-    _timers.clear();
   }
 
   Future<void> _pause() async {
@@ -550,8 +560,8 @@ class _VideoComposerConnectorState
       _showTakeError(error.message);
       return;
     }
-    _cancelTimers();
     _stopTicker();
+    _takeWatch?.pause();
     if (!mounted) {
       return;
     }
@@ -588,7 +598,7 @@ class _VideoComposerConnectorState
       _phase = VideoRecorderPhase.recording;
       _errorMessage = null;
     });
-    _armTimeline();
+    _takeWatch?.resume();
     _startTicker();
   }
 
@@ -598,15 +608,14 @@ class _VideoComposerConnectorState
       return;
     }
     final VideoRecorderPhase previous = _phase;
-    _cancelTimers();
     _stopTicker();
+    _takeWatch?.pause();
     setState(() {
       _phase = VideoRecorderPhase.saving;
       _asking = false;
       _preview = null;
       _elapsed = _takeElapsed;
       _errorMessage = null;
-      _nudgeMessage = null;
     });
     String? entryId;
     final bool voiceTake = !_cameraOn;
@@ -615,6 +624,8 @@ class _VideoComposerConnectorState
         : _recorder.takeHeardSound;
     final Duration stopTimeout =
         widget.saveTimeout + mediaWorkBudget(_elapsed) * 2;
+    final Duration storeTimeout =
+        widget.saveTimeout + mediaWorkBudget(_elapsed);
     final Future<void> stopping;
     final Future<String> saving;
     if (voiceTake) {
@@ -632,7 +643,7 @@ class _VideoComposerConnectorState
     saving.ignore();
     try {
       await stopping.timeout(stopTimeout);
-      entryId = await saving.timeout(widget.saveTimeout);
+      entryId = await saving.timeout(storeTimeout);
     } on TimeoutException {
       _failBackTo(previous, videoSaveTimeoutMessage);
     } on VideoSegmentsKeptException catch (error) {
@@ -654,6 +665,7 @@ class _VideoComposerConnectorState
   }
 
   Future<void> _keep(String entryId) async {
+    _endTakeWatch();
     _keptEntryId = entryId;
     _wakeHold.update(live: false);
     final ProviderContainer scope = ProviderScope.containerOf(
@@ -873,8 +885,8 @@ class _VideoComposerConnectorState
     _closing = true;
     _wakeHold.update(live: false);
     _cancelBreath();
-    _cancelTimers();
     _stopTicker();
+    _endTakeWatch();
     if (_phase == VideoRecorderPhase.recording ||
         _phase == VideoRecorderPhase.paused ||
         _phase == VideoRecorderPhase.arming) {
@@ -924,8 +936,8 @@ class _VideoComposerConnectorState
     _closing = true;
     _wakeHold.update(live: false);
     _cancelBreath();
-    _cancelTimers();
     _stopTicker();
+    _endTakeWatch();
     await _cancelTake();
     await _release();
     if (!mounted) {
@@ -979,8 +991,8 @@ class _VideoComposerConnectorState
   void dispose() {
     unawaited(_cameraRefusals?.cancel());
     _cancelBreath();
-    _cancelTimers();
     _stopTicker();
+    _endTakeWatch();
     _wakeHold.dispose();
     unawaited(_endUnkeptTake().whenComplete(_release));
     _name.dispose();
@@ -1016,7 +1028,6 @@ class _VideoComposerConnectorState
         _ => null,
       },
       elapsed: _elapsed,
-      nudgeMessage: _nudgeMessage,
       errorMessage: _errorMessage,
       deniedMessage: _deniedMessage ?? cameraPermissionMessage,
       onStart: _start,
@@ -1032,6 +1043,7 @@ class _VideoComposerConnectorState
       savingHint: videoSavingHint,
       levels: _cameraOn ? _recorder.level : _voice.level,
       hearing: _cameraOn ? _recorder.hearingNow : _voice.hearingNow,
+      notice: _takeWatch?.notice.value,
       kept: _keptName(),
       keptStill: switch (_keptStill) {
         final Uint8List bytes => MemoryImage(bytes),

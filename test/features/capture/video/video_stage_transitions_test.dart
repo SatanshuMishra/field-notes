@@ -12,7 +12,6 @@ const String _readyWords = 'Tap when you’re ready.';
 const String _countdownWords = 'Breathe in… recording starts in';
 const String _recordingWords = 'I’m listening. Take your time.';
 const String _armingHint = 'Getting the camera ready…';
-const String _capHint = 'Auto-stops at 30:00.';
 const Duration _midFade = Duration(milliseconds: 130);
 const Duration _pastFade = Duration(milliseconds: 300);
 const Duration _step = Duration(milliseconds: 50);
@@ -130,23 +129,21 @@ Future<void> _change(
 }
 
 void main() {
-  testWidgets(
-    'the status words and the cap hint carry a shadow over the picture',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(_sheet(phase: VideoRecorderPhase.idle));
-      await tester.pump(_pastFade);
+  testWidgets('the status words carry a shadow over the picture', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_sheet(phase: VideoRecorderPhase.idle));
+    await tester.pump(_pastFade);
 
-      for (final String words in <String>[_readyWords, _capHint]) {
-        final RichText painted = tester.widget<RichText>(
-          find.descendant(
-            of: find.text(words),
-            matching: find.byType(RichText),
-          ),
-        );
-        expect(painted.text.style?.shadows, isNotEmpty, reason: words);
-      }
-    },
-  );
+    final RichText painted = tester.widget<RichText>(
+      find.descendant(
+        of: find.text(_readyWords),
+        matching: find.byType(RichText),
+      ),
+    );
+    expect(painted.text.style?.shadows, isNotEmpty);
+    expect(find.textContaining('Auto-stops'), findsNothing);
+  });
 
   testWidgets('the status words cross-fade from ready to countdown', (
     WidgetTester tester,
@@ -225,57 +222,32 @@ void main() {
     },
   );
 
-  testWidgets(
-    'the cap hint and the camera picker fade when the breath starts',
-    (WidgetTester tester) async {
-      _useScreen(tester, _desktopScreen);
-      final Finder picker = find.byType(CameraPicker);
-      final Finder capHint = find.text(_capHint);
-
-      await _change(
-        tester,
-        _sheet(
-          phase: VideoRecorderPhase.idle,
-          withDevices: true,
-          platform: TargetPlatform.macOS,
-        ),
-        _sheet(
-          phase: VideoRecorderPhase.breathing,
-          withDevices: true,
-          platform: TargetPlatform.macOS,
-        ),
-      );
-      await tester.pump(_midFade);
-
-      _expectMidway(picker, 'the camera picker');
-      _expectMidway(capHint, 'the cap hint');
-
-      await tester.pump(_pastFade);
-
-      expect(picker, findsNothing);
-      expect(capHint, findsNothing);
-    },
-  );
-
-  testWidgets('the status words ease down as the cap hint goes', (
+  testWidgets('the camera picker fades when the breath starts', (
     WidgetTester tester,
   ) async {
-    _useScreen(tester, _phoneScreen);
-    await tester.pumpWidget(_sheet(phase: VideoRecorderPhase.idle));
-    await tester.pump(_pastFade);
-    final double before = tester.getTopLeft(find.text(_readyWords).first).dy;
+    _useScreen(tester, _desktopScreen);
+    final Finder picker = find.byType(CameraPicker);
 
-    await tester.pumpWidget(_sheet(phase: VideoRecorderPhase.breathing));
+    await _change(
+      tester,
+      _sheet(
+        phase: VideoRecorderPhase.idle,
+        withDevices: true,
+        platform: TargetPlatform.macOS,
+      ),
+      _sheet(
+        phase: VideoRecorderPhase.breathing,
+        withDevices: true,
+        platform: TargetPlatform.macOS,
+      ),
+    );
     await tester.pump(_midFade);
-    final double during = tester
-        .getTopLeft(find.text(_countdownWords).first)
-        .dy;
+
+    _expectMidway(picker, 'the camera picker');
 
     await tester.pump(_pastFade);
-    final double after = tester.getTopLeft(find.text(_countdownWords).first).dy;
 
-    expect(during, greaterThan(before));
-    expect(during, lessThan(after));
+    expect(picker, findsNothing);
   });
 
   testWidgets(

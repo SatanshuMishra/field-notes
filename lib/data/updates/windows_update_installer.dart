@@ -38,9 +38,11 @@ final class WindowsUpdateInstaller implements UpdateInstaller {
     this._startDetached = _startDetachedProcess,
     this._requestExit = _exitApplication,
     this.splashDelay = windowsRestartSplashDelay,
+    this.windowsOnArm = false,
   });
 
   final Duration splashDelay;
+  final bool windowsOnArm;
   final ReleaseDownloader _downloader;
   final Future<Directory> Function() _makeTempDirectory;
   final Future<void> Function(String executable, List<String> arguments)
@@ -71,6 +73,7 @@ final class WindowsUpdateInstaller implements UpdateInstaller {
     final String? assetName = platformAssetName(
       TargetPlatform.windows,
       release,
+      windowsOnArm: windowsOnArm,
     );
     if (assetName == null) {
       events.add(const InstallFailed(InstallFailure.notReady));

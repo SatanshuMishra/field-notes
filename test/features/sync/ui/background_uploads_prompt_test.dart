@@ -48,7 +48,10 @@ Future<void> _finishStartSyncing(WidgetTester tester) async {
     _fieldLabelled(serverAddressLabel),
     'https://sync.example.com',
   );
-  await tester.enterText(_fieldLabelled(inviteCodeLabel), 'invite-1');
+  await tester.enterText(
+    _fieldLabelled(inviteCodeLabel),
+    'ABCD-EFGH-JKMN-PQ23',
+  );
   await tester.pump();
   await tester.tap(find.byKey(startSyncContinueKey));
   await tester.pumpAndSettle();
@@ -56,9 +59,17 @@ Future<void> _finishStartSyncing(WidgetTester tester) async {
   expect(find.text(recoveryPhraseTitle), findsOneWidget);
   final Map<int, String> words = <int, String>{
     for (int position = 1; position <= 12; position++)
-      position: _textOf(tester, find.byKey(recoveryWordKey(position))),
+      position: _textOf(
+        tester,
+        find
+            .descendant(
+              of: find.byKey(recoveryWordKey(position)),
+              matching: find.byType(Text),
+            )
+            .last,
+      ),
   };
-  await tester.tap(find.byKey(writtenDownKey));
+  await tester.tap(find.byKey(recoveryContinueKey));
   await tester.pumpAndSettle();
 
   expect(find.text(checkPhraseTitle), findsOneWidget);

@@ -175,7 +175,7 @@ final class UpdateInstallerProvider
   }
 }
 
-String _$updateInstallerHash() => r'6b7a7f20d62c39e68df5917fd9f3efdf450d9e3e';
+String _$updateInstallerHash() => r'8812ccdecc847dc00d56c86a33f960218ac6d192';
 
 @ProviderFor(updateRoute)
 final updateRouteProvider = UpdateRouteProvider._();

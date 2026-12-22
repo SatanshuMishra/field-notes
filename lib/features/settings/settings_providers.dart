@@ -46,10 +46,8 @@ final Provider<bool> meadowPausesWhenInactiveProvider = Provider<bool>((
 
 final Provider<ApplicationReset> applicationResetProvider =
     Provider<ApplicationReset>(
-      (Ref ref) => ApplicationReset(
-        database: ref.watch(databaseProvider),
-        reminders: ref.watch(reminderSchedulerProvider),
-      ),
+      (Ref ref) =>
+          ApplicationReset(reminders: ref.watch(reminderSchedulerProvider)),
     );
 
 @Riverpod(keepAlive: true)
@@ -72,12 +70,15 @@ Future<SettingsDataController> settingsDataController(Ref ref) async {
     temporaryDirectory: getTemporaryDirectory,
     applicationReset: ref.watch(applicationResetProvider),
     syncOn: syncOn,
-    wipeLocally: () async =>
-        (await ref.read(localJournalWipeProvider.future)).wipe(),
-    removeThisDevice: () async =>
-        (await ref.read(deviceUnlinkServiceProvider.future)).removeThisDevice(),
-    eraseEverywhere: () async =>
-        (await ref.read(journalEraseServiceProvider.future)).eraseEverywhere(),
+    wipeLocally: ({required bool startAgain}) async =>
+        (await ref.read(localJournalWipeProvider.future))
+            .wipe(startAgain: startAgain),
+    removeThisDevice: ({required bool startAgain}) async =>
+        (await ref.read(deviceUnlinkServiceProvider.future))
+            .removeThisDevice(startAgain: startAgain),
+    eraseEverywhere: ({required bool startAgain}) async =>
+        (await ref.read(journalEraseServiceProvider.future))
+            .eraseEverywhere(startAgain: startAgain),
     onError: (Object error, StackTrace _) =>
         debugPrint('Settings data action failed: $error'),
   );

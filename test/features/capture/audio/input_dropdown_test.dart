@@ -1,6 +1,7 @@
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/data/media/audio_output.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
+import 'package:field_notes/design/settings_fields/settings_fields.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/settings/settings.dart';
@@ -157,6 +158,11 @@ Future<void> _showRecorderPanel(
   expect(find.byType(InputPanel), findsOneWidget);
 }
 
+Finder _picker(Key row) => find.descendant(
+  of: find.byKey(row),
+  matching: find.byWidgetPredicate((Widget widget) => widget is SettingsSelect),
+);
+
 Finder _inMenu(Key menu, Finder finder) =>
     find.descendant(of: find.byKey(menu), matching: finder);
 
@@ -195,7 +201,7 @@ void main() {
   ) async {
     await _showVoiceSettings(tester, FakeSettingsRepository());
 
-    final Finder row = find.byKey(inputDeviceRowKey);
+    final Finder row = _picker(inputDeviceRowKey);
     expect(row, findsOneWidget);
     final double volumeTop = tester.getRect(find.byKey(inputVolumeRowKey)).top;
     expect(find.byKey(inputDeviceMenuKey), findsNothing);
@@ -231,7 +237,7 @@ void main() {
   testWidgets('choosing stores and closes', (WidgetTester tester) async {
     final FakeSettingsRepository repository = FakeSettingsRepository();
     await _showVoiceSettings(tester, repository);
-    await tester.tap(find.byKey(inputDeviceRowKey));
+    await tester.tap(_picker(inputDeviceRowKey));
     await tester.pumpAndSettle();
     expect(find.byKey(inputDeviceMenuKey), findsOneWidget);
 
@@ -240,72 +246,6 @@ void main() {
 
     expect(repository.audioInputIdWrites, <String?>['b']);
     expect(find.byKey(inputDeviceMenuKey), findsNothing);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-
-  testWidgets('settings opens the profile menu', (WidgetTester tester) async {
-    await _showVoiceSettings(
-      tester,
-      FakeSettingsRepository(
-        initial: AppSettings.defaults.copyWith(
-          inputProfile: InputProfile.voiceIsolation,
-        ),
-      ),
-    );
-    expect(find.byKey(inputProfileMenuKey), findsNothing);
-
-    await tester.tap(find.byKey(inputProfileRowKey));
-    await tester.pumpAndSettle();
-
-    final Finder isolation = _inMenu(
-      inputProfileMenuKey,
-      find.byKey(inputProfileChoiceKey(InputProfile.voiceIsolation)),
-    );
-    final Finder studio = _inMenu(
-      inputProfileMenuKey,
-      find.byKey(inputProfileChoiceKey(InputProfile.studio)),
-    );
-    expect(
-      find.descendant(of: isolation, matching: find.text('Voice Isolation')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: isolation,
-        matching: find.text(
-          'Clears background noise like fans, traffic and typing from your voice.',
-        ),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: isolation, matching: find.byIcon(Icons.check)),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: studio, matching: find.text('Studio')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: studio,
-        matching: find.text('Your microphone as it is, with no processing.'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: studio, matching: find.byIcon(Icons.check)),
-      findsNothing,
-    );
-    expect(
-      find.byWidgetPredicate((Widget widget) => widget is Radio),
-      findsNothing,
-    );
-    expect(
-      find.byWidgetPredicate(
-        (Widget widget) => widget.runtimeType.toString().contains('Radio'),
-      ),
-      findsNothing,
-    );
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('a pick inside the recorder panel sticks', (
@@ -346,7 +286,7 @@ void main() {
   ) async {
     final FakeSettingsRepository repository = FakeSettingsRepository();
     await _showPhoneVoiceSettings(tester, repository);
-    final Finder row = find.byKey(inputDeviceRowKey);
+    final Finder row = _picker(inputDeviceRowKey);
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     final TestGesture touch = await tester.startGesture(

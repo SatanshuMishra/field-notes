@@ -153,6 +153,135 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
 
+  windows-arm:
+    runs-on: windows-11-arm
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install unzip for the Flutter setup
+        run: choco install unzip --no-progress -y
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          architecture: x64
+          cache: true
+          cache-key: 'flutter-:os:-:channel:-:version:-arm64-:hash:'
+
+      - name: Switch Flutter to the ARM Dart SDK
+        run: |
+          if (-not $env:FLUTTER_ROOT) {
+            Write-Output "::error::FLUTTER_ROOT is not set after the Flutter setup."
+            exit 1
+          }
+          foreach ($cached in @('bin\cache\engine-dart-sdk.stamp', 'bin\cache\flutter_tools.snapshot', 'bin\cache\flutter_tools.stamp')) {
+            $path = Join-Path $env:FLUTTER_ROOT $cached
+            if (Test-Path -LiteralPath $path) {
+              Remove-Item -LiteralPath $path -Force
+            }
+          }
+          & (Join-Path $env:FLUTTER_ROOT 'bin\internal\update_dart_sdk.ps1')
+          flutter --version
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output "::error::The Flutter tool did not rebuild on the ARM Dart SDK."
+            exit 1
+          }
+          $dart = (dart --version 2>&1) | Out-String
+          Write-Output $dart
+          if ($dart -notmatch 'windows_arm64') {
+            Write-Output "::error::The Dart SDK is not an ARM one: $dart"
+            exit 1
+          }
+
+      - name: Read the version
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            name="$(sed -n -E 's/^version:[[:space:]]*([^+[:space:]]+).*/\1/p' pubspec.yaml | head -n 1)"
+            version="${name}-pr${GITHUB_RUN_NUMBER}"
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$version' is not a version such as 1.2.0 or 1.2.0-beta.1."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build_name=${version%%-*}" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build the tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: flutter build windows --release --build-name ${{ steps.version.outputs.version }} --build-number ${{ github.run_number }} --dart-define=FIELD_NOTES_UPDATE_PUBLIC_KEY=${{ vars.UPDATE_PUBLIC_KEY }}
+
+      - name: Build the release
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: flutter build windows --release
+
+      - name: Carry the ARM Visual C++ runtime
+        run: |
+          $release = Join-Path $env:GITHUB_WORKSPACE 'build\windows\arm64\runner\Release'
+          if (-not (Test-Path -LiteralPath (Join-Path $release 'field_notes.exe'))) {
+            Write-Output "::error::field_notes.exe is missing from $release."
+            exit 1
+          }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $studio = & $vswhere -latest -products * -property installationPath
+          if (-not $studio) {
+            Write-Output "::error::No Visual Studio installation was found."
+            exit 1
+          }
+          $redist = Join-Path $studio 'VC\Redist\MSVC'
+          $runtime = Get-ChildItem -LiteralPath $redist -Directory |
+            Where-Object { $_.Name -match '^\d+(\.\d+)+$' } |
+            Sort-Object { [version]$_.Name } -Descending |
+            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'arm64') } |
+            ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $_.FullName 'arm64') -Directory -Filter 'Microsoft.VC*.CRT' } |
+            Select-Object -First 1
+          if (-not $runtime) {
+            Write-Output "::error::The arm64 redistributable folder is missing from $redist."
+            exit 1
+          }
+          foreach ($dll in @('msvcp140.dll', 'vcruntime140.dll')) {
+            $source = Join-Path $runtime.FullName $dll
+            if (-not (Test-Path -LiteralPath $source)) {
+              Write-Output "::error::$dll is missing from $($runtime.FullName)."
+              exit 1
+            }
+            Copy-Item -LiteralPath $source -Destination $release -Force
+          }
+
+      - name: Make the installer compiler available
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup --version 6.4.3 --no-progress -y
+            $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6'
+            if (-not (Test-Path -LiteralPath (Join-Path $compiler 'ISCC.exe'))) {
+              Write-Output "::error::ISCC.exe is missing from $compiler."
+              exit 1
+            }
+            Add-Content -LiteralPath $env:GITHUB_PATH -Value $compiler
+          }
+
+      - name: Build the installer
+        run: iscc "/DAppVersion=${{ steps.version.outputs.version }}" "/DSourceDir=$env:GITHUB_WORKSPACE\build\windows\arm64\runner\Release" "/DOutputBaseName=field-notes-${{ steps.version.outputs.version }}-windows-arm64-setup" "/DArchitectures=arm64" "/O$env:GITHUB_WORKSPACE\dist" tool\release\windows\field_notes.iss
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-arm64
+          path: dist/*.exe
+          if-no-files-found: error
+
   android:
     runs-on: ubuntu-latest
     steps:
@@ -244,7 +373,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [macos, windows, android]
+    needs: [macos, windows, windows-arm, android]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -279,7 +408,7 @@ jobs:
       - name: Write the checksums
         shell: bash
         working-directory: dist
-        run: sha256sum "field-notes-$VERSION-macos.dmg" "field-notes-$VERSION-windows-x64-setup.exe" "field-notes-$VERSION-android.apk" > SHA256SUMS.txt
+        run: sha256sum "field-notes-$VERSION-macos.dmg" "field-notes-$VERSION-windows-x64-setup.exe" "field-notes-$VERSION-windows-arm64-setup.exe" "field-notes-$VERSION-android.apk" > SHA256SUMS.txt
 
       - name: Sign the update files
         shell: bash
@@ -317,6 +446,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Field Notes $VERSION" --notes-file "$RUNNER_TEMP/release-body.md" "${prerelease[@]}" \
             "dist/field-notes-$VERSION-macos.dmg" \
             "dist/field-notes-$VERSION-windows-x64-setup.exe" \
+            "dist/field-notes-$VERSION-windows-arm64-setup.exe" \
             "dist/field-notes-$VERSION-android.apk" \
             dist/SHA256SUMS.txt \
             dist/SHA256SUMS.txt.sig \
