@@ -34,7 +34,8 @@ const double _sectionGap = 16;
 const double _panelGap = 16;
 const double _kickerGap = 2;
 const double _errorGap = 12;
-const double _footerGap = 20;
+const double _footerGap = 8;
+const double _fieldsEndGap = 12;
 const double _counterGap = 16;
 const double _orPadding = 8;
 const BorderRadius _previewRadius = BorderRadius.all(
@@ -311,7 +312,12 @@ class _TypeColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Expanded(child: SingleChildScrollView(child: _fields(context))),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: _fieldsEndGap),
+            child: _fields(context),
+          ),
+        ),
         _footer(context),
       ],
     );

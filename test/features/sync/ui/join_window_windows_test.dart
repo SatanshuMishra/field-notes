@@ -8,10 +8,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const Size _desktop = Size(1280, 800);
+const Size _smallLaptop = Size(1008, 711);
 
-Future<void> _pump(WidgetTester tester, TargetPlatform platform) async {
+Future<void> _pump(
+  WidgetTester tester,
+  TargetPlatform platform, {
+  Size window = _desktop,
+}) async {
   debugDefaultTargetPlatformOverride = platform;
-  tester.view.physicalSize = _desktop;
+  tester.view.physicalSize = window;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final List<TextEditingController> words = <TextEditingController>[
@@ -43,6 +48,20 @@ Future<void> _pump(WidgetTester tester, TargetPlatform platform) async {
 }
 
 void main() {
+  testWidgets('a small laptop window shows the whole outline of the words', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, TargetPlatform.windows, window: _smallLaptop);
+
+    final Finder words = find.byKey(joinWordsPanelKey);
+    final Rect panel = tester.getRect(words);
+    final Rect shown = tester.getRect(
+      find.ancestor(of: words, matching: find.byType(SingleChildScrollView)),
+    );
+    debugDefaultTargetPlatformOverride = null;
+    expect(panel.bottom, lessThanOrEqualTo(shown.bottom));
+  });
+
   testWidgets('the Windows join window offers only the eight words', (
     WidgetTester tester,
   ) async {
