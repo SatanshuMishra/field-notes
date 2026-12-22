@@ -50,7 +50,6 @@ const Key resetConfirmKey = ValueKey<String>('reset-confirm');
 const Key resetKeepKey = ValueKey<String>('reset-keep');
 const Key resetWordFieldKey = ValueKey<String>('reset-word-field');
 
-const int _devicesStillLoading = -1;
 const double _choiceGap = 10;
 const double _sectionGap = 14;
 const double _lineGap = 6;
@@ -247,9 +246,7 @@ class _SyncDeleteAllDialogState extends ConsumerState<SyncDeleteAllDialog> {
       AsyncData<List<JournalDevice>>(:final List<JournalDevice> value)
           when value.isNotEmpty =>
         value.where((JournalDevice device) => !device.isThisDevice).length,
-      AsyncData<List<JournalDevice>>() => null,
-      AsyncError<List<JournalDevice>>() => null,
-      AsyncLoading<List<JournalDevice>>() => _devicesStillLoading,
+      _ => null,
     };
   }
 
@@ -263,14 +260,18 @@ class _SyncDeleteAllDialogState extends ConsumerState<SyncDeleteAllDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final int? otherDevices = _otherDevices();
     return PopScope<bool>(
       canPop: !_busy,
       child: KeyedSubtree(
         key: ValueKey<_ResetStep>(_step),
         child: switch (_step) {
           _ResetStep.choose => _chooseScreen(context),
-          _ResetStep.thisDevice => _thisDeviceScreen(context),
-          _ResetStep.everywhereList => _everywhereListScreen(context),
+          _ResetStep.thisDevice => _thisDeviceScreen(context, otherDevices),
+          _ResetStep.everywhereList => _everywhereListScreen(
+            context,
+            otherDevices,
+          ),
           _ResetStep.lastCheck => _lastCheckScreen(context),
         },
       ),
@@ -307,9 +308,8 @@ class _SyncDeleteAllDialogState extends ConsumerState<SyncDeleteAllDialog> {
     );
   }
 
-  Widget _thisDeviceScreen(BuildContext context) {
+  Widget _thisDeviceScreen(BuildContext context, int? otherDevices) {
     final TargetPlatform platform = Theme.of(context).platform;
-    final int? otherDevices = _otherDevices();
     final String? recoveryLine = switch (otherDevices) {
       0 when widget.syncOn => onlyDeviceMessage,
       null => maybeOnlyDeviceMessage,
@@ -332,12 +332,9 @@ class _SyncDeleteAllDialogState extends ConsumerState<SyncDeleteAllDialog> {
     );
   }
 
-  Widget _everywhereListScreen(BuildContext context) {
+  Widget _everywhereListScreen(BuildContext context, int? otherDevices) {
     final TargetPlatform platform = Theme.of(context).platform;
-    final int? otherDevices = _otherDevices();
-    final String? othersLine = otherDevices == _devicesStillLoading
-        ? null
-        : otherDevicesLine(otherDevices);
+    final String? othersLine = otherDevicesLine(otherDevices);
     return ConfirmFrame(
       title: deleteEverywhereTitle,
       safe: _keepChoice,

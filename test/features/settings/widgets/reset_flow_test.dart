@@ -110,28 +110,42 @@ List<Override> _realJournal(_Journal journal) {
   ];
 }
 
+List<JournalDevice> _devices({required int others}) {
+  final DateTime seen = DateTime.utc(2026, 12, 20);
+  return <JournalDevice>[
+    for (int index = 0; index <= others; index++)
+      JournalDevice(
+        deviceId: 'device-$index',
+        name: 'Device $index',
+        createdAt: seen,
+        lastSeenAt: seen,
+        isThisDevice: index == 0,
+      ),
+  ];
+}
+
 List<Override> _syncOn({
   required FakeSettingsDataController controller,
   int otherDevices = 5,
 }) {
-  final DateTime seen = DateTime.utc(2026, 12, 20);
   return <Override>[
     ...syncOnOverrides(
-      status: SyncedStatus(seen),
-      devices: <JournalDevice>[
-        for (int index = 0; index <= otherDevices; index++)
-          JournalDevice(
-            deviceId: 'device-$index',
-            name: 'Device $index',
-            createdAt: seen,
-            lastSeenAt: seen,
-            isThisDevice: index == 0,
-          ),
-      ],
+      status: SyncedStatus(DateTime.utc(2026, 12, 20)),
+      devices: _devices(others: otherDevices),
     ),
     settingsDataControllerProvider.overrideWith((Ref ref) async => controller),
   ];
 }
+
+List<Override> _syncOnWithServer(
+  Future<List<JournalDevice>> Function() answer,
+) => <Override>[
+  for (final Override override in _syncOn(
+    controller: FakeSettingsDataController(),
+  ))
+    if (override.origin != journalDevicesProvider) override,
+  journalDevicesProvider.overrideWith((Ref ref) => answer()),
+];
 
 Future<void> _pumpDataPage(
   WidgetTester tester,
@@ -362,6 +376,71 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
       });
     }
+  });
+
+  testWidgets('a silent server does not hold back what a reset costs', (
+    WidgetTester tester,
+  ) async {
+    final Completer<List<JournalDevice>> never =
+        Completer<List<JournalDevice>>();
+    final List<Override> overrides = _syncOnWithServer(() => never.future);
+    await _pumpDataPage(tester, overrides, TargetPlatform.windows);
+    await _tapReset(tester);
+    await tester.tap(find.byKey(removeFromThisDeviceKey));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'If this is your only device, you need your recovery phrase to get '
+        'the journal back.',
+      ),
+      findsOneWidget,
+    );
+
+    await _pumpDataPage(tester, overrides, TargetPlatform.windows);
+    await _tapReset(tester);
+    await tester.tap(find.byKey(deleteEverywhereKey));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Your other devices, when they next connect'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the devices are known by the time a reset is chosen', (
+    WidgetTester tester,
+  ) async {
+    final Map<int, bool> onlyDeviceLine = <int, bool>{};
+    for (final int others in <int>[0, 2]) {
+      await _pumpDataPage(
+        tester,
+        _syncOnWithServer(
+          () => Future<List<JournalDevice>>.delayed(
+            const Duration(milliseconds: 300),
+            () => _devices(others: others),
+          ),
+        ),
+        TargetPlatform.windows,
+      );
+      await _tapReset(tester);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(removeFromThisDeviceKey));
+      await tester.pump();
+
+      expect(find.textContaining('If this is your only device'), findsNothing);
+      onlyDeviceLine[others] = find
+          .text(
+            'Your server keeps the journal. You need your recovery phrase to '
+            'get it back.',
+          )
+          .evaluate()
+          .isNotEmpty;
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+
+    expect(onlyDeviceLine, <int, bool>{0: true, 2: false});
   });
 
   testWidgets('everywhere lists what is erased before the last check', (
