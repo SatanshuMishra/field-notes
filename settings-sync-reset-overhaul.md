@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T09:43:57.919Z
+Updated: 2026-12-22T11:31:55.826Z
 Next ids: c9 D6 R11 S1
 
 ## Goal
@@ -24,7 +24,7 @@ All of the approved work is in main through pull requests 439 and 440 and the ru
 
 ## Next step
 
-Ask the owner whether to fix the stalled update check: in the lab, 1.16.0 updating to 1.17.0 stayed on Checking the download for over three minutes until its window was hidden, because release_verifier.dart hashes the file on the thread that draws. Then the owner rolls out the Google Play draft and tries a recording with a real microphone (c6), and says whether the Settings look (c7) is right.
+No fix is needed for the stalled update check: the lab launched the app at low priority, and at normal priority 10 of 10 updates finished on a full processor. The owner rolls out the Google Play draft and tries a recording with a real microphone (c6), and says whether the Settings look (c7) is right. When the owner's Windows PC is back online, remove C:/Users/satan/claude-remote/update-check, which holds only test builds from 2026-12-22.
 
 ## Decisions in force
 
