@@ -1,6 +1,3 @@
-flutter-text-contrast | b11-select-dropdown-input-profile | Studio | <root> # measured: 4.59:1 by token arithmetic, the chosen segment onAccent on coral
-flutter-text-contrast | b12-select-dropdown-microphone | Studio | <root> # measured: 4.59:1 by token arithmetic, the chosen segment onAccent on coral
-flutter-text-contrast | b13-select-dropdown-speaker | Studio | <root> # measured: 4.59:1 by token arithmetic, the chosen segment onAccent on coral
 flutter-text-contrast | b2-settings-spell-unavailable | Light | <root> # measured: 4.59:1 by token arithmetic
 flutter-text-contrast | b2-settings-spell-unavailable | Medium | <root> # measured: 4.59:1 by token arithmetic
 flutter-text-contrast | b2-settings-spell-unavailable | Sunday | <root> # measured: 10.32:1 by token arithmetic
