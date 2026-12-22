@@ -23,7 +23,8 @@ import 'package:http/http.dart' as http;
 import '../../../support/sync_overrides.dart';
 import '../../../sync/support/relay_fixture.dart';
 
-const Duration _slowAnswer = Duration(seconds: 4);
+const Duration _slowAnswer = Duration(seconds: 3);
+const Duration _longestQuietReset = Duration(seconds: 12);
 
 final class _LockedValues implements SecureValues {
   static KeyAccessException get _locked =>
@@ -259,11 +260,52 @@ void main() {
         keyStore: phone.keyStore,
         wipe: _wipeFor(phone, phoneMedia),
         network: phone.network,
-        clientFor: (Uri url, DeviceKeys? keys) =>
-            RelayClient(baseUrl: url, device: keys, client: _SlowServer()),
+        clientFor: (Uri url, DeviceKeys? keys) => RelayClient(
+          baseUrl: url,
+          device: keys,
+          client: _SlowServer(),
+          timeout: resetAnswerLimit,
+        ),
       ).removeThisDevice(startAgain: true);
 
       expect(relay.isActiveDevice(phoneId), isFalse);
+      await _expectWiped(phone, keepsake);
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  test(
+    'a server that never answers is given up on after a few seconds',
+    () async {
+      final SyncTestDevice phone = await enrolDevice(relay, device('Phone'));
+      final SyncTestMedia phoneMedia = await SyncTestMedia.create(phone);
+      await _note(phone, '2026-12-20', 'written on the phone');
+      final File keepsake = await _keepsake(phone, phoneMedia);
+      phone.network.kind = NetworkKind.unmetered;
+      final ServerSocket silent = await ServerSocket.bind(
+        InternetAddress.loopbackIPv4,
+        0,
+      );
+      final List<Socket> held = <Socket>[];
+      silent.listen(held.add);
+      addTearDown(() async {
+        for (final Socket socket in held) {
+          socket.destroy();
+        }
+        await silent.close();
+      });
+      await writeSyncState(
+        phone.database,
+        SyncStateKeys.relayUrl,
+        'http://${silent.address.address}:${silent.port}',
+      );
+
+      final Stopwatch waited = Stopwatch()..start();
+      await _unlinker(phone, phoneMedia).removeThisDevice(startAgain: true);
+      waited.stop();
+
+      expect(held, isNotEmpty);
+      expect(waited.elapsed, lessThan(_longestQuietReset));
       await _expectWiped(phone, keepsake);
     },
     timeout: const Timeout(Duration(minutes: 2)),

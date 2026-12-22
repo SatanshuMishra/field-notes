@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -453,6 +454,73 @@ void main() {
     expect(controller.resetChoices, <ResetChoice>[ResetChoice.thisDevice]);
     expect(find.text('Reset this Mac?'), findsOneWidget);
     expect(find.text('The journal could not be erased.'), findsOneWidget);
+    expect(_actionOn(tester), isTrue);
+  });
+
+  testWidgets('a reset under way says so until it ends', (
+    WidgetTester tester,
+  ) async {
+    for (final TargetPlatform platform in _threePlatforms) {
+      await _onPlatform(platform, () async {
+        final Completer<void> gate = Completer<void>();
+        await _pumpDataPage(
+          tester,
+          _syncOn(controller: FakeSettingsDataController(gate: gate)),
+          platform,
+        );
+        await _tapReset(tester);
+        await tester.tap(find.byKey(removeFromThisDeviceKey));
+        await tester.pumpAndSettle();
+        await _type(tester, 'delete');
+        expect(find.text('Resetting…'), findsNothing);
+
+        await tester.tap(find.byKey(resetConfirmKey));
+        await tester.pump();
+
+        expect(find.text('Resetting…'), findsOneWidget, reason: '$platform');
+        expect(_actionOn(tester), isFalse);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(find.text('Resetting…'), findsNothing, reason: '$platform');
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  });
+
+  testWidgets('deleting everywhere says so until it ends', (
+    WidgetTester tester,
+  ) async {
+    final Completer<void> gate = Completer<void>();
+    await _pumpDataPage(
+      tester,
+      _syncOn(
+        controller: FakeSettingsDataController(
+          gate: gate,
+          resetResult: const DataActionFailed('Not deleted.'),
+        ),
+      ),
+      TargetPlatform.android,
+    );
+    await _tapReset(tester);
+    await tester.tap(find.byKey(deleteEverywhereKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(resetConfirmKey));
+    await tester.pumpAndSettle();
+    await _type(tester, 'delete everywhere');
+
+    await tester.tap(find.byKey(resetConfirmKey));
+    await tester.pump();
+
+    expect(find.text('Deleting…'), findsOneWidget);
+    expect(_actionOn(tester), isFalse);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Deleting…'), findsNothing);
+    expect(find.text('Not deleted.'), findsOneWidget);
     expect(_actionOn(tester), isTrue);
   });
 

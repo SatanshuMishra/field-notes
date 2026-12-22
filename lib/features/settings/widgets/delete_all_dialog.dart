@@ -88,6 +88,11 @@ String resetThisDeviceAction(TargetPlatform platform) =>
 
 String typeToConfirmLabel(String words) => 'Type "$words" to confirm';
 
+String resetUnderWayLabel(ResetChoice choice) => switch (choice) {
+  ResetChoice.thisDevice => 'Resetting…',
+  ResetChoice.everywhere => 'Deleting…',
+};
+
 String? otherDevicesLine(int? otherDevices) => switch (otherDevices) {
   null => 'Your other devices, when they next connect',
   0 => null,
@@ -192,6 +197,7 @@ class _SyncDeleteAllDialogState extends ConsumerState<SyncDeleteAllDialog> {
       _busy = true;
       _error = null;
     });
+    _announce(resetUnderWayLabel(choice));
     final DataActionResult result = await _resetFor(choice);
     if (!mounted) {
       return;
@@ -206,15 +212,17 @@ class _SyncDeleteAllDialogState extends ConsumerState<SyncDeleteAllDialog> {
           _busy = false;
           _error = message;
         });
-        SemanticsService.sendAnnouncement(
-          View.of(context),
-          message,
-          Directionality.of(context),
-        );
+        _announce(message);
       case DataActionDismissed():
         setState(() => _busy = false);
     }
   }
+
+  void _announce(String message) => SemanticsService.sendAnnouncement(
+    View.of(context),
+    message,
+    Directionality.of(context),
+  );
 
   Future<DataActionResult> _resetFor(ResetChoice choice) async {
     try {
@@ -367,7 +375,7 @@ class _SyncDeleteAllDialogState extends ConsumerState<SyncDeleteAllDialog> {
     required ResetChoice choice,
   }) => ConfirmFrameChoice(
     key: resetConfirmKey,
-    label: label,
+    label: _busy ? resetUnderWayLabel(choice) : label,
     danger: true,
     onPressed: _busy || !typedExactly(_typed.text, words)
         ? null

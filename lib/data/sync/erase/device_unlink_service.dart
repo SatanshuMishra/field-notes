@@ -8,13 +8,18 @@ import 'package:field_notes/data/sync/media/network_policy.dart';
 import 'package:field_notes/data/sync/relay_client.dart';
 import 'package:flutter/foundation.dart';
 
+const Duration resetAnswerLimit = Duration(seconds: 5);
+
+RelayClient resetRelayClient(Uri baseUrl, DeviceKeys? device) =>
+    RelayClient(baseUrl: baseUrl, device: device, timeout: resetAnswerLimit);
+
 final class DeviceUnlinkService {
   DeviceUnlinkService({
     required AppDatabase database,
     required this._keyStore,
     required this._wipe,
     required this._network,
-    this._clientFor = defaultRelayClient,
+    this._clientFor = resetRelayClient,
   }) : _db = database;
 
   final AppDatabase _db;
