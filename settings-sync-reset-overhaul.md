@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T08:20:43.654Z
+Updated: 2026-12-22T08:42:02.097Z
 Next ids: c9 D6 R11 S1
 
 ## Goal
@@ -24,7 +24,7 @@ The run ended with FEATURE pull request 439 open as a draft, every check green o
 
 ## Next step
 
-The owner marks FEATURE pull request 439 ready and merges it. When they say it merged: resume this thread, fetch, run `pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug settings-sync-reset-overhaul --name feature-merged`, then wait for clean-up. If they want the late recovery phrase line fixed first, fix it on the FEATURE branch and retest before they merge.
+The owner marks FEATURE pull request 439 ready and merges it. When they say it merged: resume this thread, fetch, send the drive the feature-merged event for this slug, wait for clean-up, then fix the late recovery phrase line as its own small change cut from main.
 
 Needs: R9.
 
@@ -42,7 +42,7 @@ Needs: R9.
 
 - R1 Which file Windows refused to delete on the owner's own PC is unknown; the lab test held a journal photo, and the new reset no longer depends on any file being deletable. Bears on c2.
 - R4 mitosis built reset, sync set-up, recording and the Settings look as one branch, `mitosis/reset`, so the owner gets two part pull requests instead of the five approved, and those four areas can only merge together. Bears on c7.
-- R9 With a sync server that never answers, the reset window shows its recovery phrase line only after about 30 seconds, because journalDevicesProvider still uses the 30 second limit; until then the window only says the erase cannot be undone. The owner is asked whether to fix it before or after the merge. Bears on c2.
+- R9 With a sync server that never answers, the reset window shows its recovery phrase line only after about 30 seconds, because journalDevicesProvider still uses the 30 second limit; until then the window only says the erase cannot be undone. The owner chose on 2026-12-22 to have it fixed after 439 is merged, as its own small change. Bears on c2.
 - R10 PCs on 1.16.0 do not know about the ARM installer, so an ARM PC takes the x64 file at the next update and the ARM one at the update after that, unless the owner installs the ARM file by hand. Bears on c8.
 
 ## Settled, do not reopen
