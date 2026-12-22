@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T06:13:46.330Z
+Updated: 2026-12-22T06:13:47.132Z
 Next ids: c9 D4 R8 S1
 
 ## Goal
@@ -24,7 +24,7 @@ The owner approved the read-back. The drive holds the run on branch feat/setting
 
 ## Next step
 
-The drive entered integrate and runs it next.
+The drive entered validate and runs it next.
 
 ## Decisions in force
 
