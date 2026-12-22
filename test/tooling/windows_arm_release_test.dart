@@ -149,17 +149,40 @@ void main() {
 
       final String sdk = steps[switchSdk];
       expect(sdk, contains(r'bin\cache\engine-dart-sdk.stamp'));
+      expect(sdk, contains(r'bin\cache\flutter_tools.snapshot'));
+      expect(sdk, contains(r'bin\cache\flutter_tools.stamp'));
       expect(sdk, contains('Remove-Item'));
       expect(sdk, contains(r'bin\internal\update_dart_sdk.ps1'));
+      expect(sdk, contains('flutter --version'));
+      expect(sdk, contains(r'if ($LASTEXITCODE -ne 0) {'));
       expect(sdk, contains('dart --version'));
       expect(sdk, contains("-notmatch 'windows_arm64'"));
-      expect(sdk, contains('exit 1'));
+      expect('exit 1'.allMatches(sdk).length, greaterThanOrEqualTo(3));
+      for (final String cached in <String>[
+        r'bin\cache\engine-dart-sdk.stamp',
+        r'bin\cache\flutter_tools.snapshot',
+        r'bin\cache\flutter_tools.stamp',
+      ]) {
+        expect(
+          sdk.indexOf(cached),
+          lessThan(sdk.indexOf('Remove-Item')),
+          reason: '$cached is removed before the SDK swap',
+        );
+      }
       expect(
         sdk.indexOf('Remove-Item'),
         lessThan(sdk.indexOf('update_dart_sdk.ps1')),
       );
       expect(
         sdk.indexOf('update_dart_sdk.ps1'),
+        lessThan(sdk.indexOf('flutter --version')),
+      );
+      expect(
+        sdk.indexOf('flutter --version'),
+        lessThan(sdk.indexOf(r'$LASTEXITCODE')),
+      );
+      expect(
+        sdk.indexOf(r'$LASTEXITCODE'),
         lessThan(sdk.indexOf('dart --version')),
       );
 

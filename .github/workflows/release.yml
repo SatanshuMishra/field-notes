@@ -178,11 +178,18 @@ jobs:
             Write-Output "::error::FLUTTER_ROOT is not set after the Flutter setup."
             exit 1
           }
-          $stamp = Join-Path $env:FLUTTER_ROOT 'bin\cache\engine-dart-sdk.stamp'
-          if (Test-Path -LiteralPath $stamp) {
-            Remove-Item -LiteralPath $stamp -Force
+          foreach ($cached in @('bin\cache\engine-dart-sdk.stamp', 'bin\cache\flutter_tools.snapshot', 'bin\cache\flutter_tools.stamp')) {
+            $path = Join-Path $env:FLUTTER_ROOT $cached
+            if (Test-Path -LiteralPath $path) {
+              Remove-Item -LiteralPath $path -Force
+            }
           }
           & (Join-Path $env:FLUTTER_ROOT 'bin\internal\update_dart_sdk.ps1')
+          flutter --version
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output "::error::The Flutter tool did not rebuild on the ARM Dart SDK."
+            exit 1
+          }
           $dart = (dart --version 2>&1) | Out-String
           Write-Output $dart
           if ($dart -notmatch 'windows_arm64') {
