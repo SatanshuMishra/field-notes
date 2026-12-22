@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
-Status: active
-Updated: 2026-12-22T05:41:29.619Z
+Status: parked
+Updated: 2026-12-22T05:43:47.460Z
 Next ids: c9 D4 R8 S1
 
 ## Goal
@@ -20,11 +20,13 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; review passed both branches except for R7. The ship step is running: `mitosis/windows-arm` is pushed and `mitosis/reset` is in its acceptance gate. No pull request is open, no CI has run, nothing is merged. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there).
+The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; the run waits for the owner to merge pull request 437 (`mitosis/reset`, a draft because of R7) and 438 (`mitosis/windows-arm`) into it; every CI check passed on both and they merge together without a conflict. Nothing is in main. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there).
 
 ## Next step
 
-The drive entered awaiting-merge: pull requests are ready to merge; it resumes on pipeline drive event --name merged.
+Once the owner says pull requests 437 and 438 are merged into feat/settings-sync-reset-overhaul: resume this thread, fetch, send `pipeline drive event --repo <root> --slug settings-sync-reset-overhaul --name merged`, start one background `pipeline drive wait`, and run the lab tests of R1, R2, R5 and R6 before the owner merges the final pull request.
+
+Needs: R1, R2, R5, R6, R7.
 
 ## Decisions in force
 
@@ -37,11 +39,11 @@ The drive entered awaiting-merge: pull requests are ready to merge; it resumes o
 - R3 The sync server refuses files over 2 GB (about 70 minutes of video) and the owner put server changes out of scope, so longer videos stay on the recording device and the app says so. Bears on c6.
 
 - R1 Which file Windows refuses to delete during a reset is unconfirmed; test it in the lab with a build from this run. Bears on c2.
-- R2 Whether the app compiles and runs as ARM64 Windows is untested; plugins compile with warnings as errors there. Bears on c8.
+- R2 CI compiles the app and its installer as ARM64 Windows; installing and running it on an ARM machine is untested. Bears on c8.
 - R4 mitosis built reset, sync set-up, recording and the Settings look as one branch, `mitosis/reset`, so the owner gets two part pull requests instead of the five approved, and those four areas can only merge together. Bears on c7.
 - R5 The lab test with a recreated locked file, first on Windows ARM, then Android and macOS, is not part of the drive and still has to be run on a build of this branch. Bears on c2.
 - R6 The reset waits for the server to drop the device with no 10-second limit, only the 30-second limit of each request, so a server that does not answer can hold the welcome pages back about 30 seconds; time it in the lab. Bears on c2.
-- R7 Review round 4 left 1 blocker standing on `mitosis/reset`, so it ships as a draft; most likely the 10 accessibility baseline files mitosis restored at ship (commit 3f15da2d), whose correct lines are in a44b96fd and belong on the FEATURE branch after the parts merge. Bears on c7.
+- R7 10 accessibility sweep tests fail on `mitosis/reset` only because mitosis restored their baseline files (commit 3f15da2d); with the files of a44b96fd put back all 294 tests of the three suites pass. Put them back on the FEATURE branch after the parts merge, before main. Bears on c7.
 
 ## Settled, do not reopen
 
