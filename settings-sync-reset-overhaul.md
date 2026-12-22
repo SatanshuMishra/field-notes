@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T06:47:41.115Z
+Updated: 2026-12-22T06:47:54.399Z
 Next ids: c9 D5 R9 S1
 
 ## Goal
@@ -20,7 +20,7 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-The drive holds the run on branch feat/settings-sync-reset-overhaul, where both part pull requests, 437 and 438, are merged and tested together before it opens the FEATURE pull request. Nothing is in main. The owner has the lab results, is asked not to merge the FEATURE pull request before its ARM build is tested, and chose to have the silent-server wait and the cut-off word box fixed before that merge: both fixes are commits on the FEATURE branch, which the drive tests and reviews again. Unchecked in the lab: recording and silence pausing (no working microphone) and the sync pages on macOS. CI's pull request APK is the Play version without sync; build with `flutter build apk --release -P fieldNotesSelfUpdate=true` to test sync pages on Android. Letters on the Data page look garbled on the macOS lab machine in 1.16.0 as well as the new build, so this change did not cause it; the owner is asked to look on a real Mac.
+The drive holds the run on branch feat/settings-sync-reset-overhaul, where both part pull requests, 437 and 438, are merged and tested together before it opens the FEATURE pull request. Nothing is in main. The owner has the lab results, is asked not to merge the FEATURE pull request before its ARM build is tested, and chose to have the silent-server wait and the cut-off word box fixed before that merge: both fixes are on the FEATURE branch, proven by tests but not yet seen in the running app, and the drive is testing and reviewing that branch. Unchecked in the lab: recording and silence pausing (no working microphone) and the sync pages on macOS. CI's pull request APK is the Play version without sync; build with `flutter build apk --release -P fieldNotesSelfUpdate=true` to test sync pages on Android. Letters on the Data page look garbled on the macOS lab machine in 1.16.0 as well as the new build, so this change did not cause it; the owner is asked to look on a real Mac.
 
 ## Next step
 
