@@ -71,8 +71,16 @@ The onboarding page after Keep this: the first note shown as a Today card, then 
 _Avoid_: other ways panel, summary page
 
 **Hearing**:
-Whether an open recorder is receiving sound from the microphone: opening, listening (sound arrives but none of it has carried a voice or noise since the microphone opened or the take began), hearing (sound has come through since then), lost (sound stopped arriving while the input is still there, and is being reopened), unplugged (the chosen input is gone) or muted (the system has muted the input). Quiet is never a fault: a take can always start, and only lost, unplugged and muted warn.
+Whether an open recorder is receiving sound from the microphone: opening, listening (sound arrives but none of it has carried a voice or noise since the microphone opened or the take began), hearing (sound has come through since then), lost (sound stopped arriving while the input is still there, and is being reopened), unplugged (the chosen input is gone) or muted (the system has muted the input). Quiet is never a fault: a take can always start, and only lost, unplugged and muted count as one.
 _Avoid_: Mic status, signal, can't hear
+
+**Quiet**:
+The unbroken stretch of a take since the recorder last heard a sound. It is a normal state, noted on screen only after several minutes, and a very long one pauses the take.
+_Avoid_: silence, inactivity, idle
+
+**Take notice**:
+The one line in the recorder's status text that says a take has been quiet for a long time, that space is running out or why the take paused.
+_Avoid_: warning banner, alert, toast
 
 **Silent take**:
 A kept take in which the recorder never reached hearing; its naming step says no sound came through and offers Let it go and Save anyway.
@@ -253,3 +261,33 @@ _Avoid_: Reclaim space, clean up, garbage collection
 **Reset application**:
 The Data page action that erases every entry, photo, mood and setting on the device, cancels reminders and opens the first onboarding page as on a new install; with sync on it first resets this device or deletes everywhere.
 _Avoid_: Delete all, factory reset, wipe
+
+## Sync
+
+**Your server**:
+The sync server that keeps the encrypted copy of a journal and passes changes between its devices.
+_Avoid_: relay (in user-facing words), cloud, backend
+
+**Invite code**:
+The 16 characters, shown in four groups of four, that let a person start syncing with a server for the first time.
+_Avoid_: activation code, licence key
+
+**Pairing words**:
+The 8 numbered words one synced device shows for a short time so that another device can join its journal.
+_Avoid_: pairing code (for the words), passphrase
+
+**Recovery phrase**:
+The 12 numbered words that bring a synced journal back when every device is lost.
+_Avoid_: seed phrase, backup code, password
+
+**Saved copy**:
+A recovery phrase kept outside the app as a picture, a text file or copied text.
+_Avoid_: backup, export
+
+**This device**:
+The phone, PC or Mac in use, named as such in user-facing words when an action touches only it.
+_Avoid_: local device, current client
+
+**Everywhere**:
+The server copy of a journal together with every device that syncs it.
+_Avoid_: all data, remote
