@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T08:20:38.211Z
+Updated: 2026-12-22T08:20:43.654Z
 Next ids: c9 D6 R11 S1
 
 ## Goal
@@ -24,7 +24,9 @@ The run ended with FEATURE pull request 439 open as a draft, every check green o
 
 ## Next step
 
-The drive entered draft-pr and the run has ended: draft FEATURE pull request; defects remain: msp reset round 4 blocked: U1: the suite fails on python default with tests that do not fail on the base: test/accessibility/settings_sweep_test.dart: every settings state loads and matches its baseline matches the android-dark baseline; test/accessibility/settings_sweep_test.dart: every settings state loads and matches its baseline matches the android-light baseline; test/accessibility/settings_sweep_test.dart: every settings state loads and matches its baseline matches the macos-dark baseline; test/accessibility/settings_sw. After the owner merges it, pipeline drive event --name feature-merged runs clean-up.
+The owner marks FEATURE pull request 439 ready and merges it. When they say it merged: resume this thread, fetch, run `pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug settings-sync-reset-overhaul --name feature-merged`, then wait for clean-up. If they want the late recovery phrase line fixed first, fix it on the FEATURE branch and retest before they merge.
+
+Needs: R9.
 
 ## Decisions in force
 
