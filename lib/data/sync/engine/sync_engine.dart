@@ -446,8 +446,14 @@ class SyncEngine {
         attention: _attention(held),
         syncing: _syncShownSince != null,
         lastSyncedAt: _lastSyncedAt,
+        videosTooLong: await _videosTooLong(),
       ),
     );
+  }
+
+  Future<int> _videosTooLong() async {
+    final SyncMedia? media = await _mediaServices();
+    return media == null ? 0 : media.uploads.tooLargeCount();
   }
 
   Stream<SyncStatus?> watchStatus() async* {

@@ -5,6 +5,7 @@ import 'package:field_notes/data/crypto/device_keys.dart';
 import 'package:field_notes/data/crypto/key_store.dart';
 import 'package:field_notes/data/database/app_database.dart';
 import 'package:field_notes/data/journal/journal_delete_all_service.dart';
+import 'package:field_notes/data/journal/reset_leftover_sweep.dart';
 import 'package:field_notes/data/media/device_storage.dart';
 import 'package:field_notes/data/media/filesystem_media_store.dart';
 import 'package:field_notes/data/media/media_gc.dart';
@@ -35,6 +36,7 @@ import 'package:field_notes/state/database_provider.dart';
 import 'package:field_notes/state/media_provider.dart';
 import 'package:field_notes/state/repository_providers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -182,16 +184,31 @@ Future<LocalJournalWipe> localJournalWipe(Ref ref) async {
       draftsRoot: await ref.watch(mediaDraftsRootProvider.future),
       temporaryDirectory: getTemporaryDirectory,
     ),
-    workDirectories: <Directory>[
-      uploadWorkRoot(root),
-      downloadWorkRoot(root),
-      pushWorkRoot(root),
-    ],
+    workDirectories: syncWorkDirectories(root),
     cancelUploads: () async =>
         (await ref.read(backgroundTransferProvider.future))?.uploads
             .cancelAll(),
   );
 }
+
+List<Directory> syncWorkDirectories(Directory mediaRoot) => <Directory>[
+  uploadWorkRoot(mediaRoot),
+  downloadWorkRoot(mediaRoot),
+  pushWorkRoot(mediaRoot),
+];
+
+final FutureProvider<ResetLeftoverSweep> resetLeftoverSweepProvider =
+    FutureProvider<ResetLeftoverSweep>((Ref ref) async {
+      final Directory root = await ref.watch(mediaRootProvider.future);
+      return ResetLeftoverSweep(
+        database: ref.watch(databaseProvider),
+        keyStore: ref.watch(keyStoreProvider),
+        mediaRoot: root,
+        draftsRoot: await ref.watch(mediaDraftsRootProvider.future),
+        temporaryDirectory: getTemporaryDirectory,
+        workDirectories: syncWorkDirectories(root),
+      );
+    });
 
 @Riverpod(keepAlive: true)
 Future<DeviceUnlinkService> deviceUnlinkService(Ref ref) async =>

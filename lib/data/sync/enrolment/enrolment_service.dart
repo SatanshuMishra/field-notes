@@ -154,6 +154,8 @@ final class PendingEnrolment {
     }
     await _enable();
   }
+
+  Future<void> confirmSaved() => _enable();
 }
 
 final class EnrolmentService {

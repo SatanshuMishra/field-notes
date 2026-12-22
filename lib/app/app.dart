@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show debugPrint, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,7 +33,11 @@ Future<FieldNotesApp> fieldNotesAppForThisDevice() async {
   final bool syncAvailable = await syncAvailableOnThisDevice(
     platform: defaultTargetPlatform,
   );
-  return FieldNotesApp(syncAvailable: syncAvailable, playsOpening: true);
+  return FieldNotesApp(
+    syncAvailable: syncAvailable,
+    playsOpening: true,
+    sweepsResetLeftovers: true,
+  );
 }
 
 class FieldNotesApp extends StatelessWidget {
@@ -41,10 +45,12 @@ class FieldNotesApp extends StatelessWidget {
     super.key,
     this.syncAvailable = true,
     this.playsOpening = false,
+    this.sweepsResetLeftovers = false,
   });
 
   final bool syncAvailable;
   final bool playsOpening;
+  final bool sweepsResetLeftovers;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +61,7 @@ class FieldNotesApp extends StatelessWidget {
         syncAvailableProvider.overrideWithValue(syncAvailable),
         playsOpeningProvider.overrideWithValue(playsOpening),
       ],
-      child: const _ThemedApp(),
+      child: _ThemedApp(sweepsResetLeftovers: sweepsResetLeftovers),
     );
   }
 
@@ -77,7 +83,9 @@ class FieldNotesApp extends StatelessWidget {
 }
 
 class _ThemedApp extends ConsumerStatefulWidget {
-  const _ThemedApp();
+  const _ThemedApp({required this.sweepsResetLeftovers});
+
+  final bool sweepsResetLeftovers;
 
   @override
   ConsumerState<_ThemedApp> createState() => _ThemedAppState();
@@ -91,6 +99,9 @@ class _ThemedAppState extends ConsumerState<_ThemedApp> {
   void initState() {
     super.initState();
     ref.read(outputRouteSyncProvider);
+    if (widget.sweepsResetLeftovers) {
+      unawaited(_sweepResetLeftovers());
+    }
     _settingsTimeout = Timer(_settingsWait, _showApp);
     ref.listenManual<AsyncValue<AppSettings>>(appSettingsProvider, (
       AsyncValue<AppSettings>? _,
@@ -100,6 +111,14 @@ class _ThemedAppState extends ConsumerState<_ThemedApp> {
         _showApp();
       }
     }, fireImmediately: true);
+  }
+
+  Future<void> _sweepResetLeftovers() async {
+    try {
+      await (await ref.read(resetLeftoverSweepProvider.future)).sweep();
+    } on Exception catch (error) {
+      debugPrint('Reset leftovers were not checked: $error');
+    }
   }
 
   @override

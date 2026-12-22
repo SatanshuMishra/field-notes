@@ -4,6 +4,7 @@ import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/widgets/anchored_dropdown.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../tokens/tokens.dart';
 import '../widgets/icon_sticker_button.dart';
@@ -57,6 +58,9 @@ class SettingsSelect<T> extends StatefulWidget {
     this.border,
     this.focusSurface = FocusRingSurface.light,
     this.semanticLabel,
+    this.onOpen,
+    this.unknownValueLabel,
+    this.menuKey,
   });
 
   final List<SettingsSelectOption<T>> options;
@@ -68,27 +72,61 @@ class SettingsSelect<T> extends StatefulWidget {
   final Border? border;
   final FocusRingSurface focusSurface;
   final String? semanticLabel;
+  final VoidCallback? onOpen;
+  final String? unknownValueLabel;
+  final Key? menuKey;
 
   @override
   State<SettingsSelect<T>> createState() => _SettingsSelectState<T>();
 }
 
 class _SettingsSelectState<T> extends State<SettingsSelect<T>> {
+  late final ValueNotifier<_SelectChoices<T>> _choices =
+      ValueNotifier<_SelectChoices<T>>(_SelectChoices<T>.of(widget));
+
   bool get _canOpen => widget.enabled && widget.onChanged != null;
+
+  @override
+  void didUpdateWidget(covariant SettingsSelect<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final _SelectChoices<T> next = _SelectChoices<T>.of(widget);
+    SchedulerBinding.instance.addPostFrameCallback((Duration _) {
+      if (mounted) {
+        _choices.value = next;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _choices.dispose();
+    super.dispose();
+  }
 
   bool get _usesSheet =>
       resolveShellLayout(Theme.of(context).platform) == ShellLayout.bottomBar;
 
   Future<void> _openSheet() async {
+    widget.onOpen?.call();
     final SettingsSelectOption<T>? picked =
         await showPhoneSheet<SettingsSelectOption<T>>(
           context,
-          builder: (BuildContext sheetContext) => _SettingsSelectSheet<T>(
-            options: widget.options,
-            value: widget.value,
-            onPicked: (SettingsSelectOption<T> option) =>
-                Navigator.of(sheetContext).pop(option),
-          ),
+          builder: (BuildContext sheetContext) =>
+              ValueListenableBuilder<_SelectChoices<T>>(
+                valueListenable: _choices,
+                builder:
+                    (
+                      BuildContext context,
+                      _SelectChoices<T> choices,
+                      Widget? _,
+                    ) => _SettingsSelectSheet<T>(
+                      key: widget.menuKey,
+                      options: choices.options,
+                      value: choices.value,
+                      onPicked: (SettingsSelectOption<T> option) =>
+                          Navigator.of(sheetContext).pop(option),
+                    ),
+              ),
         );
     if (picked == null || !mounted) {
       return;
@@ -104,9 +142,7 @@ class _SettingsSelectState<T> extends State<SettingsSelect<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final SettingsSelectOption<T> current = widget.options.firstWhere(
-      (SettingsSelectOption<T> o) => o.value == widget.value,
-    );
+    final SettingsSelectOption<T> current = _currentOption();
     final bool sheet = _usesSheet;
     final BorderRadius radius = sheet
         ? Shapes.buttonBorderRadius
@@ -145,11 +181,26 @@ class _SettingsSelectState<T> extends State<SettingsSelect<T>> {
           AnchoredDropdownChoice<T>(value: option.value, label: option.label),
       ],
       current: widget.value,
+      onOpen: widget.onOpen,
+      menuKey: widget.menuKey,
       onSelected: _pick,
       widensToFitChoices: true,
       builder: (BuildContext context, bool open, VoidCallback toggle) =>
           trigger(toggle),
     );
+  }
+
+  SettingsSelectOption<T> _currentOption() {
+    for (final SettingsSelectOption<T> option in widget.options) {
+      if (option.value == widget.value) {
+        return option;
+      }
+    }
+    final String? unknown = widget.unknownValueLabel;
+    if (unknown == null) {
+      throw StateError('${widget.value} is not among the select options');
+    }
+    return SettingsSelectOption<T>(value: widget.value, label: unknown);
   }
 
   Widget _field(
@@ -180,7 +231,6 @@ class _SettingsSelectState<T> extends State<SettingsSelect<T>> {
               Flexible(
                 child: Text(
                   current.label,
-                  overflow: TextOverflow.ellipsis,
                   style: sheet
                       ? context.textStyles.bodySans.copyWith(
                           color: widget.foreground,
@@ -204,8 +254,18 @@ class _SettingsSelectState<T> extends State<SettingsSelect<T>> {
   }
 }
 
+final class _SelectChoices<T> {
+  _SelectChoices.of(SettingsSelect<T> select)
+    : options = List<SettingsSelectOption<T>>.unmodifiable(select.options),
+      value = select.value;
+
+  final List<SettingsSelectOption<T>> options;
+  final T value;
+}
+
 class _SettingsSelectSheet<T> extends StatelessWidget {
   const _SettingsSelectSheet({
+    super.key,
     required this.options,
     required this.value,
     required this.onPicked,

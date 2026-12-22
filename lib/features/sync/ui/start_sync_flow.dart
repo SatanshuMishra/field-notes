@@ -9,18 +9,21 @@ import 'package:field_notes/design/settings_fields/settings_fields.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/features/reminders/reminder_providers.dart';
+import 'package:field_notes/features/sync/recovery/recovery_copies.dart';
 import 'package:field_notes/state/sync_providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'invite_code_field.dart';
+import 'numbered_words.dart';
 import 'recovery_phrase_check.dart';
+import 'server_address_field.dart';
 import 'sync_flow_page.dart';
 
+const String syncStorageKicker = 'sync & storage';
 const String startSyncTitle = 'Start syncing';
-const String startSyncMessage =
-    "Enter your server's address and the invite code you were given.";
 const String serverAddressLabel = 'Server address';
-const String serverAddressHint = 'https://sync.example.com';
 const String plainHttpAddressMessage =
     'Use an https:// address. Field Notes only syncs over an encrypted '
     'connection.';
@@ -29,10 +32,17 @@ const String syncCancelLabel = 'Cancel';
 const String syncContinueLabel = 'Continue';
 const String recoveryPhraseTitle = 'Your recovery phrase';
 const String recoveryPhraseMessage =
-    "Write these 12 words down and keep them somewhere safe. If you ever lose "
-    "every device, they're the only way back into your journal. Nobody, "
-    'including your server, can recover them for you.';
-const String writtenDownLabel = "I've written them down";
+    'The only way back in if you lose every device.';
+const String saveACopyLabel = 'save a copy';
+const String savePictureLabel = 'Picture';
+const String saveTextFileLabel = 'Text file';
+const String copyPhraseLabel = 'Copy';
+const String pictureSavedMessage = 'Picture saved';
+const String textFileSavedMessage = 'Text file saved';
+const String phraseCopiedMessage = 'Copied for 1 minute';
+const String pictureFailedMessage = "The picture couldn't be saved.";
+const String textFileFailedMessage = "The text file couldn't be saved.";
+const String copyFailedMessage = "The phrase couldn't be copied.";
 
 const String backgroundUploadsTitle = 'Let uploads finish in the background';
 const String backgroundUploadsMessage =
@@ -42,36 +52,30 @@ const String notNowLabel = 'Not now';
 const String openBatterySettingsLabel = 'Open battery settings';
 
 const Key startSyncContinueKey = ValueKey<String>('start-sync-continue');
-const Key writtenDownKey = ValueKey<String>('start-sync-written-down');
+const Key recoveryContinueKey = ValueKey<String>(
+  'start-sync-recovery-continue',
+);
+const Key savePictureKey = ValueKey<String>('recovery-save-picture');
+const Key saveTextFileKey = ValueKey<String>('recovery-save-text');
+const Key copyPhraseKey = ValueKey<String>('recovery-copy');
+const Key recoveryCopyStatusKey = ValueKey<String>('recovery-copy-status');
 
 Key recoveryWordKey(int position) =>
     ValueKey<String>('recovery-word-$position');
 
 const String _flowBarrierLabel = 'Dismiss';
 const Duration _flowFade = Duration(milliseconds: 150);
-const double _flowMaxWidth = 460;
-const double _flowScrimAlpha = 0.42;
 const double _flowGap = 16;
 const double _labelGap = 6;
 const int _wordColumnsWide = 3;
 const int _wordColumnsPhone = 2;
-const double _wordGap = 8;
-const double _flowButtonHeight = 48;
+const double _copyGap = 8;
+const double _copyStatusGap = 10;
+const double _panelRadius = 16;
 const double _flowButtonBorderWidth = 1.5;
 const double _fieldRingGap = 2;
 const FocusRingSurface _fieldRingSurface = FocusRingSurface.light;
-const EdgeInsets _sheetBodyPadding = EdgeInsets.fromLTRB(20, 10, 20, 4);
-const EdgeInsets _sheetFooterPadding = EdgeInsets.fromLTRB(12, 14, 12, 12);
-const EdgeInsets _wordPadding = EdgeInsets.symmetric(
-  horizontal: 10,
-  vertical: 8,
-);
-const BorderRadius _flowButtonRadius = BorderRadius.all(Radius.circular(14));
-const TextStyle _flowButtonStyle = TextStyle(
-  fontFamily: TypographyTokens.sans,
-  fontSize: 14,
-  fontWeight: FontWeight.w600,
-);
+const EdgeInsets _panelPadding = EdgeInsets.fromLTRB(16, 16, 16, 18);
 
 bool syncFlowUsesSheet(BuildContext context) =>
     resolveShellLayout(Theme.of(context).platform) == ShellLayout.bottomBar;
@@ -202,11 +206,14 @@ Future<void> showBackgroundUploadsSheet(
   BuildContext context,
   WidgetRef ref,
 ) async {
-  final bool? open = await showSyncFlow<bool>(
+  final bool open = await showConfirmDialog(
     context,
-    builder: (BuildContext sheetContext) => const BackgroundUploadsSheet(),
+    title: backgroundUploadsTitle,
+    message: backgroundUploadsMessage,
+    confirmLabel: openBatterySettingsLabel,
+    cancelLabel: notNowLabel,
   );
-  if (open == true) {
+  if (open) {
     await openBatterySettings(ref);
   }
 }
@@ -252,38 +259,22 @@ class SyncFlowFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool sheet = syncFlowUsesSheet(context);
-    final FieldNotesTextStyles textStyles = context.textStyles;
-    final String? message = this.message;
-    final Widget body = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final (SyncFlowAction? safe, SyncFlowAction? action) = _safeAndAction(
+      actions,
+    );
+    final Widget frame = ConfirmFrame(
+      title: title,
+      message: message,
+      safe: safe == null ? null : _choice(safe),
+      action: action == null ? null : _choice(action),
       children: <Widget>[
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: sheet
-                ? textStyles.headlineSerif.copyWith(fontSize: 20)
-                : textStyles.titleSerif,
-          ),
-        ),
-        if (message != null) ...<Widget>[
-          const SizedBox(height: 8),
-          Text(
-            message,
-            style: textStyles.bodySans.copyWith(
-              color: context.colors.mutedDeep,
-            ),
-          ),
-        ],
         for (final Widget child in content) ...<Widget>[
           const SizedBox(height: _flowGap),
           child,
         ],
       ],
     );
-    if (sheet) {
+    if (syncFlowUsesSheet(context)) {
       return Stack(
         children: <Widget>[
           Positioned.fill(
@@ -295,76 +286,47 @@ class SyncFlowFrame extends StatelessWidget {
           ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: SyncFlowSlide(
-              child: PhoneSheet(
-                footerDirection: Axis.vertical,
-                footerPadding: _sheetFooterPadding,
-                actions: <Widget>[
-                  for (final SyncFlowAction action in actions.reversed)
-                    SyncFlowButton(action: action),
-                ],
-                child: Padding(padding: _sheetBodyPadding, child: body),
-              ),
-            ),
+            child: SyncFlowSlide(child: frame),
           ),
         ],
       );
     }
     return Stack(
       children: <Widget>[
-        Positioned.fill(
-          child: _SyncFlowScrim(
-            color: Palette.toolbarInk.withValues(alpha: _flowScrimAlpha),
-          ),
+        Positioned.fill(child: _SyncFlowScrim(color: confirmDimming())),
+        SafeArea(
+          child: Material(type: MaterialType.transparency, child: frame),
         ),
-        SafeArea(child: _card(context, body)),
       ],
     );
   }
-
-  Widget _card(BuildContext context, Widget body) {
-    return Center(
-      child: Material(
-        type: MaterialType.transparency,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _flowMaxWidth),
-          child: SingleChildScrollView(
-            child: StickerCard(
-              surface: context.colors.cardBright,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  body,
-                  const SizedBox(height: 20),
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: <Widget>[
-                      for (final SyncFlowAction action in actions)
-                        StickerButton(
-                          key: action.key,
-                          label: action.label,
-                          variant: action.danger
-                              ? StickerButtonVariant.danger
-                              : action.primary
-                              ? StickerButtonVariant.primary
-                              : StickerButtonVariant.secondary,
-                          padTapTarget: true,
-                          onPressed: action.onPressed,
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
+
+bool _emphasised(SyncFlowAction action) => action.primary || action.danger;
+
+(SyncFlowAction?, SyncFlowAction?) _safeAndAction(
+  List<SyncFlowAction> actions,
+) => switch (actions) {
+  [] => (null, null),
+  [final SyncFlowAction only] =>
+    _emphasised(only) ? (null, only) : (only, null),
+  [final SyncFlowAction first, final SyncFlowAction second] =>
+    _emphasised(first) && !_emphasised(second)
+        ? (second, first)
+        : (first, second),
+  _ => throw ArgumentError.value(
+    actions.length,
+    'actions',
+    'A sync pop-up offers at most two answers',
+  ),
+};
+
+ConfirmFrameChoice _choice(SyncFlowAction action) => ConfirmFrameChoice(
+  key: action.key,
+  label: action.label,
+  danger: action.danger,
+  onPressed: action.onPressed,
+);
 
 class _SyncFlowScrim extends StatelessWidget {
   const _SyncFlowScrim({required this.color});
@@ -393,14 +355,14 @@ class SyncFlowButton extends StatelessWidget {
     final VoidCallback? onPressed = action.onPressed;
     if (action.danger) {
       return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _flowButtonHeight),
+        constraints: const BoxConstraints(minHeight: phoneSheetButtonHeight),
         child: StickerButton(
           key: action.key,
           label: action.label,
           onPressed: onPressed,
           variant: StickerButtonVariant.danger,
-          borderRadius: _flowButtonRadius,
-          labelStyle: _flowButtonStyle,
+          borderRadius: phoneSheetButtonRadius,
+          labelStyle: phoneSheetButtonStyle,
         ),
       );
     }
@@ -410,12 +372,12 @@ class SyncFlowButton extends StatelessWidget {
       key: action.key,
       label: action.label,
       onPressed: onPressed,
-      borderRadius: _flowButtonRadius,
+      borderRadius: phoneSheetButtonRadius,
       paintsHover: false,
       builder: (BuildContext context, bool hovered) => Opacity(
         opacity: onPressed == null ? 0.5 : 1,
         child: SizedBox(
-          height: _flowButtonHeight,
+          height: phoneSheetButtonHeight,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: background,
@@ -423,7 +385,7 @@ class SyncFlowButton extends StatelessWidget {
                 color: colors.line,
                 width: _flowButtonBorderWidth,
               ),
-              borderRadius: _flowButtonRadius,
+              borderRadius: phoneSheetButtonRadius,
               boxShadow: emphasis ? context.shadows.emphasis : null,
             ),
             child: HoverFill(
@@ -431,14 +393,14 @@ class SyncFlowButton extends StatelessWidget {
               surface: emphasis
                   ? FocusRingSurface.dark
                   : FocusRingSurface.light,
-              borderRadius: _flowButtonRadius,
+              borderRadius: phoneSheetButtonRadius,
               position: DecorationPosition.background,
               child: Center(
                 child: Text(
                   action.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: _flowButtonStyle.copyWith(
+                  style: phoneSheetButtonStyle.copyWith(
                     color: emphasis ? Palette.onAccent : colors.ink,
                   ),
                 ),
@@ -508,7 +470,9 @@ class _SyncFlowFieldState extends State<SyncFlowField> {
           clipBehavior: Clip.none,
           children: <Widget>[
             ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: _flowButtonHeight),
+              constraints: const BoxConstraints(
+                minHeight: phoneSheetButtonHeight,
+              ),
               child: SettingsTextField(
                 controller: widget.controller,
                 focusNode: _focus,
@@ -571,6 +535,36 @@ class SyncFlowError extends StatelessWidget {
 
 enum _StartStage { address, phrase, check }
 
+enum _RecoveryCopyKind { picture, textFile, clipboard }
+
+final class _CopyStatus {
+  const _CopyStatus(this.message, {required this.failed});
+
+  factory _CopyStatus.of(_RecoveryCopyKind kind, RecoveryCopyOutcome outcome) =>
+      switch ((kind, outcome)) {
+        (_RecoveryCopyKind.picture, RecoveryCopyOutcome.saved) =>
+          const _CopyStatus(pictureSavedMessage, failed: false),
+        (_RecoveryCopyKind.textFile, RecoveryCopyOutcome.saved) =>
+          const _CopyStatus(textFileSavedMessage, failed: false),
+        (_RecoveryCopyKind.clipboard, RecoveryCopyOutcome.saved) =>
+          const _CopyStatus(phraseCopiedMessage, failed: false),
+        (_RecoveryCopyKind.picture, RecoveryCopyOutcome.failed) =>
+          const _CopyStatus(pictureFailedMessage, failed: true),
+        (_RecoveryCopyKind.textFile, RecoveryCopyOutcome.failed) =>
+          const _CopyStatus(textFileFailedMessage, failed: true),
+        (_RecoveryCopyKind.clipboard, RecoveryCopyOutcome.failed) =>
+          const _CopyStatus(copyFailedMessage, failed: true),
+        (_, RecoveryCopyOutcome.dismissed) => throw ArgumentError.value(
+          outcome,
+          'outcome',
+          'A closed save dialog leaves the status as it was',
+        ),
+      };
+
+  final String message;
+  final bool failed;
+}
+
 class StartSyncFlow extends ConsumerStatefulWidget {
   const StartSyncFlow({super.key});
 
@@ -583,23 +577,46 @@ class _StartSyncFlowState extends ConsumerState<StartSyncFlow> {
   final TextEditingController _invite = TextEditingController();
   _StartStage _stage = _StartStage.address;
   PendingEnrolment? _pending;
+  Uri? _server;
   String? _error;
   bool _busy = false;
+  bool _phraseSaved = false;
+  _CopyStatus? _copyStatus;
+
+  @override
+  void initState() {
+    super.initState();
+    _address.addListener(_fieldsChanged);
+    _invite.addListener(_fieldsChanged);
+  }
 
   @override
   void dispose() {
-    _address.dispose();
-    _invite.dispose();
+    _address
+      ..removeListener(_fieldsChanged)
+      ..dispose();
+    _invite
+      ..removeListener(_fieldsChanged)
+      ..dispose();
     super.dispose();
   }
 
+  void _fieldsChanged() => setState(() {});
+
+  bool get _readyToContinue =>
+      _address.text.trim().isNotEmpty && isCompleteInviteCode(_invite.text);
+
   Future<void> _continue() async {
-    if (_busy) {
+    if (_busy || !_readyToContinue) {
       return;
     }
-    final Uri? address = parseServerAddress(_address.text);
+    final Uri? address = readServerAddress(_address.text);
     if (address == null) {
-      setState(() => _error = serverAddressRefusal(_address.text));
+      setState(
+        () => _error = serverAddressRefusal(
+          '$serverAddressPrefix${_address.text}',
+        ),
+      );
       return;
     }
     setState(() {
@@ -615,6 +632,7 @@ class _StartSyncFlowState extends ConsumerState<StartSyncFlow> {
       }
       setState(() {
         _pending = pending;
+        _server = address;
         _stage = _StartStage.phrase;
       });
     } on SyncSetupException catch (error) {
@@ -624,6 +642,75 @@ class _StartSyncFlowState extends ConsumerState<StartSyncFlow> {
     } finally {
       if (mounted) {
         setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _saveCopy(
+    PendingEnrolment pending,
+    _RecoveryCopyKind kind,
+  ) async {
+    if (_busy) {
+      return;
+    }
+    setState(() => _busy = true);
+    final RecoveryCopies copies = ref.read(recoveryCopiesProvider);
+    final String server = '${_server ?? ''}';
+    final RecoveryCopyOutcome outcome = switch (kind) {
+      _RecoveryCopyKind.picture => await copies.savePicture(
+        words: pending.words,
+        server: server,
+      ),
+      _RecoveryCopyKind.textFile => await copies.saveText(
+        words: pending.words,
+        server: server,
+      ),
+      _RecoveryCopyKind.clipboard => await copies.copy(words: pending.words),
+    };
+    if (!mounted) {
+      return;
+    }
+    final _CopyStatus? status = outcome == RecoveryCopyOutcome.dismissed
+        ? _copyStatus
+        : _CopyStatus.of(kind, outcome);
+    setState(() {
+      _busy = false;
+      _phraseSaved = _phraseSaved || outcome == RecoveryCopyOutcome.saved;
+      _copyStatus = status;
+    });
+    if (status != null && outcome != RecoveryCopyOutcome.dismissed) {
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        status.message,
+        Directionality.of(context),
+      );
+    }
+  }
+
+  Future<void> _continueFromPhrase(PendingEnrolment pending) async {
+    if (_busy) {
+      return;
+    }
+    if (!_phraseSaved) {
+      setState(() => _stage = _StartStage.check);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await pending.confirmSaved();
+      if (mounted) {
+        _close(true);
+      }
+    } on Exception catch (error) {
+      debugPrint('Turning sync on after a saved copy failed: $error');
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = setupFailedMessage;
+        });
       }
     }
   }
@@ -659,21 +746,21 @@ class _StartSyncFlowState extends ConsumerState<StartSyncFlow> {
   Widget _addressStage({required bool closable}) {
     final String? error = _error;
     return SyncTaskFrame(
+      kicker: syncStorageKicker,
       title: startSyncTitle,
-      message: startSyncMessage,
       closable: closable,
       content: <Widget>[
-        SyncFlowField(
-          label: serverAddressLabel,
-          controller: _address,
-          hintText: serverAddressHint,
-          keyboardType: TextInputType.url,
-          enabled: !_busy,
-        ),
-        SyncFlowField(
-          label: inviteCodeLabel,
-          controller: _invite,
-          enabled: !_busy,
+        SyncFlowPanel(
+          children: <Widget>[
+            SyncFieldLabel(
+              label: serverAddressLabel,
+              child: ServerAddressField(controller: _address, enabled: !_busy),
+            ),
+            SyncFieldLabel(
+              label: inviteCodeLabel,
+              child: InviteCodeField(controller: _invite, enabled: !_busy),
+            ),
+          ],
         ),
         if (error != null) SyncFlowError(message: error),
       ],
@@ -686,29 +773,152 @@ class _StartSyncFlowState extends ConsumerState<StartSyncFlow> {
           key: startSyncContinueKey,
           label: syncContinueLabel,
           primary: true,
-          onPressed: _busy ? null : _continue,
+          onPressed: _busy || !_readyToContinue ? null : _continue,
         ),
       ],
     );
   }
 
   Widget _phraseStage(PendingEnrolment pending, {required bool closable}) {
+    final _CopyStatus? status = _copyStatus;
+    final String? error = _error;
     return SyncTaskFrame(
+      kicker: syncStorageKicker,
       title: recoveryPhraseTitle,
       message: recoveryPhraseMessage,
       closable: closable,
-      content: <Widget>[RecoveryWordGrid(words: pending.words)],
+      content: <Widget>[
+        SyncFlowPanel(
+          children: <Widget>[RecoveryWordGrid(words: pending.words)],
+        ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(saveACopyLabel, style: context.textStyles.sectionHeaderAccent),
+            const SizedBox(height: _labelGap),
+            Row(
+              children: <Widget>[
+                for (final (Key key, String label, _RecoveryCopyKind kind)
+                    in const <(Key, String, _RecoveryCopyKind)>[
+                      (
+                        savePictureKey,
+                        savePictureLabel,
+                        _RecoveryCopyKind.picture,
+                      ),
+                      (
+                        saveTextFileKey,
+                        saveTextFileLabel,
+                        _RecoveryCopyKind.textFile,
+                      ),
+                      (
+                        copyPhraseKey,
+                        copyPhraseLabel,
+                        _RecoveryCopyKind.clipboard,
+                      ),
+                    ]) ...<Widget>[
+                  if (kind != _RecoveryCopyKind.picture)
+                    const SizedBox(width: _copyGap),
+                  Expanded(
+                    child: SyncFlowButton(
+                      action: SyncFlowAction(
+                        key: key,
+                        label: label,
+                        onPressed: _busy
+                            ? null
+                            : () => _saveCopy(pending, kind),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            if (status != null) ...<Widget>[
+              const SizedBox(height: _copyStatusGap),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  status.message,
+                  key: recoveryCopyStatusKey,
+                  style: context.textStyles.labelSans.copyWith(
+                    color: status.failed
+                        ? context.colors.dangerInk
+                        : context.colors.mutedDeep,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        if (error != null) SyncFlowError(message: error),
+      ],
       actions: <SyncFlowAction>[
         SyncFlowAction(
-          key: writtenDownKey,
-          label: writtenDownLabel,
+          key: recoveryContinueKey,
+          label: syncContinueLabel,
           primary: true,
-          onPressed: () => setState(() => _stage = _StartStage.check),
+          onPressed: _busy ? null : () => _continueFromPhrase(pending),
         ),
       ],
     );
   }
 }
+
+class SyncFieldLabel extends StatelessWidget {
+  const SyncFieldLabel({super.key, required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ExcludeSemantics(
+          child: Text(label, style: context.textStyles.labelSans),
+        ),
+        const SizedBox(height: _labelGap),
+        child,
+      ],
+    );
+  }
+}
+
+class SyncFlowPanel extends StatelessWidget {
+  const SyncFlowPanel({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final FieldNotesColors colors = context.colors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.cardLight,
+        border: Border.all(color: colors.line, width: Shapes.outlineWidth),
+        borderRadius: const BorderRadius.all(Radius.circular(_panelRadius)),
+      ),
+      child: Padding(
+        padding: _panelPadding,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int index = 0; index < children.length; index++) ...<Widget>[
+              if (index > 0) const SizedBox(height: _flowGap),
+              children[index],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+int recoveryWordColumns(BuildContext context) =>
+    syncFlowUsesSheet(context) ? _wordColumnsPhone : _wordColumnsWide;
 
 class RecoveryWordGrid extends StatelessWidget {
   const RecoveryWordGrid({super.key, required this.words});
@@ -717,97 +927,15 @@ class RecoveryWordGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int columns = syncFlowUsesSheet(context)
-        ? _wordColumnsPhone
-        : _wordColumnsWide;
-    final int rows = (words.length / columns).ceil();
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return NumberedColumns(
+      columns: recoveryWordColumns(context),
       children: <Widget>[
-        for (int row = 0; row < rows; row++) ...<Widget>[
-          if (row > 0) const SizedBox(height: _wordGap),
-          Row(
-            children: <Widget>[
-              for (int column = 0; column < columns; column++) ...<Widget>[
-                if (column > 0) const SizedBox(width: _wordGap),
-                Expanded(
-                  child: row * columns + column < words.length
-                      ? _RecoveryWord(
-                          position: row * columns + column + 1,
-                          word: words[row * columns + column],
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ],
+        for (int index = 0; index < words.length; index++)
+          NumberedWordTile(
+            key: recoveryWordKey(index + 1),
+            position: index + 1,
+            word: words[index],
           ),
-        ],
-      ],
-    );
-  }
-}
-
-class _RecoveryWord extends StatelessWidget {
-  const _RecoveryWord({required this.position, required this.word});
-
-  final int position;
-  final String word;
-
-  @override
-  Widget build(BuildContext context) {
-    final FieldNotesColors colors = context.colors;
-    return MergeSemantics(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.cardLight,
-          border: Border.all(color: colors.line, width: Shapes.outlineWidth),
-          borderRadius: Shapes.buttonBorderRadius,
-        ),
-        child: Padding(
-          padding: _wordPadding,
-          child: Row(
-            children: <Widget>[
-              Text(
-                '$position',
-                style: context.textStyles.captionSans.copyWith(
-                  color: colors.muted,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  word,
-                  key: recoveryWordKey(position),
-                  style: context.textStyles.bodySans,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class BackgroundUploadsSheet extends StatelessWidget {
-  const BackgroundUploadsSheet({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return SyncFlowFrame(
-      title: backgroundUploadsTitle,
-      message: backgroundUploadsMessage,
-      actions: <SyncFlowAction>[
-        SyncFlowAction(
-          label: notNowLabel,
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
-        SyncFlowAction(
-          label: openBatterySettingsLabel,
-          primary: true,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
       ],
     );
   }

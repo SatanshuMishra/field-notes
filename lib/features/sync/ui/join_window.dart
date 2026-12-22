@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:field_notes/app/shell/window_chrome.dart';
+import 'package:field_notes/design/tokens/panel_wash.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -30,7 +31,8 @@ const double _headerBottom = 20;
 const double _bodyBottom = 32;
 const double _helpGap = 6;
 const double _sectionGap = 16;
-const double _serverGap = 18;
+const double _panelGap = 16;
+const double _kickerGap = 2;
 const double _errorGap = 12;
 const double _footerGap = 20;
 const double _counterGap = 16;
@@ -82,8 +84,8 @@ class JoinWindow extends StatelessWidget {
           children: <Widget>[
             const WindowDragBand(),
             Expanded(
-              child: ColoredBox(
-                color: context.colors.page,
+              child: DecoratedBox(
+                decoration: panelWash(context.colors),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -119,10 +121,11 @@ class JoinWindow extends StatelessWidget {
               onPressed: onCancel,
             ),
           ),
-          Semantics(
-            header: true,
-            child: Text(joinTitle, style: context.textStyles.titleSerif),
-          ),
+          if (joinWindowScans(Theme.of(context).platform))
+            Semantics(
+              header: true,
+              child: Text(joinTitle, style: context.textStyles.titleSerif),
+            ),
         ],
       ),
     );
@@ -151,6 +154,7 @@ class JoinWindow extends StatelessWidget {
               onWordsChanged: onWordsChanged,
               onJoin: onJoin,
               error: error,
+              kicker: true,
             ),
           ),
         ),
@@ -265,20 +269,20 @@ class _OrDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
+    const Widget line = Expanded(
+      child: DashedDivider(
+        axis: Axis.vertical,
+        thickness: joinWindowDividerWidth,
+      ),
+    );
+    return Column(
       children: <Widget>[
-        const DashedDivider(
-          axis: Axis.vertical,
-          thickness: joinWindowDividerWidth,
+        line,
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: _orPadding),
+          child: Text(joinOrLabel, style: context.textStyles.captionSans),
         ),
-        ColoredBox(
-          color: context.colors.page,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: _orPadding),
-            child: Text(joinOrLabel, style: context.textStyles.captionSans),
-          ),
-        ),
+        line,
       ],
     );
   }
@@ -292,6 +296,7 @@ class _TypeColumn extends StatelessWidget {
     required this.onWordsChanged,
     required this.onJoin,
     required this.error,
+    this.kicker = false,
   });
 
   final List<TextEditingController> words;
@@ -299,6 +304,7 @@ class _TypeColumn extends StatelessWidget {
   final VoidCallback onWordsChanged;
   final VoidCallback? onJoin;
   final String? error;
+  final bool kicker;
 
   @override
   Widget build(BuildContext context) {
@@ -317,9 +323,18 @@ class _TypeColumn extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (kicker) ...<Widget>[
+          Text(joinScanKicker, style: context.textStyles.pageEyebrowAccent),
+          const SizedBox(height: _kickerGap),
+        ],
         Semantics(
           header: true,
-          child: Text(joinTypeTitle, style: context.textStyles.headlineSerif),
+          child: Text(
+            joinTypeTitle,
+            style: kicker
+                ? context.textStyles.titleSerif
+                : context.textStyles.headlineSerif,
+          ),
         ),
         const SizedBox(height: _helpGap),
         Text(joinTypeHelp, style: _helpStyle(context)),
@@ -331,17 +346,12 @@ class _TypeColumn extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              PairingWordFields(
+              JoinAddressPanel(controller: address),
+              const SizedBox(height: _panelGap),
+              JoinWordsPanel(
                 controllers: words,
                 onChanged: onWordsChanged,
                 onSubmitted: onJoin,
-              ),
-              const SizedBox(height: _serverGap),
-              SyncFlowField(
-                label: serverAddressLabel,
-                controller: address,
-                hintText: joinServerHint,
-                keyboardType: TextInputType.url,
               ),
             ],
           ),

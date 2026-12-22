@@ -1,8 +1,5 @@
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/data/sync/engine/sync_status.dart';
-import 'package:field_notes/data/sync/erase/device_unlink_service.dart';
-import 'package:field_notes/data/sync/erase/journal_erase_service.dart';
-import 'package:field_notes/design/feedback/feedback.dart';
 import 'package:field_notes/design/settings_fields/settings_fields.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/domain/models/models.dart';
@@ -15,7 +12,6 @@ import 'package:field_notes/features/settings/settings_screen.dart';
 import 'package:field_notes/features/settings/widgets/delete_all_dialog.dart';
 import 'package:field_notes/features/settings/widgets/settings_notice.dart';
 import 'package:field_notes/features/settings/widgets/settings_tabs.dart';
-import 'package:field_notes/features/sync/ui/start_sync_flow.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:field_notes/state/repository_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
@@ -139,7 +135,7 @@ void main() {
   );
 
   testWidgets(
-    'Reset asks Reset Field Notes? with Reset application and Keep my journal',
+    'with sync off Reset opens straight on resetting this Mac with Keep my journal',
     (WidgetTester tester) async {
       await _pumpData(
         tester,
@@ -150,23 +146,24 @@ void main() {
       await tester.tap(_resetButton);
       await tester.pumpAndSettle();
 
-      expect(find.text('Reset Field Notes?'), findsOneWidget);
+      expect(find.text('Reset this Mac?'), findsOneWidget);
       expect(
         find.text(
-          'This erases every entry, photo, mood and setting on this device, '
-          'then Field Notes starts again from the welcome screen, like a new '
-          "install. It can't be undone.",
+          "Every entry, photo and setting on this Mac is erased. You can't "
+          'undo it.',
         ),
         findsOneWidget,
       );
+      expect(find.text(syncDeleteTitle), findsNothing);
       final StickerButton confirm = tester.widget<StickerButton>(
-        find.byKey(confirmDialogConfirmKey),
+        find.byKey(resetConfirmKey),
       );
-      expect(confirm.label, 'Reset application');
+      expect(confirm.label, 'Reset this Mac');
       expect(confirm.variant, StickerButtonVariant.danger);
+      expect(confirm.onPressed, isNull);
       expect(
         find.descendant(
-          of: find.byKey(confirmDialogCancelKey),
+          of: find.byKey(resetKeepKey),
           matching: find.text('Keep my journal'),
         ),
         findsOneWidget,
@@ -174,57 +171,55 @@ void main() {
     },
   );
 
-  testWidgets(
-    'with sync on the two choices read Reset this device and Delete everywhere, then reset',
-    (WidgetTester tester) async {
-      await _pumpData(
-        tester,
-        controller: FakeSettingsDataController(),
-        syncOn: true,
-      );
+  testWidgets('with sync on Reset opens on This Mac and Everywhere choices', (
+    WidgetTester tester,
+  ) async {
+    await _pumpData(
+      tester,
+      controller: FakeSettingsDataController(),
+      syncOn: true,
+    );
 
-      await tester.tap(_resetButton);
-      await tester.pumpAndSettle();
+    await tester.tap(_resetButton);
+    await tester.pumpAndSettle();
 
-      final Finder dialog = find.byType(SyncDeleteAllDialog);
-      expect(dialog, findsOneWidget);
-      Finder inDialog(String text) =>
-          find.descendant(of: dialog, matching: find.text(text));
-      expect(inDialog('Reset Field Notes'), findsOneWidget);
-      expect(inDialog('Reset this device'), findsWidgets);
-      expect(
-        inDialog(
-          'Erases the journal, keys and media here, then starts again from '
-          'the welcome screen. Your other devices and your server keep '
-          'everything.',
+    final Finder dialog = find.byType(SyncDeleteAllDialog);
+    expect(dialog, findsOneWidget);
+    Finder inDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inDialog('Reset Field Notes'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(removeFromThisDeviceKey),
+        matching: find.text('This Mac'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(removeFromThisDeviceKey),
+        matching: find.text('Your server and other devices keep the journal.'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(deleteEverywhereKey),
+        matching: find.text('Everywhere'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(deleteEverywhereKey),
+        matching: find.text(
+          'Deletes it from your server and all your devices.',
         ),
-        findsOneWidget,
-      );
-      expect(inDialog('Delete everywhere, then reset'), findsWidgets);
-      expect(
-        inDialog(
-          'Erases the journal from your server and every device the next '
-          'time they connect, then starts this device again from the welcome '
-          "screen. This can't be undone.",
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(removeFromThisDeviceKey),
-          matching: find.text('Reset this device'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(deleteEverywhereKey),
-          matching: find.text('Delete everywhere, then reset'),
-        ),
-        findsOneWidget,
-      );
-    },
-  );
+      ),
+      findsOneWidget,
+    );
+    expect(inDialog('Keep my journal'), findsOneWidget);
+  });
 
   testWidgets('each sync reset choice asks for its own reset', (
     WidgetTester tester,
@@ -242,23 +237,23 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(removeFromThisDeviceKey));
     await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(resetWordFieldKey), 'delete');
+    await tester.pump();
+    await tester.tap(find.byKey(resetConfirmKey));
+    await tester.pumpAndSettle();
 
     expect(find.byType(SyncDeleteAllDialog), findsNothing);
     expect(controller.resetChoices, <ResetChoice>[ResetChoice.thisDevice]);
 
     await tester.tap(_resetButton);
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find
-          .descendant(
-            of: find.byType(SyncFlowField),
-            matching: find.byType(EditableText),
-          )
-          .first,
-      deleteEverywhereWord,
-    );
-    await tester.pump();
     await tester.tap(find.byKey(deleteEverywhereKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(resetWordFieldKey), 'delete everywhere');
+    await tester.pump();
+    await tester.tap(find.byKey(resetConfirmKey));
     await tester.pumpAndSettle();
 
     expect(find.byType(SyncDeleteAllDialog), findsNothing);

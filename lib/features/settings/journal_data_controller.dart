@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:field_notes/data/journal/application_reset.dart';
 import 'package:field_notes/data/media/capture_temp_sweep.dart';
+import 'package:field_notes/data/sync/erase/journal_erase_service.dart';
 import 'package:field_notes/design/format/plural.dart';
 import 'package:field_notes/domain/services/media_store.dart';
 import 'package:field_notes/features/data/export_delivery.dart';
@@ -15,7 +16,7 @@ const String nothingToFreeUpMessage =
     'Nothing to free up. Every file is still in use.';
 const String freeUpSpaceFailedMessage =
     'Free up space failed. Nothing was removed.';
-const String resetFailedMessage = 'Reset failed. Your journal was not changed.';
+const String resetFailedMessage = 'Reset failed. Nothing was changed.';
 
 String freedSpaceMessage(MediaCollection freed) =>
     'Freed ${sizeText(freed.bytes)}: '
@@ -68,6 +69,9 @@ class JournalDataController implements SettingsDataController {
     try {
       await _applicationReset.reset(_journalStepFor(choice));
       return const DataActionSucceeded('');
+    } on JournalEraseException catch (error, stackTrace) {
+      _onError?.call(error, stackTrace);
+      return DataActionFailed(error.message);
     } catch (error, stackTrace) {
       _onError?.call(error, stackTrace);
       return const DataActionFailed(resetFailedMessage);

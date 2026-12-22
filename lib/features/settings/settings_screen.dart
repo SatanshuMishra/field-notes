@@ -10,7 +10,6 @@ import 'package:field_notes/design/settings_fields/settings_fields.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/domain/settings/settings.dart';
-import 'package:field_notes/features/sync/ui/add_device_sheet.dart';
 import 'package:field_notes/features/sync/ui/device_list.dart';
 import 'package:field_notes/features/updates/update_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
@@ -71,6 +70,9 @@ const EdgeInsets _desktopStatePadding = EdgeInsets.all(Spacing.space24);
 const double _phoneSideInset = 14;
 const double _phoneHeaderGap = 6;
 const double _phoneTitleGap = 12;
+const EdgeInsets _phoneDevicesHeadingPadding = EdgeInsets.symmetric(
+  horizontal: 2,
+);
 const double _phoneListEndGap = 12;
 const double _backPillLeft = 12;
 const double _backPillLift = 86;
@@ -156,10 +158,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _selectTab(SettingsTab tab) {
-    if (!mounted || tab == _tab) {
+    final bool leavesDevices = _page is _DevicesPage;
+    if (!mounted || (tab == _tab && !leavesDevices)) {
       return;
     }
-    setState(() => _tab = tab);
+    setState(() {
+      _tab = tab;
+      if (leavesDevices) {
+        _page = _SectionPage(tab);
+      }
+    });
   }
 
   void _openRequested(SettingsTab? previous, SettingsTab? next) {
@@ -276,6 +284,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildSections(AppSettings settings) {
+    ref.listen<AsyncValue<bool>>(
+      syncEnabledProvider,
+      _leaveDevicesWhenSyncStops,
+    );
     return switch (resolveShellLayout(Theme.of(context).platform)) {
       ShellLayout.sidebar => _buildSidebar(settings),
       ShellLayout.bottomBar => _buildBottomBar(settings),
@@ -330,10 +342,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildBottomBar(AppSettings settings) {
-    ref.listen<AsyncValue<bool>>(
-      syncEnabledProvider,
-      _leaveDevicesWhenSyncStops,
-    );
     final _PhonePage page = _visiblePage(
       syncOff: ref.watch(syncEnabledProvider).value == false,
     );
@@ -431,7 +439,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         const SizedBox(height: _phoneTitleGap),
                       ],
                       _DevicesPage() => const <Widget>[
-                        SettingsPageHeading(title: devicesTitle),
+                        Padding(
+                          padding: _phoneDevicesHeadingPadding,
+                          child: DevicesHeader(),
+                        ),
                         SizedBox(height: _phoneTitleGap),
                       ],
                     },
@@ -443,7 +454,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ),
                     if (page is _DevicesPage)
-                      _DevicesCard(onFeedback: _showNotice),
+                      DeviceList(onFeedback: _showNotice),
                   ],
                 ),
               ),
@@ -453,18 +464,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildTabContent(AppSettings settings) {
+    final bool devices = _visiblePage(
+      syncOff: ref.watch(syncEnabledProvider).value == false,
+    ) is _DevicesPage;
     return FocusTraversalGroup(
-      child: PageFadeThrough<SettingsTab>(
-        page: _tab,
-        builder: (BuildContext context, SettingsTab tab) =>
-            _buildTabPane(settings, tab),
+      child: PageFadeThrough<_PhonePage>(
+        page: devices ? const _DevicesPage() : _SectionPage(_tab),
+        builder: (BuildContext context, _PhonePage shown) => switch (shown) {
+          _DevicesPage() => _buildDesktopPane(
+            settings,
+            key: const ValueKey<_PhonePage>(_DevicesPage()),
+            header: DevicesHeader(onBack: _back),
+            shown: null,
+            below: DeviceList(onFeedback: _showNotice),
+          ),
+          _SectionPage(:final SettingsTab tab) => _buildTabPane(settings, tab),
+          _ListPage() => _buildTabPane(settings, _tab),
+        },
       ),
     );
   }
 
-  Widget _buildTabPane(AppSettings settings, SettingsTab tab) {
+  Widget _buildTabPane(AppSettings settings, SettingsTab tab) =>
+      _buildDesktopPane(
+        settings,
+        key: ValueKey<SettingsTab>(tab),
+        header: PageHeader(title: tab.label),
+        shown: tab,
+      );
+
+  Widget _buildDesktopPane(
+    AppSettings settings, {
+    required Key key,
+    required Widget header,
+    required SettingsTab? shown,
+    Widget? below,
+  }) {
     return SingleChildScrollView(
-      key: ValueKey<SettingsTab>(tab),
+      key: key,
       controller: _scrollController,
       padding: _contentPadding,
       child: Align(
@@ -477,15 +514,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             children: <Widget>[
               Padding(
                 padding: _contentTitlePadding,
-                child: PageHeader(
+                child: KeyedSubtree(
                   key: settingsContentTitleKey,
-                  title: tab.label,
+                  child: header,
                 ),
               ),
               KeyedSubtree(
                 key: _sectionsKey,
-                child: _buildTabColumn(settings, tab),
+                child: _buildTabColumn(settings, shown),
               ),
+              ?below,
             ],
           ),
         ),
@@ -561,39 +599,5 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       SettingsTab.data => DataSection(onFeedback: _showNotice),
       SettingsTab.about => AboutSection(onFeedback: _showNotice),
     };
-  }
-}
-
-class _DevicesCard extends StatelessWidget {
-  const _DevicesCard({required this.onFeedback});
-
-  final DeviceFeedback onFeedback;
-
-  @override
-  Widget build(BuildContext context) {
-    return StickerCard(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          DeviceList(onFeedback: onFeedback),
-          const SizedBox(height: 12),
-          const DashedDivider(),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: SettingsFieldRow(
-              label: addDeviceTitle,
-              description: addDeviceCaption,
-              control: StickerButton(
-                label: showCodeLabel,
-                variant: StickerButtonVariant.secondary,
-                padTapTarget: true,
-                onPressed: () => showAddDeviceSheet(context),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

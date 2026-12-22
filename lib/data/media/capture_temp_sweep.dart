@@ -25,52 +25,86 @@ const Set<String> _imageExtensions = <String>{
   '.bmp',
 };
 
-Future<MediaCollection> sweepCaptureTemp(Directory temporary) async {
+final class CaptureTempFiles {
+  const CaptureTempFiles({required this.files, required this.pickerFolders});
+
+  static const CaptureTempFiles none = CaptureTempFiles(
+    files: <File>[],
+    pickerFolders: <Directory>[],
+  );
+
+  final List<File> files;
+  final List<Directory> pickerFolders;
+}
+
+Future<CaptureTempFiles> findCaptureTempFiles(Directory temporary) async {
   if (!await temporary.exists()) {
-    return MediaCollection.none;
+    return CaptureTempFiles.none;
   }
-  var removed = MediaCollection.none;
+  final List<File> files = <File>[];
+  final List<Directory> pickerFolders = <Directory>[];
   try {
     await for (final FileSystemEntity entity in temporary.list(
       followLinks: false,
     )) {
       final String name = p.basename(entity.path);
       if (entity is File && _captureFileName.hasMatch(name)) {
-        removed += await _deleteFile(entity);
+        files.add(entity);
       } else if (entity is Directory && _pickerFolderName.hasMatch(name)) {
-        removed += await _sweepPickerCopies(entity);
+        final List<File> copies = await _pickerCopies(entity);
+        if (copies.isNotEmpty) {
+          files.addAll(copies);
+          pickerFolders.add(entity);
+        }
       }
     }
   } on FileSystemException {
-    return removed;
+    return CaptureTempFiles(
+      files: List<File>.unmodifiable(files),
+      pickerFolders: List<Directory>.unmodifiable(pickerFolders),
+    );
+  }
+  return CaptureTempFiles(
+    files: List<File>.unmodifiable(files),
+    pickerFolders: List<Directory>.unmodifiable(pickerFolders),
+  );
+}
+
+Future<MediaCollection> sweepCaptureTemp(Directory temporary) async {
+  final CaptureTempFiles found = await findCaptureTempFiles(temporary);
+  var removed = MediaCollection.none;
+  for (final File file in found.files) {
+    removed += await _deleteFile(file);
+  }
+  for (final Directory folder in found.pickerFolders) {
+    await removeEmptyPickerFolder(folder);
   }
   return removed;
 }
 
-Future<MediaCollection> _sweepPickerCopies(Directory folder) async {
+Future<void> removeEmptyPickerFolder(Directory folder) async {
+  try {
+    await folder.delete();
+  } on FileSystemException {
+    return;
+  }
+}
+
+Future<List<File>> _pickerCopies(Directory folder) async {
   final List<FileSystemEntity> entries;
   try {
     entries = await folder.list(followLinks: false).toList();
   } on FileSystemException {
-    return MediaCollection.none;
+    return const <File>[];
   }
   final List<File> images = <File>[
     for (final File file in entries.whereType<File>())
       if (_imageExtensions.contains(p.extension(file.path).toLowerCase())) file,
   ];
   if (images.isEmpty || images.length != entries.length) {
-    return MediaCollection.none;
+    return const <File>[];
   }
-  var removed = MediaCollection.none;
-  for (final File image in images) {
-    removed += await _deleteFile(image);
-  }
-  try {
-    await folder.delete();
-  } on FileSystemException {
-    return removed;
-  }
-  return removed;
+  return images;
 }
 
 Future<MediaCollection> _deleteFile(File file) async {

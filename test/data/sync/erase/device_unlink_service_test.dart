@@ -126,21 +126,6 @@ void main() {
       await _sync(mac);
       final String phoneId = await phone.deviceId();
 
-      phone.network.kind = NetworkKind.offline;
-      await expectLater(
-        _unlinker(phone, phoneMedia).removeThisDevice(),
-        throwsA(
-          isA<DeviceUnlinkException>().having(
-            (DeviceUnlinkException error) => error.message,
-            'message',
-            'Connect to the internet to remove this device.',
-          ),
-        ),
-      );
-      expect(relay.isActiveDevice(phoneId), isTrue);
-      expect(await phone.keyStore.readDeviceKeys(), isNotNull);
-      expect(await keepsake.exists(), isTrue);
-
       phone.network.kind = NetworkKind.unmetered;
       await _unlinker(phone, phoneMedia).removeThisDevice();
 

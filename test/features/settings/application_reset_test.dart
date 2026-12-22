@@ -35,16 +35,13 @@ class _UnusedExport implements ExportService, ExportDelivery {
 }
 
 final class _RecordedStep {
-  _RecordedStep(this._database, this.name, this._runs);
+  _RecordedStep(this.name, this._runs);
 
-  final AppDatabase _database;
   final String name;
-  final List<({String step, int settingsRows})> _runs;
+  final List<({String step, bool startAgain})> _runs;
 
-  Future<void> call() async {
-    final int settingsRows =
-        (await _database.select(_database.settings).get()).length;
-    _runs.add((step: name, settingsRows: settingsRows));
+  Future<void> call({required bool startAgain}) async {
+    _runs.add((step: name, startAgain: startAgain));
   }
 }
 
@@ -60,10 +57,7 @@ SettingsDataController _resetController({
   return JournalDataController(
     exportRunner: ExportRunner(exportService: export, delivery: export),
     reclaim: () async => fail('A reset never frees up space'),
-    applicationReset: ApplicationReset(
-      database: database,
-      reminders: reminders,
-    ),
+    applicationReset: ApplicationReset(reminders: reminders),
     syncOn: syncOn,
     wipeLocally: wipeLocally,
     removeThisDevice: removeThisDevice,
@@ -91,8 +85,8 @@ void main() {
 
   tearDown(() => database.close());
 
-  test('a reset erases the journal, its media, drafts and every setting and '
-      'cancels reminders', () async {
+  test('a reset erases the journal, its media, drafts and every setting, '
+      'leaves onboarding due and cancels reminders', () async {
     final Directory home = await Directory.systemTemp.createTemp(
       'fn_application_reset',
     );
@@ -153,10 +147,7 @@ void main() {
       ),
     );
 
-    await ApplicationReset(
-      database: database,
-      reminders: reminders,
-    ).reset(wipe.wipe);
+    await ApplicationReset(reminders: reminders).reset(wipe.wipe);
 
     expect(await database.select(database.days).get(), isEmpty);
     expect(await database.select(database.entries).get(), isEmpty);
@@ -166,7 +157,7 @@ void main() {
       isFalse,
     );
     expect(drafts.existsSync(), isFalse);
-    expect(await database.select(database.settings).get(), isEmpty);
+    expect(await _settingsKeys(database), <String>['onboarding_status']);
     expect(await database.select(database.journalSettings).get(), isEmpty);
     expect(reminders.cancelCount, 1);
   });
@@ -182,21 +173,17 @@ void main() {
         final AppDatabase fresh = AppDatabase(NativeDatabase.memory());
         addTearDown(fresh.close);
         await _storeDeviceSetting(fresh, 'text_size');
-        final List<({String step, int settingsRows})> runs =
-            <({String step, int settingsRows})>[];
+        final List<({String step, bool startAgain})> runs =
+            <({String step, bool startAgain})>[];
         final RecordingReminderScheduler reminders =
             RecordingReminderScheduler();
         final SettingsDataController controller = _resetController(
           database: fresh,
           reminders: reminders,
           syncOn: true,
-          wipeLocally: _RecordedStep(fresh, 'local wipe', runs).call,
-          removeThisDevice: _RecordedStep(
-            fresh,
-            'remove this device',
-            runs,
-          ).call,
-          eraseEverywhere: _RecordedStep(fresh, 'erase everywhere', runs).call,
+          wipeLocally: _RecordedStep('local wipe', runs).call,
+          removeThisDevice: _RecordedStep('remove this device', runs).call,
+          eraseEverywhere: _RecordedStep('erase everywhere', runs).call,
         );
 
         final DataActionResult result = await controller.resetApplication(
@@ -204,10 +191,9 @@ void main() {
         );
 
         expect(result, isA<DataActionSucceeded>(), reason: '$choice');
-        expect(runs, <({String step, int settingsRows})>[
-          (step: expected, settingsRows: 1),
+        expect(runs, <({String step, bool startAgain})>[
+          (step: expected, startAgain: true),
         ], reason: '$choice');
-        expect(await _settingsKeys(fresh), isEmpty, reason: '$choice');
         expect(reminders.cancelCount, 1, reason: '$choice');
       }
     },
@@ -219,7 +205,7 @@ void main() {
       await _storeDeviceSetting(database, 'text_size');
       await _storeDeviceSetting(database, 'update_last_seen_version');
       final RecordingReminderScheduler reminders = RecordingReminderScheduler();
-      Future<void> failingStep() async =>
+      Future<void> failingStep({required bool startAgain}) async =>
           throw const FileSystemException('disk gone');
       final SettingsDataController controller = _resetController(
         database: database,
@@ -244,7 +230,7 @@ void main() {
         isA<DataActionFailed>().having(
           (DataActionFailed failed) => failed.message,
           'message',
-          'Reset failed. Your journal was not changed.',
+          'Reset failed. Nothing was changed.',
         ),
       );
     },

@@ -179,32 +179,7 @@ class _DataSectionState extends ConsumerState<DataSection> {
     }
     setState(() => _resetting = true);
     try {
-      final bool confirmed = await widget.confirmDelete(context);
-      if (!mounted || !confirmed) {
-        return;
-      }
-      final SettingsDataController controller = await ref.read(
-        settingsDataControllerProvider.future,
-      );
-      final DataActionResult result = await controller.resetApplication(
-        ResetChoice.thisDevice,
-      );
-      if (!mounted) {
-        return;
-      }
-      switch (result) {
-        case DataActionSucceeded():
-          restartOnboardingAfterReset(ref);
-        case DataActionFailed(:final String message):
-          widget.onFeedback(message);
-        case DataActionDismissed():
-          return;
-      }
-    } catch (error) {
-      debugPrint('Settings reset failed: $error');
-      if (mounted) {
-        widget.onFeedback(resetFailedMessage);
-      }
+      await widget.confirmDelete(context);
     } finally {
       if (mounted) {
         setState(() => _resetting = false);

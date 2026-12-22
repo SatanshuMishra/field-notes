@@ -326,11 +326,9 @@ const Set<String> _syncSetupRows = <String>{
 };
 
 Set<String> _desktopHoverRows({required bool syncing}) => <String>{
-  'Input profile',
-  if (syncing) 'Manage devices' else ..._syncSetupRows,
+  if (syncing) 'Devices' else ..._syncSetupRows,
 };
 
 Set<String> _phoneHoverRows({required bool syncing}) => <String>{
-  'Input profile',
   if (!syncing) ..._syncSetupRows,
 };

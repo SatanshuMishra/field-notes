@@ -14,15 +14,22 @@ import 'dialog_host.dart';
 const Key confirmDialogConfirmKey = ValueKey<String>('confirm-dialog-confirm');
 const Key confirmDialogCancelKey = ValueKey<String>('confirm-dialog-cancel');
 
-const double _dialogWidth = 440;
-const double _windowGutter = 16;
-const double _dialogPadding = 24;
-const double _messageGap = 8;
-const double _actionsGap = 22;
-const double _actionSpacing = 10;
+const double confirmDialogWidth = 440;
+const double confirmWindowGutter = 16;
+const double confirmDialogPadding = 24;
+const double confirmMessageGap = 8;
+const double confirmActionsGap = 22;
+const double confirmActionSpacing = 10;
+const double confirmDimmingAlpha = 0.42;
+const double _unavailableOpacity = 0.45;
 
-const EdgeInsets _sheetBodyPadding = EdgeInsets.fromLTRB(20, 10, 20, 4);
-const EdgeInsets _sheetFooterPadding = EdgeInsets.fromLTRB(12, 14, 12, 12);
+const EdgeInsets confirmSheetBodyPadding = EdgeInsets.fromLTRB(20, 10, 20, 4);
+const EdgeInsets confirmSheetFooterPadding = EdgeInsets.fromLTRB(
+  12,
+  14,
+  12,
+  12,
+);
 
 const double phoneSheetButtonHeight = 48;
 const BorderRadius phoneSheetButtonRadius = BorderRadius.all(
@@ -35,7 +42,7 @@ const EdgeInsets _phoneSheetButtonPadding = EdgeInsets.symmetric(
 );
 const double _lightForegroundLuminance = 0.5;
 
-const TextStyle _messageStyle = TextStyle(
+const TextStyle confirmMessageStyle = TextStyle(
   fontFamily: TypographyTokens.sans,
   fontSize: 15,
   fontWeight: FontWeight.w400,
@@ -49,11 +56,30 @@ const TextStyle _choiceLabelStyle = TextStyle(
   height: 1,
 );
 
-const TextStyle _phoneSheetButtonStyle = TextStyle(
+const TextStyle phoneSheetButtonStyle = TextStyle(
   fontFamily: TypographyTokens.sans,
   fontSize: 14,
   fontWeight: FontWeight.w600,
 );
+
+Color confirmDimming() =>
+    Palette.toolbarInk.withValues(alpha: confirmDimmingAlpha);
+
+bool usesConfirmSheet(BuildContext context) =>
+    resolveShellLayout(Theme.of(context).platform) == ShellLayout.bottomBar;
+
+Future<T?> showConfirmFrame<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) => usesConfirmSheet(context)
+    ? showPhoneSheet<T>(context, builder: builder)
+    : showDialog<T>(
+        context: context,
+        barrierDismissible: true,
+        barrierColor: confirmDimming(),
+        builder: (BuildContext dialogContext) =>
+            DialogHost(child: Builder(builder: builder)),
+      );
 
 Future<bool> showConfirmDialog(
   BuildContext context, {
@@ -74,21 +100,55 @@ Future<bool> showConfirmDialog(
     confirmKey: confirmKey,
     cancelKey: cancelKey,
   );
-  final ShellLayout layout = resolveShellLayout(Theme.of(context).platform);
-  final bool? confirmed = layout == ShellLayout.bottomBar
-      ? await showPhoneSheet<bool>(
-          context,
-          builder: (BuildContext sheetContext) =>
-              _ConfirmSheet(content: content),
-        )
-      : await showDialog<bool>(
-          context: context,
-          barrierDismissible: true,
-          barrierColor: Palette.toolbarInk.withValues(alpha: 0.42),
-          builder: (BuildContext dialogContext) =>
-              DialogHost(child: _ConfirmDialog(content: content)),
-        );
+  final bool? confirmed = await showConfirmFrame<bool>(
+    context,
+    builder: (BuildContext _) => _ResolvingConfirm(content: content),
+  );
   return confirmed ?? false;
+}
+
+@immutable
+final class ConfirmFrameChoice {
+  const ConfirmFrameChoice({
+    required this.label,
+    required this.onPressed,
+    this.key,
+    this.danger = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Key? key;
+  final bool danger;
+}
+
+class ConfirmFrame extends StatelessWidget {
+  const ConfirmFrame({
+    super.key,
+    required this.title,
+    required this.safe,
+    this.message,
+    this.children = const <Widget>[],
+    this.action,
+  });
+
+  final String title;
+  final String? message;
+  final List<Widget> children;
+  final ConfirmFrameChoice? safe;
+  final ConfirmFrameChoice? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget words = _ConfirmWords(
+      title: title,
+      message: message,
+      children: children,
+    );
+    return usesConfirmSheet(context)
+        ? _ConfirmSheetFrame(words: words, safe: safe, action: action)
+        : _ConfirmCardFrame(words: words, safe: safe, action: action);
+  }
 }
 
 @immutable
@@ -111,6 +171,21 @@ class _ConfirmContent {
   final Key confirmKey;
   final Key cancelKey;
 }
+
+List<Widget> _choicesInOrder(
+  TargetPlatform platform, {
+  required Widget? safe,
+  required Widget? action,
+}) => switch ((safe, action)) {
+  (final Widget safe?, final Widget action?) => confirmChoicesInOrder(
+    platform,
+    safe: safe,
+    action: action,
+  ),
+  (final Widget safe?, null) => <Widget>[safe],
+  (null, final Widget action?) => <Widget>[action],
+  (null, null) => const <Widget>[],
+};
 
 List<Widget> confirmChoicesInOrder(
   TargetPlatform platform, {
@@ -143,7 +218,7 @@ class ConfirmChoiceButton extends StatelessWidget {
   }) : takesFocus = false;
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final Key? buttonKey;
   final StickerGround ground;
   final bool danger;
@@ -177,22 +252,35 @@ class ConfirmChoiceButton extends StatelessWidget {
 }
 
 class _ConfirmWords extends StatelessWidget {
-  const _ConfirmWords({required this.content});
+  const _ConfirmWords({
+    required this.title,
+    required this.message,
+    required this.children,
+  });
 
-  final _ConfirmContent content;
+  final String title;
+  final String? message;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
+    final String? message = this.message;
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(content.title, style: context.textStyles.title),
-        const SizedBox(height: _messageGap),
-        Text(
-          content.message,
-          style: _messageStyle.copyWith(color: context.colors.inkSoft),
+        Semantics(
+          header: true,
+          child: Text(title, style: context.textStyles.title),
         ),
+        if (message != null) ...<Widget>[
+          const SizedBox(height: confirmMessageGap),
+          Text(
+            message,
+            style: confirmMessageStyle.copyWith(color: context.colors.inkSoft),
+          ),
+        ],
+        ...children,
       ],
     );
   }
@@ -210,64 +298,96 @@ mixin _ResolvesOnce<T extends StatefulWidget> on State<T> {
   }
 }
 
-class _ConfirmSheet extends StatefulWidget {
-  const _ConfirmSheet({required this.content});
+class _ResolvingConfirm extends StatefulWidget {
+  const _ResolvingConfirm({required this.content});
 
   final _ConfirmContent content;
 
   @override
-  State<_ConfirmSheet> createState() => _ConfirmSheetState();
+  State<_ResolvingConfirm> createState() => _ResolvingConfirmState();
 }
 
-class _ConfirmSheetState extends State<_ConfirmSheet>
-    with _ResolvesOnce<_ConfirmSheet> {
+class _ResolvingConfirmState extends State<_ResolvingConfirm>
+    with _ResolvesOnce<_ResolvingConfirm> {
   @override
   Widget build(BuildContext context) {
-    final FieldNotesColors colors = context.colors;
     final _ConfirmContent content = widget.content;
-    final Widget action = content.danger
-        ? ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: phoneSheetButtonHeight,
-            ),
-            child: StickerButton(
-              key: content.confirmKey,
-              label: content.confirmLabel,
-              variant: StickerButtonVariant.danger,
-              labelStyle: _phoneSheetButtonStyle,
-              borderRadius: phoneSheetButtonRadius,
-              onPressed: () => resolve(true),
-            ),
-          )
-        : PhoneSheetButton(
-            key: content.confirmKey,
-            label: content.confirmLabel,
-            background: Palette.coral,
-            foreground: Palette.onAccent,
-            shadows: context.shadows.emphasis,
-            onPressed: () => resolve(true),
-          );
-    return PhoneSheet(
-      footerDirection: Axis.vertical,
-      footerPadding: _sheetFooterPadding,
-      actions: confirmChoicesInOrder(
-        Theme.of(context).platform,
-        safe: PhoneSheetButton(
-          key: content.cancelKey,
-          label: content.cancelLabel,
-          background: colors.cardLight,
-          foreground: colors.ink,
-          autofocus: true,
-          onPressed: () => resolve(false),
-        ),
-        action: action,
+    return ConfirmFrame(
+      title: content.title,
+      message: content.message,
+      safe: ConfirmFrameChoice(
+        key: content.cancelKey,
+        label: content.cancelLabel,
+        onPressed: () => resolve(false),
       ),
-      child: Padding(
-        padding: _sheetBodyPadding,
-        child: _ConfirmWords(content: content),
+      action: ConfirmFrameChoice(
+        key: content.confirmKey,
+        label: content.confirmLabel,
+        danger: content.danger,
+        onPressed: () => resolve(true),
       ),
     );
   }
+}
+
+class _ConfirmSheetFrame extends StatelessWidget {
+  const _ConfirmSheetFrame({
+    required this.words,
+    required this.safe,
+    required this.action,
+  });
+
+  final Widget words;
+  final ConfirmFrameChoice? safe;
+  final ConfirmFrameChoice? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final FieldNotesColors colors = context.colors;
+    final ConfirmFrameChoice? safe = this.safe;
+    final ConfirmFrameChoice? action = this.action;
+    return PhoneSheet(
+      footerDirection: Axis.vertical,
+      footerPadding: confirmSheetFooterPadding,
+      actions: _choicesInOrder(
+        Theme.of(context).platform,
+        safe: safe == null
+            ? null
+            : PhoneSheetButton(
+                key: safe.key,
+                label: safe.label,
+                background: colors.cardLight,
+                foreground: colors.ink,
+                autofocus: true,
+                onPressed: safe.onPressed,
+              ),
+        action: action == null ? null : _sheetAction(context, action),
+      ),
+      child: Padding(padding: confirmSheetBodyPadding, child: words),
+    );
+  }
+
+  Widget _sheetAction(BuildContext context, ConfirmFrameChoice action) =>
+      action.danger
+      ? ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: phoneSheetButtonHeight),
+          child: StickerButton(
+            key: action.key,
+            label: action.label,
+            variant: StickerButtonVariant.danger,
+            labelStyle: phoneSheetButtonStyle,
+            borderRadius: phoneSheetButtonRadius,
+            onPressed: action.onPressed,
+          ),
+        )
+      : PhoneSheetButton(
+          key: action.key,
+          label: action.label,
+          background: Palette.coral,
+          foreground: Palette.onAccent,
+          shadows: context.shadows.emphasis,
+          onPressed: action.onPressed,
+        );
 }
 
 class PhoneSheetButton extends StatelessWidget {
@@ -284,13 +404,13 @@ class PhoneSheetButton extends StatelessWidget {
   final String label;
   final Color background;
   final Color foreground;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final List<BoxShadow>? shadows;
   final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
+    final Widget button = Pressable(
       label: label,
       onPressed: onPressed,
       autofocus: autofocus,
@@ -318,7 +438,7 @@ class PhoneSheetButton extends StatelessWidget {
                 child: Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: _phoneSheetButtonStyle.copyWith(color: foreground),
+                  style: phoneSheetButtonStyle.copyWith(color: foreground),
                 ),
               ),
             ),
@@ -326,6 +446,9 @@ class PhoneSheetButton extends StatelessWidget {
         ),
       ),
     );
+    return onPressed == null
+        ? Opacity(opacity: _unavailableOpacity, child: button)
+        : button;
   }
 }
 
@@ -358,52 +481,57 @@ class _HoverVeil extends StatelessWidget {
   }
 }
 
-class _ConfirmDialog extends StatefulWidget {
-  const _ConfirmDialog({required this.content});
+class _ConfirmCardFrame extends StatelessWidget {
+  const _ConfirmCardFrame({
+    required this.words,
+    required this.safe,
+    required this.action,
+  });
 
-  final _ConfirmContent content;
+  final Widget words;
+  final ConfirmFrameChoice? safe;
+  final ConfirmFrameChoice? action;
 
-  @override
-  State<_ConfirmDialog> createState() => _ConfirmDialogState();
-}
-
-class _ConfirmDialogState extends State<_ConfirmDialog>
-    with _ResolvesOnce<_ConfirmDialog> {
   @override
   Widget build(BuildContext context) {
-    final _ConfirmContent content = widget.content;
+    final ConfirmFrameChoice? safe = this.safe;
+    final ConfirmFrameChoice? action = this.action;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _windowGutter),
+        padding: const EdgeInsets.symmetric(horizontal: confirmWindowGutter),
         child: SizedBox(
-          width: _dialogWidth,
+          width: confirmDialogWidth,
           child: StickerCard(
             surface: context.colors.cardBright,
-            padding: const EdgeInsets.all(_dialogPadding),
+            padding: const EdgeInsets.all(confirmDialogPadding),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                _ConfirmWords(content: content),
-                const SizedBox(height: _actionsGap),
+                Flexible(child: SingleChildScrollView(child: words)),
+                const SizedBox(height: confirmActionsGap),
                 Wrap(
                   alignment: WrapAlignment.end,
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: _actionSpacing,
-                  runSpacing: _actionSpacing,
-                  children: confirmChoicesInOrder(
+                  spacing: confirmActionSpacing,
+                  runSpacing: confirmActionSpacing,
+                  children: _choicesInOrder(
                     Theme.of(context).platform,
-                    safe: ConfirmChoiceButton.safe(
-                      buttonKey: content.cancelKey,
-                      label: content.cancelLabel,
-                      onPressed: () => resolve(false),
-                    ),
-                    action: ConfirmChoiceButton.action(
-                      buttonKey: content.confirmKey,
-                      label: content.confirmLabel,
-                      danger: content.danger,
-                      onPressed: () => resolve(true),
-                    ),
+                    safe: safe == null
+                        ? null
+                        : ConfirmChoiceButton.safe(
+                            buttonKey: safe.key,
+                            label: safe.label,
+                            onPressed: safe.onPressed,
+                          ),
+                    action: action == null
+                        ? null
+                        : ConfirmChoiceButton.action(
+                            buttonKey: action.key,
+                            label: action.label,
+                            danger: action.danger,
+                            onPressed: action.onPressed,
+                          ),
                   ),
                 ),
               ],

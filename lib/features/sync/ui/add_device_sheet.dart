@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'comparison_number.dart';
+import 'numbered_words.dart';
 import 'pairing_qr.dart';
 import 'start_sync_flow.dart';
 import 'sync_flow_page.dart';
@@ -49,10 +50,6 @@ const double _macKickerGap = 2;
 const double _macMessageGap = 8;
 const double _macSectionGap = 18;
 const double _macWordsLabelGap = 10;
-const double _macWordRowGap = 8;
-const double _macWordNumberWidth = 20;
-const double _macWordNumberGap = 8;
-const double _macWordSize = 18;
 const double _macDoneGap = 20;
 const int _macWordsPerColumn = 4;
 const EdgeInsets _macPanelPadding = EdgeInsets.all(28);
@@ -393,7 +390,24 @@ class _MacCodePanel extends StatelessWidget {
                                       style: textStyles.labelSans,
                                     ),
                                     const SizedBox(height: _macWordsLabelGap),
-                                    _NumberedWords(words: pairing.code.words),
+                                    NumberedColumns(
+                                      columns:
+                                          (pairing.code.words.length /
+                                                  _macWordsPerColumn)
+                                              .ceil(),
+                                      children: <Widget>[
+                                        for (
+                                          int index = 0;
+                                          index < pairing.code.words.length;
+                                          index++
+                                        )
+                                          NumberedWordTile(
+                                            key: addDeviceWordKey(index + 1),
+                                            position: index + 1,
+                                            word: pairing.code.words[index],
+                                          ),
+                                      ],
+                                    ),
                                     const SizedBox(height: _macSectionGap),
                                     Text(
                                       worksForLabel(remaining),
@@ -431,77 +445,6 @@ class _MacCodePanel extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _NumberedWords extends StatelessWidget {
-  const _NumberedWords({required this.words});
-
-  final List<String> words;
-
-  @override
-  Widget build(BuildContext context) {
-    final int columns = (words.length / _macWordsPerColumn).ceil();
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        for (int column = 0; column < columns; column++) ...<Widget>[
-          if (column > 0) const SizedBox(width: _macColumnGap),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                for (
-                  int index = column * _macWordsPerColumn;
-                  index <
-                      math.min(words.length, (column + 1) * _macWordsPerColumn);
-                  index++
-                ) ...<Widget>[
-                  if (index > column * _macWordsPerColumn)
-                    const SizedBox(height: _macWordRowGap),
-                  _NumberedWord(position: index + 1, word: words[index]),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _NumberedWord extends StatelessWidget {
-  const _NumberedWord({required this.position, required this.word});
-
-  final int position;
-  final String word;
-
-  @override
-  Widget build(BuildContext context) {
-    final FieldNotesTextStyles textStyles = context.textStyles;
-    return MergeSemantics(
-      key: addDeviceWordKey(position),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: <Widget>[
-          SizedBox(
-            width: _macWordNumberWidth,
-            child: Text('$position', style: textStyles.captionSans),
-          ),
-          const SizedBox(width: _macWordNumberGap),
-          Flexible(
-            child: Text(
-              word,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textStyles.sectionSerif.copyWith(fontSize: _macWordSize),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

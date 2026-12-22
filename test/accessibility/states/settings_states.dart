@@ -280,7 +280,14 @@ Future<void> _openVoiceMenu(
   Key row,
 ) async {
   await _pumpSettings(tester, variant, tab: SettingsTab.voice);
-  await tester.tap(find.byKey(row));
+  await tester.tap(
+    find.descendant(
+      of: find.byKey(row),
+      matching: find.byWidgetPredicate(
+        (Widget widget) => widget is SettingsSelect,
+      ),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -341,7 +348,7 @@ List<A11yState> get settingsStates => <A11yState>[
       A11yProof(
         find.descendant(
           of: _deleteAllConfirm,
-          matching: find.text(resetApplicationLabel),
+          matching: find.byKey(resetConfirmKey),
         ),
       ),
     ],
@@ -399,13 +406,18 @@ List<A11yState> get settingsStates => <A11yState>[
   A11yState(
     id: 'b11-select-dropdown-input-profile',
     pump: (WidgetTester tester, A11yVariant variant) =>
-        _openVoiceMenu(tester, variant, inputProfileRowKey),
+        _pumpSettings(tester, variant, tab: SettingsTab.voice),
     proof: <A11yProof>[
-      A11yProof(find.byKey(inputProfileMenuKey)),
       A11yProof(
         find.descendant(
-          of: find.byKey(inputProfileMenuKey),
-          matching: find.text(InputProfile.studio.label),
+          of: find.byKey(inputProfileRowKey),
+          matching: find.byType(SettingsSegmented<InputProfile>),
+        ),
+      ),
+      A11yProof(
+        find.descendant(
+          of: find.byKey(inputProfileRowKey),
+          matching: find.text(InputProfile.voiceIsolation.label),
         ),
       ),
     ],

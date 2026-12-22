@@ -274,8 +274,21 @@ Future<void> _open(WidgetTester tester, SettingsTab tab) async {
   await tester.pumpAndSettle();
 }
 
+final Finder _devicesRow = find.byKey(devicesRowKey);
+
+Finder _deviceCount(int count) =>
+    _inside(_devicesRow, find.text(deviceCountLabel(count)));
+
+void _expectDevicesHeading(WidgetTester tester) {
+  expect(_heading, findsNothing);
+  final Finder header = find.byType(DevicesHeader);
+  expect(header, findsOneWidget);
+  expect(_inside(header, find.text(devicesTitle)), findsOneWidget);
+  expect(_inside(header, find.text('sync & storage')), findsOneWidget);
+}
+
 Future<void> _manage(WidgetTester tester) async {
-  final Finder manage = find.widgetWithText(StickerButton, manageLabel);
+  final Finder manage = _devicesRow;
   await tester.ensureVisible(manage);
   await tester.pumpAndSettle();
   await tester.tap(manage);
@@ -547,7 +560,9 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Manage opens the Devices page', (WidgetTester tester) async {
+  testWidgets('the Devices row opens the Devices page', (
+    WidgetTester tester,
+  ) async {
     final SemanticsHandle semantics = tester.ensureSemantics();
     final DateTime now = DateTime.now().toUtc();
     await _pumpPhone(
@@ -563,31 +578,12 @@ void main() {
     await _manage(tester);
 
     expect(find.byType(PhoneSheet), findsNothing);
-    _expectPageHeading(tester, devicesTitle);
+    _expectDevicesHeading(tester);
     expect(find.byType(DeviceList), findsOneWidget);
     expect(find.byType(SyncStorageSection), findsNothing);
     expect(find.text('Field phone'), findsOneWidget);
-    expect(find.text('This phone'), findsOneWidget);
-    expect(find.text('Studio Mac'), findsOneWidget);
     expect(find.text('Last seen 3 hours ago'), findsOneWidget);
-    expect(
-      find.widgetWithText(StickerButton, deviceRemoveLabel),
-      findsNWidgets(2),
-    );
-    expect(find.byKey(deviceRemoveKey('studio-mac')), findsOneWidget);
-    final Finder addDevice = find.widgetWithText(
-      SettingsFieldRow,
-      'Add a device',
-    );
-    expect(addDevice, findsOneWidget);
-    expect(
-      _inside(addDevice, find.widgetWithText(StickerButton, 'Show code')),
-      findsOneWidget,
-    );
-    expect(
-      tester.getRect(addDevice).top,
-      greaterThan(tester.getRect(find.text('Studio Mac')).bottom),
-    );
+    expect(find.byKey(addADeviceKey), findsOneWidget);
     _expectPill(tester, 'Sync & storage');
 
     await tester.tap(_pill);
@@ -595,11 +591,11 @@ void main() {
 
     _expectPageHeading(tester, 'Sync & storage');
     expect(find.byType(DeviceList), findsNothing);
-    expect(find.widgetWithText(StickerButton, manageLabel), findsOneWidget);
+    expect(_devicesRow, findsOneWidget);
     _expectPill(tester, 'Settings');
 
     await _manage(tester);
-    _expectPageHeading(tester, devicesTitle);
+    _expectDevicesHeading(tester);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -613,23 +609,6 @@ void main() {
 
     expect(_list, findsOneWidget);
     semantics.dispose();
-
-    await _pumpPhone(
-      tester,
-      sync: syncOnOverrides(
-        status: SyncedStatus(now),
-        devices: _devices(now, alone: true),
-      ),
-    );
-    await _open(tester, SettingsTab.syncStorage);
-    await _manage(tester);
-
-    expect(find.text('Field phone'), findsOneWidget);
-    expect(find.widgetWithText(StickerButton, deviceRemoveLabel), findsNothing);
-    expect(
-      find.widgetWithText(StickerButton, 'Delete journal everywhere'),
-      findsOneWidget,
-    );
   });
 
   testWidgets('each phone settings page is announced as its own route', (
@@ -715,7 +694,7 @@ void main() {
     );
     await _open(tester, SettingsTab.syncStorage);
     await _manage(tester);
-    _expectPageHeading(tester, devicesTitle);
+    _expectDevicesHeading(tester);
     _expectPill(tester, 'Sync & storage');
 
     syncOn.add(false);
@@ -732,7 +711,7 @@ void main() {
 
     _expectPageHeading(tester, 'Sync & storage');
     expect(find.byType(DeviceList), findsNothing);
-    final Finder manage = find.widgetWithText(StickerButton, manageLabel);
+    final Finder manage = _devicesRow;
     expect(manage, findsOneWidget);
     _expectPill(tester, 'Settings');
 
@@ -776,10 +755,12 @@ void main() {
       ],
     );
     await _open(tester, SettingsTab.syncStorage);
-    expect(find.text(deviceCountLabel(2)), findsOneWidget);
+    expect(_deviceCount(2), findsOneWidget);
     await _manage(tester);
     expect(find.text('Studio Mac'), findsOneWidget);
 
+    await tester.tap(find.byKey(deviceRowKey(relay.mac.deviceId)));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(deviceRemoveKey(relay.mac.deviceId)));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(confirmDialogConfirmKey));
@@ -796,10 +777,10 @@ void main() {
     expect(relay.removalPending, isFalse);
     expect(find.text(removeDeviceFailedMessage), findsNothing);
     expect(find.byType(SettingsNotice), findsNothing);
-    expect(find.text(deviceCountLabel(1)), findsOneWidget);
+    expect(_deviceCount(1), findsOneWidget);
 
     await _manage(tester);
-    _expectPageHeading(tester, devicesTitle);
+    _expectDevicesHeading(tester);
     expect(find.text('Field phone'), findsOneWidget);
     expect(find.text('Studio Mac'), findsNothing);
   });

@@ -7,7 +7,6 @@ import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/features/capture/core/composer_guard.dart';
 import 'package:field_notes/features/capture/core/draft_restored_chip.dart';
 import 'package:field_notes/features/log_viewer/log_viewer_panel.dart';
-import 'package:field_notes/features/settings/widgets/delete_all_dialog.dart';
 import 'package:field_notes/features/sync/ui/device_list.dart';
 import 'package:field_notes/features/today/today_entry_feed.dart';
 import 'package:flutter/foundation.dart';
@@ -133,17 +132,6 @@ final List<_Situation> _situations = <_Situation>[
         _guardOpener(on: on, editingSavedNote: true),
   ),
   _Situation(
-    name: 'resetting the application',
-    title: 'Reset Field Notes?',
-    message:
-        'This erases every entry, photo, mood and setting on this device, '
-        'then Field Notes starts again from the welcome screen, like a new '
-        "install. It can't be undone.",
-    safe: 'Keep my journal',
-    action: 'Reset application',
-    home: (ValueChanged<bool> on) => _opener(confirmDeleteAll, on),
-  ),
-  _Situation(
     name: 'deleting a log from today',
     title: 'Delete this log?',
     message: "It's gone for good, on every device.",
@@ -172,7 +160,7 @@ final List<_Situation> _situations = <_Situation>[
   _Situation(
     name: 'removing a device',
     title: 'Remove Studio Mac?',
-    message: 'It stops syncing with this journal. Nothing on it is deleted.',
+    message: 'It stops syncing. Nothing on it is deleted.',
     safe: 'Keep it',
     action: 'Remove',
     home: _confirmWith(
@@ -386,13 +374,16 @@ void main() {
   });
 
   test('the private confirmation dialogs are gone', () {
-    for (final String path in <String>[
-      'lib/features/capture/core/composer_guard.dart',
-      'lib/features/settings/widgets/delete_all_dialog.dart',
-      'lib/features/mood/mood_banner_for_date.dart',
+    for (final (String path, String opener) in <(String, String)>[
+      ('lib/features/capture/core/composer_guard.dart', 'showConfirmDialog('),
+      (
+        'lib/features/settings/widgets/delete_all_dialog.dart',
+        'showConfirmFrame<',
+      ),
+      ('lib/features/mood/mood_banner_for_date.dart', 'showConfirmDialog('),
     ]) {
       final String source = File(path).readAsStringSync();
-      expect(source, contains('showConfirmDialog('), reason: path);
+      expect(source, contains(opener), reason: path);
       expect(source, isNot(contains('showDialog')), reason: path);
       expect(source, isNot(contains('ConfirmDialog extends')), reason: path);
     }

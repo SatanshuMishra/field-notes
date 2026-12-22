@@ -19,6 +19,7 @@ import 'join_window.dart';
 import 'mac_code_scanner.dart';
 import 'pairing_word_fields.dart';
 import 'qr_frame_decoder.dart';
+import 'server_address_field.dart';
 import 'start_sync_flow.dart';
 import 'sync_flow_page.dart';
 
@@ -31,14 +32,13 @@ const String joinTypeTitle = 'Type the 8 words';
 const String joinScanTitle = 'Scan the code';
 const String joinScanHelp = "Hold your other device up to this Mac's camera.";
 const String joinTypeHelp =
-    "They're under the code on your other device. Paste all 8 at once if you "
-    'like.';
+    'Your other device shows them. You can paste all 8.';
 const String joinServerHint =
     'Leave it empty if your other device uses the usual server.';
 const String joinOrLabel = 'or';
 const String joinAllWordsInLabel = 'All 8 words in';
 const String joinLabel = 'Join';
-const String joinBackLabel = 'Back';
+const String joinScanInsteadLabel = 'Scan instead';
 const String joinWaitingTitle = 'Waiting for your other device';
 const String joinWaitingMessage =
     'Check that your other device shows this number, then choose "Add" there.';
@@ -56,6 +56,8 @@ const Key joinScanFrameKey = ValueKey<String>('join-scan-frame');
 const Key joinScanColumnKey = ValueKey<String>('join-scan-column');
 const Key joinTypeColumnKey = ValueKey<String>('join-type-column');
 const Key joinWordsCountKey = ValueKey<String>('join-words-count');
+const Key joinAddressPanelKey = ValueKey<String>('join-address-panel');
+const Key joinWordsPanelKey = ValueKey<String>('join-words-panel');
 
 String joinWordsCountLabel(int filled) => filled >= pairingWordCount
     ? joinAllWordsInLabel
@@ -88,6 +90,7 @@ String shownServerAddress(Uri server) => Uri(
 ).toString();
 
 const double _labelGap = 6;
+const double _hintGap = 6;
 
 typedef PairingJoin = Future<void> Function(
   String code, {
@@ -244,9 +247,11 @@ class _JoinJournalFlowState extends ConsumerState<JoinJournalFlow> {
 
   void _joinTyped() {
     final String address = _address.text.trim();
-    final Uri? relayUrl = address.isEmpty ? null : parseServerAddress(address);
+    final Uri? relayUrl = address.isEmpty ? null : readServerAddress(address);
     if (address.isNotEmpty && relayUrl == null) {
-      setState(() => _error = serverAddressRefusal(address));
+      setState(
+        () => _error = serverAddressRefusal('$serverAddressPrefix$address'),
+      );
       return;
     }
     final List<String> typed = _typedWords;
@@ -383,22 +388,18 @@ class _JoinJournalFlowState extends ConsumerState<JoinJournalFlow> {
   Widget _typeStage() {
     final String? error = _error;
     return SyncFlowPage(
+      kicker: joinScanKicker,
       title: joinTypeTitle,
       onClose: _cancel,
       content: <Widget>[
-        PairingWordFields(controllers: _words, onChanged: _wordsChanged),
-        SyncFlowField(
-          label: serverAddressLabel,
-          controller: _address,
-          hintText: serverAddressHint,
-          keyboardType: TextInputType.url,
-        ),
+        JoinAddressPanel(controller: _address),
+        JoinWordsPanel(controllers: _words, onChanged: _wordsChanged),
         if (error != null) SyncFlowError(message: error),
       ],
       actions: <SyncFlowAction>[
         if (joinCanScan)
           SyncFlowAction(
-            label: joinBackLabel,
+            label: joinScanInsteadLabel,
             onPressed: () => _showStage(_JoinStage.scan),
           )
         else
@@ -519,6 +520,76 @@ class _JoinJournalFlowState extends ConsumerState<JoinJournalFlow> {
       content: <Widget>[if (comparison != null) ComparisonNumber(comparison)],
       actions: <SyncFlowAction>[
         SyncFlowAction(label: syncCancelLabel, onPressed: _cancel),
+      ],
+    );
+  }
+}
+
+class JoinAddressPanel extends StatelessWidget {
+  const JoinAddressPanel({
+    super.key,
+    required this.controller,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final VoidCallback? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final VoidCallback? onSubmitted = this.onSubmitted;
+    return SyncFlowPanel(
+      key: joinAddressPanelKey,
+      children: <Widget>[
+        SyncFieldLabel(
+          label: serverAddressLabel,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              ServerAddressField(
+                controller: controller,
+                onSubmitted: onSubmitted == null
+                    ? null
+                    : (String _) => onSubmitted(),
+              ),
+              const SizedBox(height: _hintGap),
+              Text(
+                joinServerHint,
+                style: context.textStyles.captionSans.copyWith(
+                  color: context.colors.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class JoinWordsPanel extends StatelessWidget {
+  const JoinWordsPanel({
+    super.key,
+    required this.controllers,
+    required this.onChanged,
+    this.onSubmitted,
+  });
+
+  final List<TextEditingController> controllers;
+  final VoidCallback onChanged;
+  final VoidCallback? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    return SyncFlowPanel(
+      key: joinWordsPanelKey,
+      children: <Widget>[
+        PairingWordFields(
+          controllers: controllers,
+          onChanged: onChanged,
+          onSubmitted: onSubmitted,
+        ),
       ],
     );
   }

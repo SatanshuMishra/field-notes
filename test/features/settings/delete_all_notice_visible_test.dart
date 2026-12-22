@@ -1,4 +1,3 @@
-import 'package:field_notes/design/feedback/feedback.dart';
 import 'package:field_notes/design/settings_fields/settings_fields.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/settings/settings.dart';
@@ -7,6 +6,7 @@ import 'package:field_notes/features/settings/journal_data_controller.dart';
 import 'package:field_notes/features/settings/settings_data_controller.dart';
 import 'package:field_notes/features/settings/settings_providers.dart';
 import 'package:field_notes/features/settings/settings_screen.dart';
+import 'package:field_notes/features/settings/widgets/delete_all_dialog.dart';
 import 'package:field_notes/features/settings/widgets/settings_tabs.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:field_notes/state/repository_providers.dart';
@@ -22,7 +22,7 @@ import 'support/recording_reminder_scheduler.dart';
 import 'support/settings_harness.dart';
 
 void main() {
-  testWidgets('a failed reset shows its toast inside the phone view', (
+  testWidgets('a failed reset shows its message inside the phone view', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(411, 869);
@@ -72,13 +72,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(reset);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(confirmDialogConfirmKey));
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(resetWordFieldKey),
+        matching: find.byType(EditableText),
+      ),
+      'delete',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(resetConfirmKey));
     await tester.pumpAndSettle();
 
     expect(controller.resetChoices, <ResetChoice>[ResetChoice.thisDevice]);
-    final Finder toast = find.text(resetFailedMessage);
-    expect(toast, findsOneWidget);
-    final Rect rect = tester.getRect(toast);
+    final Finder notice = find.text(resetFailedMessage);
+    expect(notice, findsOneWidget);
+    final Rect rect = tester.getRect(notice);
     expect(rect.top, greaterThan(869 / 2));
     expect(rect.bottom, lessThanOrEqualTo(869));
   });

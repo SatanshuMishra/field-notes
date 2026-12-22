@@ -25,13 +25,14 @@ Future<void> _pumpSection(
   required FakeSettingsDataController controller,
   required List<String> messages,
   bool confirmDelete = true,
+  DeleteAllConfirmer? confirm,
   LinkOpener openLink = _neverOpened,
   TargetPlatform? platform,
 }) async {
   useWideSurface(tester);
   Widget section = DataSection(
     onFeedback: messages.add,
-    confirmDelete: (BuildContext context) async => confirmDelete,
+    confirmDelete: confirm ?? (BuildContext context) async => confirmDelete,
     openLink: openLink,
   );
   if (platform != null) {
@@ -139,15 +140,12 @@ void main() {
   testWidgets('desktop reset button goes busy while running', (
     WidgetTester tester,
   ) async {
-    final Completer<void> gate = Completer<void>();
-    final FakeSettingsDataController controller = FakeSettingsDataController(
-      reclaimResult: const DataActionSucceeded('Freed.'),
-      gate: gate,
-    );
+    final Completer<bool> flow = Completer<bool>();
     await _pumpSection(
       tester,
-      controller: controller,
+      controller: FakeSettingsDataController(),
       messages: <String>[],
+      confirm: (BuildContext context) => flow.future,
       platform: TargetPlatform.macOS,
     );
 
@@ -155,8 +153,12 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(tester.widget<SettingsActionButton>(_resetButton).onPressed, isNull);
-    gate.complete();
+    flow.complete(true);
     await tester.pumpAndSettle();
+    expect(
+      tester.widget<SettingsActionButton>(_resetButton).onPressed,
+      isNotNull,
+    );
   });
 
   testWidgets('phone data rows share one untitled card', (
@@ -255,33 +257,28 @@ void main() {
     expect(messages, <String>['Export failed.']);
   });
 
-  testWidgets('reset runs only after confirmation', (
+  testWidgets('Reset hands the reset to the confirmation flow alone', (
     WidgetTester tester,
   ) async {
     final List<String> messages = <String>[];
     final FakeSettingsDataController controller = FakeSettingsDataController();
-    await _pumpSection(tester, controller: controller, messages: messages);
-
-    await tester.tap(_resetButton);
-    await tester.pumpAndSettle();
-
-    expect(controller.resetChoices, <ResetChoice>[ResetChoice.thisDevice]);
-    expect(messages, isEmpty);
-  });
-
-  testWidgets('a failed reset reports the failure', (
-    WidgetTester tester,
-  ) async {
-    final List<String> messages = <String>[];
-    final FakeSettingsDataController controller = FakeSettingsDataController(
-      resetResult: const DataActionFailed(resetFailedMessage),
+    int flowsOpened = 0;
+    await _pumpSection(
+      tester,
+      controller: controller,
+      messages: messages,
+      confirm: (BuildContext context) async {
+        flowsOpened++;
+        return true;
+      },
     );
-    await _pumpSection(tester, controller: controller, messages: messages);
 
     await tester.tap(_resetButton);
     await tester.pumpAndSettle();
 
-    expect(messages, <String>[resetFailedMessage]);
+    expect(flowsOpened, 1);
+    expect(controller.resetChoices, isEmpty);
+    expect(messages, isEmpty);
   });
 
   testWidgets('declining the confirmation resets nothing', (
