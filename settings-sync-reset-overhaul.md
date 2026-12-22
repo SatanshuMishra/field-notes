@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-22T05:13:23.439Z
+Updated: 2026-12-22T05:18:54.894Z
 Next ids: c9 D4 R8 S1
 
 ## Goal
@@ -24,7 +24,7 @@ The owner approved the read-back. The drive holds the run on branch feat/setting
 
 ## Next step
 
-When pipeline drive wait returns, tell the owner its next sentence, the pull request links, and whether the draft of the main app part is safe to merge, after confirming what R7's blocker is.
+The drive entered awaiting-merge; the drive watches the pull requests' CI and asks the owner to merge once every check passed; it resumes on pipeline drive event --name merged.
 
 ## Decisions in force
 
