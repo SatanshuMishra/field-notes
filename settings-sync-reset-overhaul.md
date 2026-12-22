@@ -1,7 +1,7 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-22T04:04:59.177Z
-Next ids: c9 D2 R6 S1
+Updated: 2026-12-22T04:04:59.486Z
+Next ids: c9 D3 R6 S1
 
 ## Goal
 
@@ -29,6 +29,7 @@ The drive entered review and runs it next.
 ## Decisions in force
 
 - D1 hand-off: build the approved plan as five pull requests through the pipeline: Build the whole plan as one run with five pull requests; the Settings look goes last because it changes the same files as reset and sync set-up.
+- D2 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
