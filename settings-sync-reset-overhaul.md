@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: parked
-Updated: 2026-12-22T05:43:47.460Z
+Updated: 2026-12-22T05:52:43.094Z
 Next ids: c9 D4 R8 S1
 
 ## Goal
@@ -24,9 +24,7 @@ The owner approved the read-back. The drive holds the run on branch feat/setting
 
 ## Next step
 
-Once the owner says pull requests 437 and 438 are merged into feat/settings-sync-reset-overhaul: resume this thread, fetch, send `pipeline drive event --repo <root> --slug settings-sync-reset-overhaul --name merged`, start one background `pipeline drive wait`, and run the lab tests of R1, R2, R5 and R6 before the owner merges the final pull request.
-
-Needs: R1, R2, R5, R6, R7.
+The drive entered post-merge and runs it next.
 
 ## Decisions in force
 
