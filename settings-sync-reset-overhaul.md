@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-22T02:38:09.702Z
+Updated: 2026-12-22T02:42:45.246Z
 Next ids: c9 D2 R6 S1
 
 ## Goal
@@ -20,7 +20,7 @@ Fix the owner's six reported areas: the broken Sync & storage icon; Reset applic
 
 ## Where things stand
 
-The owner approved the read-back. The drive holds the build run on branch feat/settings-sync-reset-overhaul: 22 Steps, 29 criteria, 89 tests. Nothing is merged. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there). With sync off the reset never asks for typing. The sync icon arrowheads are 3 units off in `lib/design/icons/settings_icons.dart`. Start syncing paints `colors.page` instead of the app background. The Voice page reuses the recorder pop-up rows.
+The owner approved the read-back. The drive holds the run on branch feat/settings-sync-reset-overhaul. All 22 Steps are built and both acceptance gates passed; review round 1 confirmed 5 blockers on `mitosis/reset` and 1 on `mitosis/windows-arm`, which the run lead is fixing. Both branches are local only: nothing is pushed, no CI has run, nothing is merged. Proven by tests in a throwaway worktree: reset skips onboarding because the reminder code writes `notification_permission_asked` back before the opening gate looks, so the gate treats the device as already set up; and a media file that cannot be deleted stops the reset after the entries are gone, which never reaches onboarding (matches Windows, not yet confirmed there). With sync off the reset never asks for typing. The sync icon arrowheads are 3 units off in `lib/design/icons/settings_icons.dart`. Start syncing paints `colors.page` instead of the app background. The Voice page reuses the recorder pop-up rows.
 
 ## Next step
 
@@ -36,7 +36,7 @@ The drive entered lead and runs it next.
 
 - R1 Which file Windows refuses to delete during a reset is unconfirmed; test it in the lab with a build from this run. Bears on c2.
 - R2 Whether the app compiles and runs as ARM64 Windows is untested; plugins compile with warnings as errors there. Bears on c8.
-- R4 The Settings look now also builds on the recording pull request, because the Sync & storage page shows the count of over-long videos; the owner approved it as building on reset and sync set-up only. Bears on c7.
+- R4 mitosis built reset, sync set-up, recording and the Settings look as one branch, `mitosis/reset`, so the owner gets two part pull requests instead of the five approved, and those four areas can only merge together. Bears on c7.
 - R5 The lab test with a recreated locked file, first on Windows ARM, then Android and macOS, is not part of the drive and still has to be run on a build of this branch. Bears on c2.
 
 ## Settled, do not reopen
