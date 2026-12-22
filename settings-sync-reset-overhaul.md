@@ -1,6 +1,6 @@
 # settings-sync-reset-overhaul: Settings, reset, sync set-up, recording limit and Windows ARM build
 Status: active
-Updated: 2026-12-22T02:42:59.592Z
+Updated: 2026-12-22T04:04:59.177Z
 Next ids: c9 D2 R6 S1
 
 ## Goal
@@ -24,7 +24,7 @@ The owner approved the read-back. The drive holds the run on branch feat/setting
 
 ## Next step
 
-When pipeline drive wait returns, tell the owner its next sentence, the pull request links and what the 6 review blockers were.
+The drive entered review and runs it next.
 
 ## Decisions in force
 
