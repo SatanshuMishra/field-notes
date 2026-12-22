@@ -171,8 +171,16 @@ final class _UpdateView {
   final bool downloading;
 }
 
-int? _assetSize(ReleaseInfo release, TargetPlatform platform) {
-  final String? name = platformAssetName(platform, release);
+int? _assetSize(
+  ReleaseInfo release,
+  TargetPlatform platform, {
+  required bool windowsOnArm,
+}) {
+  final String? name = platformAssetName(
+    platform,
+    release,
+    windowsOnArm: windowsOnArm,
+  );
   return name == null ? null : release.asset(name)?.size;
 }
 
@@ -184,6 +192,7 @@ _UpdateView _updateView(
   required InstallRoute? route,
   required DateTime now,
   required TargetPlatform platform,
+  required bool windowsOnArm,
 }) {
   return switch (status) {
     UpdateIdle(:final DateTime? lastChecked) => _UpdateView(
@@ -243,7 +252,10 @@ _UpdateView _updateView(
           DownloadStage.downloading =>
             fraction == null
                 ? downloadingUnknown
-                : progressText(fraction, _assetSize(release, platform)),
+                : progressText(
+                    fraction,
+                    _assetSize(release, platform, windowsOnArm: windowsOnArm),
+                  ),
         },
         phoneLine: switch (stage) {
           DownloadStage.preparing => gettingReadyLabel,
@@ -259,7 +271,10 @@ _UpdateView _updateView(
       ),
     UpdateRestarting(:final ReleaseInfo release) => _UpdateView(
       title: downloadingTitle(release.version.toString()),
-      description: progressText(1, _assetSize(release, platform)),
+      description: progressText(
+        1,
+        _assetSize(release, platform, windowsOnArm: windowsOnArm),
+      ),
       phoneLine: downloadingTitle(release.version.toString()),
       tone: AboutDotTone.attention,
       release: release,
@@ -329,6 +344,7 @@ class AboutSection extends ConsumerWidget {
       route: route,
       now: now,
       platform: platform,
+      windowsOnArm: ref.watch(windowsOnArmProvider),
     );
     final _AboutActions actions = _AboutActions(
       check: () => ref.read(updateControllerProvider.notifier).check(),

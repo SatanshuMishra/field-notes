@@ -13,7 +13,7 @@ Every screenshot on this page shows Field Notes holding made-up sample notes, re
 Download the newest version from the [Releases page](https://github.com/SatanshuMishra/field-notes/releases/latest).
 
 - **macOS**: open `field-notes-<version>-macos.dmg` and drag Field Notes into Applications. The app is not notarised, so macOS stops it the first time you open it. Open System Settings > Privacy & Security, choose Open Anyway beside the Field Notes message, and confirm. After that it opens normally.
-- **Windows**: run `field-notes-<version>-windows-x64-setup.exe`. The installer is not code-signed, so SmartScreen warns you before it starts: choose More info, then Run anyway. Field Notes installs for your account only and needs no administrator rights.
+- **Windows**: run `field-notes-<version>-windows-x64-setup.exe` on most PCs, or `field-notes-<version>-windows-arm64-setup.exe` on PCs with an ARM processor, such as Snapdragon ones. To see which one your PC has, open Settings > System > About and read System type. The installer is not code-signed, so SmartScreen warns you before it starts: choose More info, then Run anyway. Field Notes installs for your account only and needs no administrator rights.
 - **Android**: download `field-notes-<version>-android.apk` on your phone and open it. When Android asks, allow installs from the browser or files app you opened it with, then choose Install.
 
 Each release also has a `SHA256SUMS.txt` file, so you can check a download before you install it. Settings > About checks for new versions, or can check once a day by itself. Nothing installs until you choose.

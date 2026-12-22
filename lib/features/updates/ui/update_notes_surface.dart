@@ -119,8 +119,16 @@ ReleaseInfo? _releaseOf(UpdateStatus status) => switch (status) {
   UpdateCheckFailed() => null,
 };
 
-int? _downloadSize(ReleaseInfo release, TargetPlatform platform) {
-  final String? name = platformAssetName(platform, release);
+int? _downloadSize(
+  WidgetRef ref,
+  ReleaseInfo release,
+  TargetPlatform platform,
+) {
+  final String? name = platformAssetName(
+    platform,
+    release,
+    windowsOnArm: ref.watch(windowsOnArmProvider),
+  );
   return name == null ? null : release.asset(name)?.size;
 }
 
@@ -203,7 +211,7 @@ _NotesContent _content(
     final InstallRoute? route = ref.watch(updateRouteProvider).value;
     final int? size = route == InstallRoute.googlePlay
         ? null
-        : _downloadSize(shown, platform);
+        : _downloadSize(ref, shown, platform);
     return _NotesContent(
       kicker: updateAvailableKicker,
       version: shown.version.toString(),
@@ -292,7 +300,7 @@ _Footing _footing(
   final UpdateStatus status = ref.watch(updateControllerProvider);
   final InstallRoute? route = ref.watch(updateRouteProvider).value;
   final ReleaseInfo? shown = _releaseOf(status) ?? release;
-  final int? size = shown == null ? null : _downloadSize(shown, platform);
+  final int? size = shown == null ? null : _downloadSize(ref, shown, platform);
   return switch (status) {
     UpdateDownloading(:final double? fraction, :final DownloadStage stage) =>
       _Footing(

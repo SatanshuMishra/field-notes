@@ -53,7 +53,12 @@ void main() {
           if (job.value.contains('subosito/flutter-action')) job.key: job.value,
       };
 
-      expect(builds.keys.toSet(), <String>{'macos', 'windows', 'android'});
+      expect(builds.keys.toSet(), <String>{
+        'macos',
+        'windows',
+        'windows-arm',
+        'android',
+      });
       for (final MapEntry<String, String> build in builds.entries) {
         expect(
           "flutter-version: '3.47.5'".allMatches(build.value),

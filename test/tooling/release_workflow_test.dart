@@ -287,7 +287,10 @@ void main() {
       }
 
       final String release = _job(workflow, 'release');
-      expect(release, contains('\n    needs: [macos, windows, android]\n'));
+      expect(
+        release,
+        contains('\n    needs: [macos, windows, windows-arm, android]\n'),
+      );
       expect(release, contains('\n    $_tagGuard\n'));
       expect(release, contains('\n    runs-on: ubuntu-latest\n'));
       expect(release, contains('\n    permissions:\n      contents: write\n'));
@@ -323,6 +326,7 @@ void main() {
         contains(
           r'sha256sum "field-notes-$VERSION-macos.dmg" '
           r'"field-notes-$VERSION-windows-x64-setup.exe" '
+          r'"field-notes-$VERSION-windows-arm64-setup.exe" '
           r'"field-notes-$VERSION-android.apk" > SHA256SUMS.txt',
         ),
       );
@@ -340,6 +344,7 @@ void main() {
       for (final String asset in <String>[
         r'"dist/field-notes-$VERSION-macos.dmg"',
         r'"dist/field-notes-$VERSION-windows-x64-setup.exe"',
+        r'"dist/field-notes-$VERSION-windows-arm64-setup.exe"',
         r'"dist/field-notes-$VERSION-android.apk"',
         'dist/SHA256SUMS.txt',
       ]) {
@@ -929,6 +934,7 @@ void main() {
     for (final (String job, String command) in <(String, String)>[
       ('macos', 'flutter build macos '),
       ('windows', 'flutter build windows '),
+      ('windows-arm', 'flutter build windows '),
       ('android', 'flutter build apk '),
       ('android', 'flutter build appbundle '),
     ]) {
@@ -954,7 +960,7 @@ void main() {
     }
     expect(_selfUpdate.allMatches(workflow), hasLength(1));
     expect('fieldNotesSelfUpdate'.allMatches(workflow), hasLength(1));
-    expect(_publicKeyDefine.allMatches(workflow), hasLength(4));
+    expect(_publicKeyDefine.allMatches(workflow), hasLength(5));
 
     final String macosBuild = _steps(_job(workflow, 'macos')).singleWhere(
       (String candidate) =>
@@ -969,7 +975,7 @@ void main() {
         '\n        run: flutter build macos ',
       ),
     );
-    expect('vars.UPDATE_PUBLIC_KEY'.allMatches(workflow), hasLength(6));
+    expect('vars.UPDATE_PUBLIC_KEY'.allMatches(workflow), hasLength(7));
 
     final List<String> steps = _steps(_job(workflow, 'release'));
     final int version = _stepIndex(
@@ -1048,6 +1054,7 @@ void main() {
       <String>[
         r'"dist/field-notes-$VERSION-macos.dmg"',
         r'"dist/field-notes-$VERSION-windows-x64-setup.exe"',
+        r'"dist/field-notes-$VERSION-windows-arm64-setup.exe"',
         r'"dist/field-notes-$VERSION-android.apk"',
         'dist/SHA256SUMS.txt',
         'dist/SHA256SUMS.txt.sig',

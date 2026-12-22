@@ -4,17 +4,26 @@ import 'package:field_notes/data/updates/github_release_source.dart';
 import 'package:field_notes/data/updates/macos_update_installer.dart';
 import 'package:field_notes/data/updates/release_download.dart';
 import 'package:field_notes/data/updates/release_verifier.dart';
+import 'package:field_notes/data/updates/windows_processor.dart';
 import 'package:field_notes/data/updates/windows_update_installer.dart';
 import 'package:field_notes/domain/updates/updates.dart';
 import 'package:field_notes/features/updates/update_controller.dart';
 import 'package:field_notes/state/installed_app_provider.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'update_providers.g.dart';
 
 const String googlePlayInstallerStore = 'com.android.vending';
+
+final Provider<NativeMachineReading> nativeMachineReadingProvider =
+    Provider<NativeMachineReading>((Ref ref) => readWindowsNativeMachine);
+
+final Provider<bool> windowsOnArmProvider = Provider<bool>(
+  (Ref ref) => processorIsArm(ref.watch(nativeMachineReadingProvider)),
+);
 
 @Riverpod(keepAlive: true)
 http.Client updateHttpClient(Ref ref) {
@@ -51,7 +60,10 @@ Future<UpdateInstaller> updateInstaller(Ref ref) async {
     case TargetPlatform.windows:
       return verifier == null
           ? const DownloadPageInstaller()
-          : WindowsUpdateInstaller(downloader: downloader(verifier));
+          : WindowsUpdateInstaller(
+              downloader: downloader(verifier),
+              windowsOnArm: ref.watch(windowsOnArmProvider),
+            );
     case TargetPlatform.android:
       if (await _installerStore(ref) == googlePlayInstallerStore) {
         return const GooglePlayInstaller();
