@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: active
-Updated: 2026-12-24T23:04:50.127Z
+Updated: 2026-12-24T23:04:53.839Z
 Next ids: c7 D2 R1 S1
 
 ## Goal
@@ -22,7 +22,7 @@ Not started.
 
 ## Next step
 
-Resume the pipeline drive for slug meadow-engine-flutter-upgrade at build, now that the hand-off decision is recorded in this repository's logbook.
+The drive entered lead and runs it next.
 
 ## Decisions in force
 
