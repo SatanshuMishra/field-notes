@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: active
-Updated: 2026-12-24T23:05:42.974Z
-Next ids: c7 D2 R1 S1
+Updated: 2026-12-24T23:05:43.272Z
+Next ids: c7 D3 R1 S1
 
 ## Goal
 
@@ -27,6 +27,7 @@ The drive entered build and runs it next.
 ## Decisions in force
 
 - D1 hand-off: build the meadow engine and Flutter upgrade spec with the pipeline drive: Hand the whole spec to the pipeline drive as one run with slug meadow-engine-flutter-upgrade and run home ~/.mitosis/fireplace/meadow-engine-flutter-upgrade; the drive builds, reviews and opens the pull requests, and only the owner merges.
+- D2 lead: build fail: retry: The owner recorded the hand-off decision D1 in the field-notes logbook thread, and pipeline check-run on run.zsh now exits 0, so the build can start.
 
 ## Open risks
 
