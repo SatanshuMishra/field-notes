@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: active
-Updated: 2026-12-25T03:42:07.456Z
+Updated: 2026-12-25T03:48:56.365Z
 Next ids: c7 D3 R2 S1
 
 ## Goal
@@ -22,7 +22,7 @@ The pipeline drive holds run meadow-engine-flutter-upgrade in its build stage. O
 
 ## Next step
 
-The drive entered lead and runs it next.
+The drive parked at lead for the owner: The build cannot pass: decision 5's binding image memory limit (checks C11.1 and C30.1) cannot be met without the lower-resolution meadow that I4 and decision 4 rule out. Measured on the Lane's work, the engine holds 65.7 MB at 1920x1080 (limit 37.5), 252.7 MB at 3840x2160 (140.5) and 310.2 MB on the 1080x2400 phone (156.5). The flower atlas, the same one today's meadow holds (16.0/55.7/67.3 MB), plus the mountain colour image, the two mountain mask packs, the fog and the ground (21.0/84.0/103.7 MB) already take 99%, 99% and 109% of those limits, before about 120 further images for water, falls, grass, trees, stars, clouds and sprites. Two Lane attempts failed here, at 74 and then 65.7 MB at 1080p. The look-wins fallback covers only the fill limit, and the run may not loosen an approved limit. The owner chooses one: give memory the same fallback as fill (the part opens as a draft pull request with these numbers); set the memory limits from these measurements; accept lower-resolution images on some screens; or approve baking only the part of the world a window shows (by arithmetic the phone shows about a fifth of the world's width, a desktop about four fifths, so this alone does not reach the desktop limits). The work is kept: the Lane's clone holds it uncommitted, and /Users/satanshumishra/.mitosis/fireplace/meadow-engine-flutter-upgrade/kept/flutter-upgrade-attempt.bundle holds it committed with the previous lead's day-detail tooltip test fix and Windows plugin registrant order. The MSP branch is back at the lock commit 8d4f29c8, because commits no Lane landed made mitosis's relock refuse the earlier park. A rebuild also needs test/features/day_detail/day_detail_header_test.dart in a Step's write-set. After amending the spec, decisions and record, resume the drive at build.; it resumes on pipeline drive event --name resume.
 
 ## Decisions in force
 
