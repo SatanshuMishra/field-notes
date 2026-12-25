@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: active
-Updated: 2026-12-25T03:48:56.687Z
+Updated: 2026-12-25T03:50:13.950Z
 Next ids: c7 D4 R2 S1
 
 ## Goal
@@ -18,7 +18,7 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-The pipeline drive holds run meadow-engine-flutter-upgrade in its build stage. One builder session works through all six parts in order in the working copy ~/.mitosis/runs/fireplace/meadow-engine-flutter-upgrade/clones/lane-0: files for all six parts (Flutter upgrade, bench and references, engine, seasons, style sync, shared glass) are written there, uncommitted on branch mitosis/flutter-upgrade, and no acceptance check, review or pull request exists yet. A background pipeline drive wait in the starting session watches the run.
+Run meadow-engine-flutter-upgrade is parked at its lead for the owner since 2026-12-25T03:48:56Z (decision D3). Two builder attempts wrote all six parts; the builder's return says 30 of the 32 locked checks pass and the two image memory checks (C11.1, C30.1) fail at 65.7 MB against 37.5 MB at 1920x1080. Before the rebuild the meadow held 75 / 281 / 313 MB at 1080p / 4K / phone; the new engine holds 65.7 / 252.7 / 310.2 MB as the run measured it, not rerun by the starting session. The work is kept uncommitted in clones/lane-0 and committed in ~/.mitosis/fireplace/meadow-engine-flutter-upgrade/kept/flutter-upgrade-attempt.bundle; branch mitosis/flutter-upgrade is back at the lock commit 8d4f29c8. No review ran and no pull request is open. The starting session's wait returned and no drive process holds the run.
 
 ## Next step
 
@@ -32,7 +32,6 @@ The drive parked at lead for the owner: The build cannot pass: decision 5's bind
 
 ## Open risks
 
-- R1 The builder commits nothing until it finishes, so all six parts exist only as uncommitted changes in one working copy; a builder that dies is restarted by the supervisor but its files are not recovered. Bears on c4.
 
 ## Settled, do not reopen
 
