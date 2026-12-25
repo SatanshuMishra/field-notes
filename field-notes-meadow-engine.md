@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: active
-Updated: 2026-12-24T23:05:43.272Z
-Next ids: c7 D3 R1 S1
+Updated: 2026-12-25T02:11:00.821Z
+Next ids: c7 D3 R2 S1
 
 ## Goal
 
@@ -13,12 +13,12 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 - [ ] c2 c2 The meadow holds its frame budget on 1080p, 2K and 4K desktop displays and on phones, shown by a benchmark that was run
 - [ ] c3 c3 Apart from the changes D1 allows, the meadow's look is unchanged, shown by a comparison of before and after renders that was run
 - [ ] c4 c4 The run's pull requests are open and ready for the owner to merge
-- [ ] c5 The owner approved a visual prototype of the four seasons and of the style sync with the newer flowers
+- [x] c5 The owner approved a visual prototype of the four seasons and of the style sync with the newer flowers evidence: the owner's message of 2026-12-24: "Approve both prototype boards and every recommended round 1 answer", with the rule that season changes are gradual
 - [ ] c6 c6 The meadow shows all four seasons and its replay lets a person pick a season or move through them, as the approved prototype draws it
 
 ## Where things stand
 
-Not started.
+The pipeline drive holds run meadow-engine-flutter-upgrade in its build stage. One builder session works through all six parts in order in the working copy ~/.mitosis/runs/fireplace/meadow-engine-flutter-upgrade/clones/lane-0: files for all six parts (Flutter upgrade, bench and references, engine, seasons, style sync, shared glass) are written there, uncommitted on branch mitosis/flutter-upgrade, and no acceptance check, review or pull request exists yet. A background pipeline drive wait in the starting session watches the run.
 
 ## Next step
 
@@ -30,6 +30,8 @@ The drive entered build and runs it next.
 - D2 lead: build fail: retry: The owner recorded the hand-off decision D1 in the field-notes logbook thread, and pipeline check-run on run.zsh now exits 0, so the build can start.
 
 ## Open risks
+
+- R1 The builder commits nothing until it finishes, so all six parts exist only as uncommitted changes in one working copy; a builder that dies is restarted by the supervisor but its files are not recovered. Bears on c4.
 
 ## Settled, do not reopen
 
