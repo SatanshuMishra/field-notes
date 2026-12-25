@@ -6,7 +6,7 @@ import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/features/garden/widgets/garden_header.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
 import 'package:field_notes/features/garden/widgets/year_badge.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const ValueKey<String> yearCornerKey = ValueKey<String>('year-corner');
 const double yearCircleSize = yearBadgeSize;

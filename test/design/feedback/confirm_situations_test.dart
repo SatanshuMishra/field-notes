@@ -10,7 +10,7 @@ import 'package:field_notes/features/log_viewer/log_viewer_panel.dart';
 import 'package:field_notes/features/sync/ui/device_list.dart';
 import 'package:field_notes/features/today/today_entry_feed.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

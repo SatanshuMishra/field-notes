@@ -4,7 +4,7 @@ import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/features/capture/audio/input_panel.dart';
 import 'package:field_notes/features/capture/audio/recorder_input_ring.dart';
 import 'package:field_notes/features/capture/immersive/recorder_glass_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

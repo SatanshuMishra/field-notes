@@ -3,6 +3,7 @@ import 'input_profile.dart';
 import 'onboarding_status.dart';
 import 'reminder_schedule.dart';
 import 'reminder_time.dart';
+import 'season_pick.dart';
 import 'text_size.dart';
 import 'week_start.dart';
 
@@ -21,6 +22,7 @@ class AppSettings {
     this.reminderSchedule = ReminderSchedule.evenings,
     this.sidebarCollapsed = false,
     this.meadowPausesWhenInactive = true,
+    this.meadowSeasonPick = SeasonPick.followsYear,
     this.keepAllMediaOnDevice = false,
     this.allowMobileDataForMedia = false,
     this.checkForUpdatesAutomatically = true,
@@ -45,6 +47,7 @@ class AppSettings {
     appearance: Appearance.light,
     sidebarCollapsed: false,
     meadowPausesWhenInactive: true,
+    meadowSeasonPick: SeasonPick.followsYear,
     keepAllMediaOnDevice: false,
     allowMobileDataForMedia: false,
     checkForUpdatesAutomatically: true,
@@ -68,6 +71,7 @@ class AppSettings {
   final Appearance appearance;
   final bool sidebarCollapsed;
   final bool meadowPausesWhenInactive;
+  final SeasonPick meadowSeasonPick;
   final bool keepAllMediaOnDevice;
   final bool allowMobileDataForMedia;
   final bool checkForUpdatesAutomatically;
@@ -91,6 +95,7 @@ class AppSettings {
     Appearance? appearance,
     bool? sidebarCollapsed,
     bool? meadowPausesWhenInactive,
+    SeasonPick? meadowSeasonPick,
     bool? keepAllMediaOnDevice,
     bool? allowMobileDataForMedia,
     bool? checkForUpdatesAutomatically,
@@ -119,6 +124,7 @@ class AppSettings {
       sidebarCollapsed: sidebarCollapsed ?? this.sidebarCollapsed,
       meadowPausesWhenInactive:
           meadowPausesWhenInactive ?? this.meadowPausesWhenInactive,
+      meadowSeasonPick: meadowSeasonPick ?? this.meadowSeasonPick,
       keepAllMediaOnDevice: keepAllMediaOnDevice ?? this.keepAllMediaOnDevice,
       allowMobileDataForMedia:
           allowMobileDataForMedia ?? this.allowMobileDataForMedia,
@@ -154,6 +160,7 @@ class AppSettings {
           appearance == other.appearance &&
           sidebarCollapsed == other.sidebarCollapsed &&
           meadowPausesWhenInactive == other.meadowPausesWhenInactive &&
+          meadowSeasonPick == other.meadowSeasonPick &&
           keepAllMediaOnDevice == other.keepAllMediaOnDevice &&
           allowMobileDataForMedia == other.allowMobileDataForMedia &&
           checkForUpdatesAutomatically == other.checkForUpdatesAutomatically &&
@@ -178,6 +185,7 @@ class AppSettings {
     appearance,
     sidebarCollapsed,
     meadowPausesWhenInactive,
+    meadowSeasonPick,
     keepAllMediaOnDevice,
     allowMobileDataForMedia,
     checkForUpdatesAutomatically,
@@ -200,6 +208,7 @@ class AppSettings {
       'onboardingStatus: $onboardingStatus, appearance: $appearance, '
       'sidebarCollapsed: $sidebarCollapsed, '
       'meadowPausesWhenInactive: $meadowPausesWhenInactive, '
+      'meadowSeasonPick: $meadowSeasonPick, '
       'keepAllMediaOnDevice: $keepAllMediaOnDevice, '
       'allowMobileDataForMedia: $allowMobileDataForMedia, '
       'checkForUpdatesAutomatically: $checkForUpdatesAutomatically, '

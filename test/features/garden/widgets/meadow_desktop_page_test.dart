@@ -20,7 +20,7 @@ import 'package:field_notes/features/garden/widgets/meadow_year_picker.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -31,6 +31,7 @@ import '../support/garden_harness.dart';
 import 'package:field_notes/state/repository_providers.dart';
 
 import '../../settings/support/fake_settings_repository.dart';
+import '../../../support/tooltip_finder.dart';
 
 const Size _window = Size(1140, 820);
 const int _buildFrames = 6000;
@@ -170,9 +171,9 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byTooltip('Your meadows, year by year (← →)'), findsOneWidget);
-    expect(find.byTooltip('Your year, day by day (D)'), findsOneWidget);
-    expect(find.byTooltip('Full screen (F)'), findsOneWidget);
+    expect(findTooltip('Your meadows, year by year (← →)'), findsOneWidget);
+    expect(findTooltip('Your year, day by day (D)'), findsOneWidget);
+    expect(findTooltip('Full screen (F)'), findsOneWidget);
     expect(find.textContaining('sunset'), findsOneWidget);
     expect(find.byKey(meadowStudyPanelKey), findsNothing);
     expect(find.text(meadowPlayTheDayLabel), findsNothing);
@@ -181,7 +182,7 @@ void main() {
         .read(meadowViewStateProvider.notifier)
         .openYear(2025, currentYear: 2026);
     await _settle(tester);
-    expect(find.byTooltip(meadowBackLabel), findsOneWidget);
+    expect(findTooltip(meadowBackLabel), findsOneWidget);
     expect(find.text('meadow study'), findsNothing);
     expect(find.text('your 2025 meadow'), findsOneWidget);
     expect(find.byType(GardenSkyClock), findsNothing);
@@ -196,8 +197,8 @@ void main() {
     for (int index = 1; index < study.length; index++) {
       expect(study[index].left, greaterThan(study[index - 1].right));
     }
-    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
-    expect(find.byTooltip(meadowReplayLabel), findsOneWidget);
+    expect(findTooltip(meadowPlayTheDayLabel), findsOneWidget);
+    expect(findTooltip(meadowReplayLabel), findsOneWidget);
     final Rect panel = _rect(tester, meadowStudyPanelKey);
     expect(panel.width, 520);
     expect(panel.center.dx, closeTo(_window.width / 2, 0.5));
@@ -206,7 +207,7 @@ void main() {
     expect(find.text('Grown through'), findsOneWidget);
     expect(_rect(tester, meadowHourSliderKey).height, 22);
 
-    await tester.tap(find.byTooltip(meadowBackLabel));
+    await tester.tap(findTooltip(meadowBackLabel));
     await _settle(tester);
     expect(container.read(meadowViewStateProvider).studyYear, isNull);
 
@@ -269,7 +270,7 @@ void main() {
 
       expect(find.text('Your year, day by day'), findsOneWidget);
       expect(find.text('This year so far'), findsOneWidget);
-      expect(find.byTooltip('Close (Esc)'), findsOneWidget);
+      expect(findTooltip('Close (Esc)'), findsOneWidget);
       expect(_rect(tester, meadowDetailsCloseKey).size, const Size(34, 34));
       expect(
         find.text('So far in 2026 · hover a month to find its flowers'),
@@ -403,7 +404,7 @@ void main() {
       container.read(meadowViewStateProvider).fullScreen,
       isA<MeadowFullScreenRequest>(),
     );
-    expect(find.byTooltip(meadowFullScreenCloseTooltip), findsOneWidget);
+    expect(findTooltip(meadowFullScreenCloseTooltip), findsOneWidget);
     expect(_stage(tester).mode, MeadowSceneMode.full);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
@@ -418,12 +419,12 @@ void main() {
     await tester.pump();
     await tester.pump(meadowFullScreenFade + _frame);
     expect(container.read(meadowViewStateProvider).fullScreen, isNull);
-    expect(find.byTooltip('Full screen (F)'), findsOneWidget);
+    expect(findTooltip('Full screen (F)'), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
     await tester.pump();
     await tester.pump(meadowFullScreenFade + _frame);
-    expect(find.byTooltip(meadowFullScreenCloseTooltip), findsOneWidget);
+    expect(findTooltip(meadowFullScreenCloseTooltip), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     await tester.pump(meadowFullScreenFade + _frame);

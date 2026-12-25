@@ -14,7 +14,7 @@ import 'package:field_notes/features/garden/widgets/meadow_header.dart';
 import 'package:field_notes/features/garden/widgets/meadow_study_controls.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +24,7 @@ import '../support/garden_harness.dart';
 import 'package:field_notes/state/repository_providers.dart';
 
 import '../../settings/support/fake_settings_repository.dart';
+import '../../../support/tooltip_finder.dart';
 
 const Size _phone = Size(384, 832);
 const Size _desk = Size(1140, 820);
@@ -185,9 +186,9 @@ void main() {
     );
 
     await clock(SkyMoment(instant: _noon));
-    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
+    expect(findTooltip(meadowPlayTheDayLabel), findsOneWidget);
     expect(find.text(meadowNowLabel), findsNothing);
-    await tester.tap(find.byTooltip(meadowPlayTheDayLabel));
+    await tester.tap(findTooltip(meadowPlayTheDayLabel));
     expect(pressed, <String>['play']);
 
     await clock(
@@ -197,7 +198,7 @@ void main() {
         fastForwarding: true,
       ),
     );
-    expect(find.byTooltip(meadowPauseLabel), findsOneWidget);
+    expect(findTooltip(meadowPauseLabel), findsOneWidget);
     expect(find.text(meadowNowLabel), findsOneWidget);
     await tester.tap(find.text(meadowNowLabel));
     expect(pressed, <String>['play', 'now']);
@@ -213,14 +214,14 @@ void main() {
     await tester.pump();
     expect(find.byType(MeadowStudyControls), findsOneWidget);
     expect(find.byKey(meadowStudyPlayKey), findsOneWidget);
-    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
+    expect(findTooltip(meadowPlayTheDayLabel), findsOneWidget);
     await tester.tap(find.byKey(meadowStudyPlayKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byTooltip(meadowPauseLabel), findsOneWidget);
+    expect(findTooltip(meadowPauseLabel), findsOneWidget);
     await tester.tap(find.byKey(meadowStudyPlayKey));
     await tester.pump();
-    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
+    expect(findTooltip(meadowPlayTheDayLabel), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
 
     await _pumpGarden(tester, platform: TargetPlatform.android, size: _phone);
@@ -231,7 +232,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(meadowFullScreenPlayKey),
-        matching: find.byTooltip(meadowPlayTheDayLabel),
+        matching: findTooltip(meadowPlayTheDayLabel),
       ),
       findsOneWidget,
     );
@@ -240,7 +241,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(meadowFullScreenPlayKey),
-        matching: find.byTooltip(meadowPauseLabel),
+        matching: findTooltip(meadowPauseLabel),
       ),
       findsOneWidget,
     );

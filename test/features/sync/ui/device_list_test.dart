@@ -7,7 +7,7 @@ import 'package:field_notes/design/feedback/feedback.dart';
 import 'package:field_notes/features/sync/ui/device_list.dart';
 import 'package:field_notes/state/database_provider.dart';
 import 'package:field_notes/state/sync_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';

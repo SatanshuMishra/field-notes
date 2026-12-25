@@ -1,15 +1,17 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
 import 'package:field_notes/design/focus/keyboard_focus_builder.dart';
+import 'package:field_notes/design/icons/meadow_glyphs.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
+import 'package:field_notes/domain/settings/season_pick.dart';
 
 const Color meadowCream = Color.fromRGBO(251, 243, 228, 1);
 const Color meadowKickerInk = Color.fromRGBO(246, 201, 184, 1);
@@ -19,6 +21,7 @@ const Color meadowGlassEdge = Color.fromRGBO(255, 250, 240, 0.24);
 const Color meadowGlassHighlight = Color.fromRGBO(255, 255, 255, 0.14);
 const Color meadowPopoverScrim = Color.fromRGBO(20, 14, 8, 0.2);
 const Color meadowRowSelected = Color.fromRGBO(255, 250, 240, 0.18);
+const Color meadowRowChosen = Color.fromRGBO(20, 14, 8, 0.32);
 const Color meadowTextShadow = Color.fromRGBO(0, 0, 0, 0.4);
 const Cubic meadowEase = Cubic(0.2, 0.8, 0.2, 1);
 const Duration meadowPopoverRise = Duration(milliseconds: 200);
@@ -39,6 +42,36 @@ const ValueKey<String> meadowPopoverScrimKey = ValueKey<String>(
   'meadow-popover-scrim',
 );
 const ValueKey<String> meadowPopoverKey = ValueKey<String>('meadow-popover');
+const ValueKey<String> meadowSeasonButtonKey = ValueKey<String>(
+  'meadow-season-button',
+);
+const String meadowSeasonTooltip = 'Season';
+const String meadowSeasonHeading = 'season';
+const double meadowSeasonTarget = 44;
+
+String meadowSeasonChoiceLabel(SeasonPick pick) => switch (pick) {
+  SeasonPick.followsYear => 'Follows the year',
+  SeasonPick.spring => 'Spring',
+  SeasonPick.summer => 'Summer',
+  SeasonPick.autumn => 'Autumn',
+  SeasonPick.winter => 'Winter',
+};
+
+String meadowSeasonControlLabel(SeasonPick pick) =>
+    '$meadowSeasonTooltip, ${meadowSeasonChoiceLabel(pick)}';
+
+final Path meadowSeasonLeaf = Path()
+  ..moveTo(5, 19)
+  ..cubicTo(5, 10, 10, 5, 19, 5)
+  ..cubicTo(19, 14, 14, 19, 5, 19)
+  ..close()
+  ..moveTo(5, 19)
+  ..lineTo(13, 11);
+
+final Path _choiceCheck = Path()
+  ..moveTo(5, 12.5)
+  ..lineTo(10, 17)
+  ..lineTo(19, 7);
 
 const List<BoxShadow> _popoverShadows = <BoxShadow>[
   BoxShadow(
@@ -120,24 +153,22 @@ class MeadowGlass extends StatelessWidget {
         shadows: shadows,
         borderRadius: borderRadius,
       ),
-      child: ClipRRect(
+      child: SharedBackdropPane(
         borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: meadowGlassFilter(blur),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: fill,
-              border: border,
+        fallback: meadowGlassFilter(blur),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: fill,
+            border: border,
+            borderRadius: borderRadius,
+          ),
+          child: CustomPaint(
+            painter: GlassHighlightPainter(
+              color: meadowGlassHighlight,
               borderRadius: borderRadius,
+              insets: border.dimensions as EdgeInsets,
             ),
-            child: CustomPaint(
-              painter: GlassHighlightPainter(
-                color: meadowGlassHighlight,
-                borderRadius: borderRadius,
-                insets: border.dimensions as EdgeInsets,
-              ),
-              child: Padding(padding: padding, child: child),
-            ),
+            child: Padding(padding: padding, child: child),
           ),
         ),
       ),
@@ -478,18 +509,57 @@ class MeadowRise extends StatelessWidget {
   }
 }
 
+class MeadowSeasonChoices extends StatelessWidget {
+  const MeadowSeasonChoices({
+    super.key,
+    required this.pick,
+    required this.compact,
+    required this.onPick,
+  });
+
+  final SeasonPick pick;
+  final bool compact;
+  final ValueChanged<SeasonPick> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (int index = 0; index < SeasonPick.values.length; index++)
+          Padding(
+            padding: EdgeInsets.only(top: index == 0 ? 0 : 2),
+            child: MeadowTimeRow(
+              label: meadowSeasonChoiceLabel(SeasonPick.values[index]),
+              compact: compact,
+              height: compact ? null : meadowSeasonTarget,
+              selectedFill: meadowRowChosen,
+              selected: SeasonPick.values[index] == pick,
+              onPressed: () => onPick(SeasonPick.values[index]),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class MeadowTimeRow extends StatelessWidget {
   const MeadowTimeRow({
     super.key,
     required this.label,
-    required this.sub,
+    this.sub,
     required this.selected,
     required this.onPressed,
     required this.compact,
+    this.height,
+    this.selectedFill = meadowRowSelected,
   });
 
   final String label;
-  final String sub;
+  final String? sub;
+  final double? height;
+  final Color selectedFill;
   final bool selected;
   final VoidCallback onPressed;
   final bool compact;
@@ -512,9 +582,10 @@ class MeadowTimeRow extends StatelessWidget {
       opacity: 0.72,
       weight: FontWeight.w500,
     );
+    final String? sub = this.sub;
     return Pressable(
       inMutuallyExclusiveGroup: true,
-      label: '$label, $sub',
+      label: sub == null ? label : '$label, $sub',
       selected: selected,
       onPressed: onPressed,
       surface: FocusRingSurface.dark,
@@ -523,9 +594,7 @@ class MeadowTimeRow extends StatelessWidget {
       paintsHover: false,
       builder: (BuildContext context, bool hovered) => DecoratedBox(
         decoration: BoxDecoration(
-          color: selected
-              ? meadowRowSelected
-              : meadowGlassWhite(hovered ? 0.1 : 0),
+          color: selected ? selectedFill : meadowGlassWhite(hovered ? 0.1 : 0),
           borderRadius: radius,
         ),
         child: HoverFill(
@@ -533,7 +602,7 @@ class MeadowTimeRow extends StatelessWidget {
           hovered: hovered,
           borderRadius: radius,
           child: SizedBox(
-            height: compact ? meadowPhoneControlHeight : 36,
+            height: height ?? (compact ? meadowPhoneControlHeight : 36),
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 12),
               child: Row(
@@ -547,7 +616,15 @@ class MeadowTimeRow extends StatelessWidget {
                       style: name,
                     ),
                   ),
-                  Text(sub, maxLines: 1, softWrap: false, style: note),
+                  if (sub != null)
+                    Text(sub, maxLines: 1, softWrap: false, style: note)
+                  else if (selected)
+                    MeadowGlyph(
+                      path: _choiceCheck,
+                      size: compact ? 16 : 14,
+                      color: meadowCream,
+                      stroke: 2.6,
+                    ),
                 ],
               ),
             ),

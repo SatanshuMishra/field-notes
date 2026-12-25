@@ -2,7 +2,7 @@ import 'package:field_notes/design/flowers/flowers.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/calendar/model/calendar_month.dart';
 import 'package:field_notes/features/calendar/widgets/calendar_day_cell.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _host(Widget child) => MaterialApp(

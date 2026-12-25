@@ -8,7 +8,7 @@ import 'package:field_notes/domain/services/capture_service.dart';
 import 'package:field_notes/domain/services/draft_store.dart';
 import 'package:field_notes/domain/services/media_store.dart';
 import 'package:field_notes/domain/services/note_writer.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 AppDatabase newTestDatabase() => AppDatabase(NativeDatabase.memory());
 

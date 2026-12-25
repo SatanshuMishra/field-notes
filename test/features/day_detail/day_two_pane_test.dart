@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +40,7 @@ import '../notes/support/notes_harness.dart'
     show FakeNoteMediaResolver, availablePhoto, photoIdA, photoLine, prefixOf;
 import 'support/day_detail_harness.dart'
     show FakeJournalRepository, FakeMediaStore, blobOf;
+import '../../support/tooltip_finder.dart';
 
 const Size _window = Size(1440, 900);
 const String _date = '2026-07-19';
@@ -403,7 +404,7 @@ void main() {
     await _openDay(tester, entries: _notes(), mood: Mood.calm);
     await _tapCard(tester, 'note-2');
 
-    final Finder openFull = _inPane(find.byTooltip(logActionsOpenTooltip));
+    final Finder openFull = _inPane(findTooltip(logActionsOpenTooltip));
     expect(openFull, findsOneWidget);
     expect(
       tester.getTopRight(openFull).dx,

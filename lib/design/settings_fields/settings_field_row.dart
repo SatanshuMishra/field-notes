@@ -4,7 +4,7 @@ import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/format/text_extent.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../tokens/tokens.dart';
 import 'settings_gutter.dart';

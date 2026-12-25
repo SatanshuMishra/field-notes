@@ -20,13 +20,14 @@ import 'package:field_notes/features/garden/widgets/meadow_header.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:field_notes/state/shell_navigation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/garden_harness.dart';
+import '../../../support/tooltip_finder.dart';
 
 const int _meadowKey = 20250630;
 const int _buildFrames = 6000;
@@ -267,8 +268,8 @@ void main() {
     expect(find.text('meadow study'), findsNothing);
     expect(find.text('your 2024 meadow'), findsNothing);
     expect(find.byKey(meadowFullScreenPlayKey), findsOneWidget);
-    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
-    expect(find.byTooltip('Leave full screen (F)'), findsOneWidget);
+    expect(findTooltip(meadowPlayTheDayLabel), findsOneWidget);
+    expect(findTooltip('Leave full screen (F)'), findsOneWidget);
 
     await tester.tap(find.byKey(meadowFullScreenCloseKey));
     await _settleClose(tester);
@@ -518,7 +519,7 @@ void main() {
       compact: true,
     );
     expect(_stage(tester).sky.sunAltitude, _skyAt(_todayAt(360)).sunAltitude);
-    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
+    expect(findTooltip(meadowPlayTheDayLabel), findsOneWidget);
     expect(
       tester.getSize(find.byKey(meadowFullScreenPlayKey)),
       const Size(48, 48),
@@ -526,7 +527,7 @@ void main() {
 
     await tester.tap(find.byKey(meadowFullScreenPlayKey));
     await tester.pump();
-    expect(find.byTooltip(meadowPauseLabel), findsOneWidget);
+    expect(findTooltip(meadowPauseLabel), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 500));
     expect(_stage(tester).sky.sunAltitude, _skyAt(_todayAt(390)).sunAltitude);
     expect(_stage(tester).morning, _morningAt(_todayAt(390)));
@@ -534,7 +535,7 @@ void main() {
 
     await tester.tap(find.byKey(meadowFullScreenPlayKey));
     await tester.pump();
-    expect(find.byTooltip(meadowPlayTheDayLabel), findsOneWidget);
+    expect(findTooltip(meadowPlayTheDayLabel), findsOneWidget);
     final double paused = _stage(tester).sky.sunAltitude;
     await tester.pump(const Duration(milliseconds: 500));
     expect(_stage(tester).sky.sunAltitude, paused);

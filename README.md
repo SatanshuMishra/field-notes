@@ -122,7 +122,7 @@ The copy of Field Notes from Google Play leaves out sync.
 
 Field Notes is a [Flutter](https://flutter.dev) app.
 
-1. Install Flutter 3.47.5 or newer, along with the tools for the platform you are building for: Xcode on a Mac, Visual Studio with the Desktop development with C++ workload on Windows, or Android Studio with the Android SDK for Android. The noise filter for voice recordings is built from C source, so a C compiler is needed too; Xcode and Visual Studio include one.
+1. Install Flutter 3.50.4 or newer, along with the tools for the platform you are building for: Xcode on a Mac, Visual Studio with the Desktop development with C++ workload on Windows, or Android Studio with the Android SDK for Android. The noise filter for voice recordings is built from C source, so a C compiler is needed too; Xcode and Visual Studio include one.
 2. Fetch the dependencies:
 
    ```sh

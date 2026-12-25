@@ -119,7 +119,7 @@ List<HandDrawnMark> handDrawnBloom(
 class _HandDrawing {
   _HandDrawing({required this.seed, required this.amount})
     : _counter = seed,
-      _lengthCoin = _mulberry32(seed * 31 + 5);
+      _lengthCoin = handDrawnRandom(seed * 31 + 5);
 
   final int seed;
   final double amount;
@@ -147,14 +147,14 @@ class _HandDrawing {
         marks.add(
           HandDrawnMark(
             path: outline.closed
-                ? _wash(
+                ? handDrawnWash(
                     points,
                     seed: _nextSeed(),
                     rough: math.min(0.5, size * 0.025) * amount,
                     dx: tiny ? 0 : off * 0.9,
                     dy: tiny ? 0 : -off * 0.75,
                   )
-                : _wash(
+                : handDrawnWash(
                     points,
                     seed: _nextSeed(),
                     rough: math.min(0.4, size * 0.02) * amount,
@@ -185,7 +185,7 @@ class _HandDrawing {
     double size,
   ) {
     final int n = points.length;
-    final int k0 = (_mulberry32(_nextSeed())() * n).floor();
+    final int k0 = (handDrawnRandom(_nextSeed())() * n).floor();
     final int half = n ~/ 2 + 1;
     Offset around(int i) => points[((k0 + i) % n + n) % n];
     final List<Offset> first = <Offset>[
@@ -199,7 +199,7 @@ class _HandDrawing {
       if (stroke.length > 1) {
         marks.add(
           HandDrawnMark(
-            path: _pen(
+            path: handDrawnPen(
               stroke,
               width: penWidth,
               seed: _nextSeed(),
@@ -235,7 +235,7 @@ class _HandDrawing {
     };
     marks.add(
       HandDrawnMark(
-        path: _pen(
+        path: handDrawnPen(
           points,
           width: penWidth,
           seed: _nextSeed(),
@@ -252,7 +252,7 @@ class _HandDrawing {
   }
 
   List<double> _jitter(int index, double cx, double ry) {
-    final double Function() r = _mulberry32(
+    final double Function() r = handDrawnRandom(
       (seed * 977 + index * 131 + cx * 7 + ry * 13).round(),
     );
     final double a = (r() - 0.5) * 0.11 * amount;
@@ -385,7 +385,7 @@ const int _mask32 = 0xFFFFFFFF;
 
 int _imul(int a, int b) => (a * b) & _mask32;
 
-double Function() _mulberry32(int seed) {
+double Function() handDrawnRandom(int seed) {
   int state = seed & _mask32;
   return () {
     state = (state + 0x6D2B79F5) & _mask32;
@@ -399,7 +399,7 @@ double Function() _mulberry32(int seed) {
 typedef _Noise = double Function(double s, double wavelength);
 
 _Noise _noise(int seed) {
-  final double Function() r = _mulberry32(seed);
+  final double Function() r = handDrawnRandom(seed);
   final List<(double, double)> waves = <(double, double)>[
     for (int i = 0; i < 4; i++) (r() * 6.283, 0.6 + r() * 0.8),
   ];
@@ -478,7 +478,7 @@ Offset _unitTangent(Offset a, Offset b) {
 
 const double _nib = -0.7;
 
-Path _pen(
+Path handDrawnPen(
   List<Offset> points, {
   required double width,
   required int seed,
@@ -532,7 +532,7 @@ Path _pen(
   return _smoothClosed(<Offset>[...thinned(left), ...thinned(right).reversed]);
 }
 
-Path _wash(
+Path handDrawnWash(
   List<Offset> points, {
   required int seed,
   required double rough,

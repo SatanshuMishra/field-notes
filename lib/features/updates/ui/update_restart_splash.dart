@@ -6,7 +6,7 @@ import 'package:field_notes/domain/mood/flower_kind.dart';
 import 'package:field_notes/domain/updates/updates.dart';
 import 'package:field_notes/features/updates/update_controller.dart';
 import 'package:field_notes/features/updates/update_wording.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const Key updateRestartSplashKey = ValueKey<String>('update-restart-splash');

@@ -7,7 +7,7 @@ import 'package:field_notes/features/capture/text/text_composer_sheet.dart';
 import 'package:field_notes/features/today/today_providers.dart';
 import 'package:field_notes/state/draft_provider.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show MaterialApp, ThemeData;
+import 'package:material_ui/material_ui.dart' show MaterialApp, ThemeData;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:field_notes/design/feedback/feedback.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/domain/models/models.dart';
+import 'package:field_notes/domain/settings/season_pick.dart';
 import 'package:field_notes/features/settings/settings_providers.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
@@ -262,6 +263,9 @@ class _GardenScreenState extends ConsumerState<GardenScreen> {
       ),
       nextYear: _nextYearRowFor(yearMoment),
       panToGrown: _panToGrown,
+      seasonPick: meadowSeasonPickOf(ref),
+      onSeasonPick: (SeasonPick pick) =>
+          unawaited(saveMeadowSeasonPick(context, ref, pick)),
       onNow: sky.now,
       onFastForward: sky.toggleFastForward,
       onPickYear: (int year) => view.openYear(year, currentYear: currentYear),

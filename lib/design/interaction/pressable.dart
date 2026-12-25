@@ -1,7 +1,7 @@
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const ValueKey<String> pressableHoverFillKey = ValueKey<String>(
   'pressable-hover-fill',

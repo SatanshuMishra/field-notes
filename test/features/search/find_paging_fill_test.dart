@@ -1,7 +1,7 @@
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/search/find_filter.dart';
 import 'package:field_notes/features/search/find_results_list.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/search_harness.dart';

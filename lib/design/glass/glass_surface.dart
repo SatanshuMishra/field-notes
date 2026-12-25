@@ -2,9 +2,10 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../tokens/tokens.dart';
+import 'shared_backdrop.dart';
 
 @immutable
 final class GlassColors {
@@ -180,10 +181,16 @@ List<double> _saturationMatrix(double saturation) => <double>[
 ui.ImageFilter glassBackdropFilterAt(
   double strength, {
   double saturation = glassSaturation,
+  double blurScale = 1,
+  TileMode? tileMode,
 }) {
-  final double sigma = glassBlurSigma * strength;
+  final double sigma = glassBlurSigma * strength * blurScale;
   return ui.ImageFilter.compose(
-    outer: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+    outer: ui.ImageFilter.blur(
+      sigmaX: sigma,
+      sigmaY: sigma,
+      tileMode: tileMode,
+    ),
     inner: ColorFilter.matrix(
       _saturationMatrix(1 + (saturation - 1) * strength),
     ),
@@ -229,10 +236,13 @@ class GlassSurface extends StatelessWidget {
     final BoxBorder edge =
         border ?? Border.all(color: colors.border, width: glassBorderWidth);
 
-    final ui.ImageFilter filter =
-        shown < 1 || colors.saturation != glassSaturation
-        ? glassBackdropFilterAt(shown, saturation: colors.saturation)
-        : glassBackdropFilter;
+    final bool full = shown >= 1 && colors.saturation == glassSaturation;
+    final ui.ImageFilter filter = full
+        ? glassBackdropFilter
+        : glassBackdropFilterAt(shown, saturation: colors.saturation);
+    final SharedBackdropState? shared = full
+        ? SharedBackdrop.maybeOf(context)
+        : null;
     final Widget face = Opacity(
       opacity: shown,
       child: DecoratedBox(
@@ -251,7 +261,9 @@ class GlassSurface extends StatelessWidget {
         ),
       ),
     );
-    Widget blurBehind(Widget front) => grouped
+    Widget blurBehind(Widget front) => shared != null && shared.holdsCopy
+        ? SharedBackdropPaint(copy: shared.copy, child: front)
+        : grouped
         ? BackdropFilter.grouped(
             enabled: shown > 0,
             filter: filter,

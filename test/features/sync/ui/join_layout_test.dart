@@ -14,7 +14,7 @@ import 'package:field_notes/features/sync/ui/pairing_word_fields.dart';
 import 'package:field_notes/features/sync/ui/server_address_field.dart';
 import 'package:field_notes/features/sync/ui/start_sync_flow.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

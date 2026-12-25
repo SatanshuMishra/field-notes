@@ -1,7 +1,7 @@
 import 'package:field_notes/design/widgets/icon_sticker_button.dart';
 import 'package:field_notes/features/capture/video/video_recorder_sheet.dart';
 import 'package:field_notes/features/capture/video/video_shutter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'video_test_support.dart';

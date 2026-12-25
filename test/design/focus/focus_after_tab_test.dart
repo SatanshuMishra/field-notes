@@ -6,7 +6,7 @@ import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/features/note_engine/editor/note_editor_controller.dart';
 import 'package:field_notes/features/note_engine/editor/note_editor_view.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

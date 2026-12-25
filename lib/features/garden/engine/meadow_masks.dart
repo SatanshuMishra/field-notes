@@ -1,20 +1,42 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:field_notes/features/garden/engine/meadow_ink.dart';
 import 'package:field_notes/features/garden/scene/meadow_grass.dart';
 import 'package:field_notes/features/garden/scene/meadow_pacer.dart';
 import 'package:field_notes/features/garden/scene/meadow_palette.dart';
 import 'package:field_notes/features/garden/scene/meadow_terrain.dart';
 import 'package:field_notes/features/garden/scene/meadow_world.dart';
 import 'package:field_notes/features/garden/sky/sky_scene.dart';
-import 'package:flutter/foundation.dart';
 
-const int meadowLayerBudget = 40000000;
-const int meadowLayerPageBudget = 22000000;
+const int meadowMaskBytesPerPixel = 4;
+const int meadowHorizonChannel = 0;
+const int meadowHighLeftChannel = 1;
+const int meadowHighRightChannel = 2;
+const int meadowMassifLeftChannel = 0;
+const int meadowMassifRightChannel = 1;
+const int meadowLandChannel = 2;
+const int meadowDeepChannel = 0;
+const int meadowShallowChannel = 1;
+const int meadowRippleChannel = 2;
+const int meadowSheetChannel = 0;
+const int meadowGlossChannel = 1;
+const double meadowReflectionBlurX = 1.8;
+const double meadowReflectionBlurY = 0.8;
+const double meadowReflectionOpacity = 0.72;
+const double meadowReflectionLift = 3;
+const double meadowReflectionFade = 80;
+const double meadowFresnelReach = 70;
+const double meadowWaterStopShare = 0.7;
+const double meadowDeepOpacity = 0.32;
+const double meadowShallowOpacity = 0.42;
+const double meadowWaterFloor = 640;
+const int meadowAtlasPad = 4;
+const double meadowStarCellLeast = 4;
+const double meadowStarRadiusMost = 2;
+const double meadowStarCoverReach = 0.75;
 
-const int _bytesPerPixel = 4;
-const int _fitSteps = 32;
-const double _minimumDensity = 0.05;
 const double _edge = 2;
 const double _grassGap = 40;
 const double _streamRows = 48;
@@ -24,19 +46,8 @@ const double _slabRows = 12;
 const double _slabSpill = 2;
 const double _slabKeyLift = 2.5;
 const double _mountainFloor = 350;
-const double _waterFloor = 640;
 const double _groundGradientTop = 300;
 const double _bankBlur = 1.2;
-const double _reflectionBlurX = 1.8;
-const double _reflectionBlurY = 0.8;
-const double _reflectionOpacity = 0.72;
-const double _reflectionLift = 3;
-const double _reflectionFade = 80;
-const double _screenShades = 255;
-const double _fresnelReach = 70;
-const double _waterStopShare = 0.7;
-const double _deepOpacity = 0.32;
-const double _shallowOpacity = 0.42;
 const double _blurReach = 4;
 const int _spriteSheetWidth = 1024;
 const int _spritePad = 2;
@@ -66,15 +77,23 @@ const double _outerBankOpacity = 0.32;
 const Color _bankStrip = Color(0xFF857A52);
 const double _bankStripOpacity = 0.62;
 
-const List<double> _reflectionStops = <double>[0, 0.6, 1];
-const List<double> _reflectionAlphas = <double>[1, 0.7, 0];
-const List<double> _fresnelStops = <double>[0, 0.55, 1];
-const List<double> _fresnelAlphas = <double>[0.12, 0.5, 0.9];
-
 const Rect _world = Rect.fromLTWH(0, 0, meadowWorldWidth, meadowWorldHeight);
+const int _ridgeSeed = 101;
+const int _stoneSeed = 211;
+const int _reedSeed = 307;
+const int _spruceSeed = 401;
+const int _cloudSeed = 503;
+const int _treeSeed = 1009;
+const int _seedStride = 7919;
+const double _cloudInkWeight = 1.6;
+const double _ridgeInkWeight = 0.9;
+const double _ridgeInkStrength = 0.45;
 
-class MeadowImage {
-  const MeadowImage({required this.image, required this.rect});
+bool _takesInk(MeadowShape shape) =>
+    shape.strokeWidth == null && !shape.onlyOver && shape.opacity >= 1;
+
+class MeadowMask {
+  const MeadowMask({required this.image, required this.rect});
 
   final Image image;
   final Rect rect;
@@ -83,10 +102,36 @@ class MeadowImage {
       Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
 }
 
-class MeadowStreakStrip {
-  const MeadowStreakStrip({
+class MeadowStarGrid {
+  const MeadowStarGrid({
+    required this.image,
+    required this.rect,
+    required this.columns,
+    required this.rows,
+    required this.layers,
+    required this.cell,
+  });
+
+  final Image image;
+  final Rect rect;
+  final int columns;
+  final int rows;
+  final int layers;
+  final double cell;
+}
+
+class MeadowAtlasSlot {
+  const MeadowAtlasSlot({required this.rect, required this.source});
+
+  final Rect rect;
+  final Rect source;
+}
+
+class MeadowStreakMask {
+  const MeadowStreakMask({
     required this.tile,
-    required this.vertices,
+    required this.positions,
+    required this.texture,
     required this.seconds,
     required this.delay,
     required this.travel,
@@ -94,11 +139,19 @@ class MeadowStreakStrip {
   });
 
   final Image tile;
-  final Vertices vertices;
+  final List<Offset> positions;
+  final List<Offset> texture;
   final double seconds;
   final double delay;
   final double travel;
   final double pixelsPerUnit;
+
+  Vertices tinted(Color colour) => Vertices(
+    VertexMode.triangleStrip,
+    positions,
+    textureCoordinates: texture,
+    colors: List<Color>.filled(positions.length, colour),
+  );
 
   Shader shaderAt(double time) {
     final double cycle = (time + delay) / seconds;
@@ -115,43 +168,33 @@ class MeadowStreakStrip {
   }
 }
 
-sealed class MeadowLandscapeLayer {
-  const MeadowLandscapeLayer();
-}
-
-class MeadowImageLayer extends MeadowLandscapeLayer {
-  const MeadowImageLayer(this.image);
-
-  final MeadowImage image;
-}
-
-class MeadowFallLayer extends MeadowLandscapeLayer {
-  const MeadowFallLayer({
+class MeadowFallMasks {
+  const MeadowFallMasks({
     required this.fall,
     required this.body,
-    required this.streaks,
     required this.pool,
+    required this.streaks,
   });
 
   final MeadowFall fall;
-  final MeadowImage body;
-  final List<MeadowStreakStrip> streaks;
-  final MeadowImage pool;
+  final MeadowMask body;
+  final MeadowMask pool;
+  final List<MeadowStreakMask> streaks;
 }
 
-class MeadowGrassImage {
-  const MeadowGrassImage({required this.band, required this.pieces});
+class MeadowGrassMasks {
+  const MeadowGrassMasks({required this.band, required this.pieces});
 
   final MeadowGrassBand band;
-  final List<MeadowImage> pieces;
+  final List<MeadowMask> pieces;
 
   double get sortKey => band.sortKey;
 
   double get base => band.top + band.height;
 }
 
-class MeadowTreeSlab {
-  const MeadowTreeSlab({
+class MeadowSlabMasks {
+  const MeadowSlabMasks({
     required this.sortKey,
     required this.bounds,
     required this.pieces,
@@ -159,16 +202,16 @@ class MeadowTreeSlab {
 
   final double sortKey;
   final Rect bounds;
-  final List<MeadowImage> pieces;
+  final List<MeadowMask> pieces;
 }
 
-class MeadowSpruceImage {
-  const MeadowSpruceImage({required this.spruce, required this.image});
+class MeadowSpruceMask {
+  const MeadowSpruceMask({required this.spruce, required this.image});
 
   static const double swayRow = 0.96;
 
   final MeadowOldSpruce spruce;
-  final MeadowImage image;
+  final MeadowMask image;
 
   double get sortKey => spruce.y;
 
@@ -178,22 +221,15 @@ class MeadowSpruceImage {
   );
 }
 
-class MeadowCloudImage {
-  const MeadowCloudImage({required this.cloud, required this.image});
-
-  final MeadowCloud cloud;
-  final MeadowImage image;
-}
-
-class MeadowSprite {
-  const MeadowSprite({required this.source, required this.anchor});
+class MeadowMarkSprite {
+  const MeadowMarkSprite({required this.source, required this.anchor});
 
   final Rect source;
   final Offset anchor;
 }
 
-class MeadowWaterSprites {
-  const MeadowWaterSprites({
+class MeadowMarkSprites {
+  const MeadowMarkSprites({
     required this.image,
     required this.density,
     required this.glare,
@@ -204,69 +240,41 @@ class MeadowWaterSprites {
 
   final Image image;
   final double density;
-  final MeadowSprite glare;
-  final List<MeadowSprite> glints;
-  final List<MeadowSprite> flows;
-  final List<MeadowSprite> ripples;
+  final MeadowMarkSprite glare;
+  final List<MeadowMarkSprite> glints;
+  final List<MeadowMarkSprite> flows;
+  final List<MeadowMarkSprite> ripples;
 
-  RSTransform place(MeadowSprite sprite, Offset centre, {double scale = 1}) =>
-      RSTransform.fromComponents(
-        rotation: 0,
-        scale: scale / density,
-        anchorX: sprite.anchor.dx,
-        anchorY: sprite.anchor.dy,
-        translateX: centre.dx,
-        translateY: centre.dy,
-      );
+  RSTransform place(
+    MeadowMarkSprite sprite,
+    Offset centre, {
+    double scale = 1,
+  }) => RSTransform.fromComponents(
+    rotation: 0,
+    scale: scale / density,
+    anchorX: sprite.anchor.dx,
+    anchorY: sprite.anchor.dy,
+    translateX: centre.dx,
+    translateY: centre.dy,
+  );
 }
 
-class MeadowLandMask {
-  const MeadowLandMask({
-    required this.image,
-    required this.rect,
-    required this.filter,
-  });
-
-  final Image image;
-  final Rect rect;
-  final ColorFilter filter;
-
-  void apply(Canvas canvas) {
-    canvas
-      ..save()
-      ..clipRect(rect)
-      ..saveLayer(rect, Paint()..blendMode = BlendMode.dstIn)
-      ..drawImageRect(
-        image,
-        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-        rect,
-        Paint()
-          ..colorFilter = filter
-          ..filterQuality = FilterQuality.low,
-      )
-      ..restore()
-      ..restore();
-    canvas.drawRect(
-      Rect.fromLTRB(
-        rect.left - meadowWorldWidth,
-        rect.top - meadowWorldHeight,
-        rect.right + meadowWorldWidth,
-        rect.top,
-      ),
-      Paint()..blendMode = BlendMode.clear,
-    );
-  }
-}
-
-class MeadowLayers {
-  MeadowLayers({
+class MeadowMasks {
+  MeadowMasks({
     required MeadowTerrain terrain,
     required List<MeadowGrassBand> grass,
     required this.density,
+    this.handDrawn = false,
   }) : _terrain = terrain,
        _plan = _Plan(terrain, grass),
        _items = _mountainItems(terrain.mountains) {
     _frames = _plan.frames(density);
+    _waterTops = List<Image?>.filled(_plan.water.length, null);
+    _waterPacks = List<Image?>.filled(_plan.water.length, null);
+    _fallMasks = List<MeadowFallMasks?>.filled(_plan.falls.length, null);
+    _grassMasks = List<MeadowGrassMasks?>.filled(_plan.grass.length, null);
+    _slabMasks = List<MeadowSlabMasks?>.filled(_plan.slabs.length, null);
+    _cloudImages = List<Image?>.filled(terrain.sky.clouds.length, null);
     _steps = List<void Function()>.unmodifiable(<void Function()>[
       _buildMountainBase,
       _buildNearPack,
@@ -276,8 +284,9 @@ class MeadowLayers {
       for (int i = 0; i < _plan.water.length; i++) ...<void Function()>[
         () => _buildWaterTop(i),
         () => _buildWaterPack(i),
-        () => _buildWaterShape(i),
       ],
+      _packWaterTops,
+      _packWaterPacks,
       for (int i = 0; i < _plan.falls.length; i++)
         for (int part = 0; part < _fallPartCount(_plan.falls[i].fall); part++)
           () => _buildFall(i, part),
@@ -298,55 +307,13 @@ class MeadowLayers {
       if (_plan.spruce != null) _buildSpruce,
       _buildStars,
       for (int i = 0; i < terrain.sky.clouds.length; i++) () => _buildCloud(i),
+      _packClouds,
       _buildSprites,
     ]);
-    _waterTops = List<Image?>.filled(_plan.water.length, null);
-    _waterPacks = List<Image?>.filled(_plan.water.length, null);
-    _waterImages = List<Image?>.filled(_plan.water.length, null);
-    _fallParts = List<_FallParts?>.filled(_plan.falls.length, null);
-    _grassImages = List<MeadowGrassImage?>.filled(_plan.grass.length, null);
-    _slabImages = List<MeadowTreeSlab?>.filled(_plan.slabs.length, null);
-    _cloudImages = List<Image?>.filled(terrain.sky.clouds.length, null);
-    _pieces = List<(_Piece, int)>.unmodifiable(<(_Piece, int)>[
-      (_Piece.mountains, 0),
-      for (int i = 0; i < _waterImages.length; i++) (_Piece.water, i),
-      for (int i = 0; i < _fallParts.length; i++) (_Piece.fall, i),
-      for (int i = 0; i < _cloudImages.length; i++) (_Piece.cloud, i),
-    ]);
-    _drawn = List<List<Object>?>.filled(_pieces.length, null);
-    _stale = List<bool>.filled(_pieces.length, false);
-  }
-
-  static int bytesAt({
-    required MeadowTerrain terrain,
-    required List<MeadowGrassBand> grass,
-    required double density,
-  }) => _Plan(terrain, grass).frames(density).bytes;
-
-  static double fitDensity({
-    required MeadowTerrain terrain,
-    required List<MeadowGrassBand> grass,
-    required double density,
-    required int maxBytes,
-  }) {
-    final _Plan plan = _Plan(terrain, grass);
-    if (plan.frames(density).bytes <= maxBytes) {
-      return density;
-    }
-    double low = _minimumDensity;
-    double high = density;
-    for (int i = 0; i < _fitSteps; i++) {
-      final double middle = (low + high) / 2;
-      if (plan.frames(middle).bytes <= maxBytes) {
-        low = middle;
-      } else {
-        high = middle;
-      }
-    }
-    return low;
   }
 
   final double density;
+  final bool handDrawn;
   final MeadowTerrain _terrain;
   final _Plan _plan;
   final List<_Item> _items;
@@ -356,153 +323,111 @@ class MeadowLayers {
   final Set<Image> _held = <Image>{};
   final List<Image> _parts = <Image>[];
   int _next = 0;
-  int _geometryRecordings = 0;
+  int _imagesMade = 0;
   bool _disposed = false;
-  MeadowPalette? _palette;
-  late final List<(_Piece, int)> _pieces;
-  late final List<List<Object>?> _drawn;
-  late final List<bool> _stale;
-  int _last = -1;
-  int _revision = 0;
-  _FallRedraw? _redraw;
 
   Image? _mountainBase;
   Image? _nearPack;
   Image? _farPack;
   Image? _fogPack;
-  Image? _mountainImage;
   Image? _groundImage;
   late final List<Image?> _waterTops;
   late final List<Image?> _waterPacks;
-  late final List<Image?> _waterImages;
-  late final List<_FallParts?> _fallParts;
-  late final List<MeadowGrassImage?> _grassImages;
-  late final List<MeadowTreeSlab?> _slabImages;
-  MeadowSpruceImage? _spruceImage;
-  Image? _starImage;
+  Image? _waterTopAtlas;
+  Image? _waterPackAtlas;
+  List<MeadowAtlasSlot> _waterSlots = const <MeadowAtlasSlot>[];
+  late final List<MeadowFallMasks?> _fallMasks;
+  late final List<MeadowGrassMasks?> _grassMasks;
+  late final List<MeadowSlabMasks?> _slabMasks;
+  MeadowSpruceMask? _spruceMask;
+  MeadowStarGrid? _starGrid;
   late final List<Image?> _cloudImages;
-  MeadowWaterSprites? _sprites;
+  Image? _cloudAtlas;
+  List<MeadowAtlasSlot> _cloudSlots = const <MeadowAtlasSlot>[];
+  MeadowMarkSprites? _sprites;
 
-  int get geometryRecordings => _geometryRecordings;
+  int get imagesMade => _imagesMade;
 
-  int get imageBytes => _held.fold<int>(
+  int get heldBytes => _held.fold<int>(
     0,
     (int total, Image image) =>
-        total + image.width * image.height * _bytesPerPixel,
+        total + image.width * image.height * meadowMaskBytesPerPixel,
   );
 
-  bool get isBuilt => _next >= _steps.length;
+  bool get isBuilt => !_disposed && _next >= _steps.length;
 
-  bool get isReady => !_disposed && isBuilt && !_drawn.contains(null);
+  Rect get mountainRect => _frames.mountain.rect;
 
-  bool get isRecolouring =>
-      !_disposed && isBuilt && (_redraw != null || _nextPiece() != null);
+  Rect get fogRect => _frames.fog.rect;
 
-  int get revision => _revision;
+  Image get mountainBase => _mountainBase!;
 
-  MeadowImage get mountains =>
-      MeadowImage(image: _mountainImage!, rect: _frames.mountain.rect);
+  Image get nearPack => _nearPack!;
 
-  MeadowImage get ground =>
-      MeadowImage(image: _groundImage!, rect: _frames.ground.rect);
+  Image get farPack => _farPack!;
 
-  List<MeadowImage> get water => List<MeadowImage>.unmodifiable(<MeadowImage>[
-    for (int i = 0; i < _frames.water.length; i++)
-      MeadowImage(image: _waterImages[i]!, rect: _frames.water[i].rect),
-  ]);
+  Image get fogPack => _fogPack!;
 
-  List<MeadowFallLayer> get falls =>
-      List<MeadowFallLayer>.unmodifiable(<MeadowFallLayer>[
-        for (int i = 0; i < _plan.falls.length; i++)
-          _fallParts[i]!.layer(_plan.falls[i].fall, _frames.falls[i]),
-      ]);
+  MeadowMask get ground =>
+      MeadowMask(image: _groundImage!, rect: _frames.ground.rect);
 
-  List<MeadowLandscapeLayer> get landscape =>
-      List<MeadowLandscapeLayer>.unmodifiable(<MeadowLandscapeLayer>[
-        MeadowImageLayer(mountains),
-        ...falls,
-        MeadowImageLayer(ground),
-        for (final MeadowImage image in water) MeadowImageLayer(image),
-      ]);
+  double get groundTop => _plan.groundTop;
 
-  List<MeadowGrassImage> get grass =>
-      List<MeadowGrassImage>.unmodifiable(_grassImages.nonNulls);
+  double get lakeFarY => _terrain.water.lakeFarY;
 
-  List<MeadowTreeSlab> get trees =>
-      List<MeadowTreeSlab>.unmodifiable(_slabImages.nonNulls);
+  double get lakeNearY => _terrain.water.lakeNearY;
 
-  MeadowSpruceImage? get spruce => _spruceImage;
+  Image get waterTops => _waterTopAtlas!;
 
-  MeadowImage get stars =>
-      MeadowImage(image: _starImage!, rect: _frames.stars.rect);
+  Image get waterPacks => _waterPackAtlas!;
 
-  List<MeadowCloudImage> get clouds =>
-      List<MeadowCloudImage>.unmodifiable(<MeadowCloudImage>[
-        for (int i = 0; i < _cloudImages.length; i++)
-          MeadowCloudImage(
-            cloud: _terrain.sky.clouds[i],
-            image: MeadowImage(
-              image: _cloudImages[i]!,
-              rect: _frames.clouds[i].rect,
-            ),
-          ),
-      ]);
+  List<MeadowAtlasSlot> get waterSlots => _waterSlots;
 
-  MeadowWaterSprites get sprites => _sprites!;
+  Rect get waterRect =>
+      _union(<Rect>[for (final MeadowAtlasSlot slot in _waterSlots) slot.rect]);
 
-  MeadowLandMask get nightMask => MeadowLandMask(
-    image: _farPack!,
-    rect: _frames.mountain.rect,
-    filter: _channel(meadowNightChannel, _white, 1),
-  );
+  List<MeadowFallMasks> get falls =>
+      List<MeadowFallMasks>.unmodifiable(_fallMasks.nonNulls);
 
-  void maskToWater(Canvas canvas) {
-    final Paint mask = Paint()
-      ..blendMode = BlendMode.dstIn
-      ..filterQuality = FilterQuality.low;
-    canvas.save();
-    for (final MeadowImage tile in water) {
-      canvas
-        ..drawImageRect(tile.image, tile.source, tile.rect, mask)
-        ..clipRect(tile.rect, clipOp: ClipOp.difference, doAntiAlias: false);
-    }
-    canvas
-      ..drawPaint(Paint()..blendMode = BlendMode.clear)
-      ..restore();
+  List<MeadowGrassMasks> get grass =>
+      List<MeadowGrassMasks>.unmodifiable(_grassMasks.nonNulls);
+
+  List<MeadowSlabMasks> get trees =>
+      List<MeadowSlabMasks>.unmodifiable(_slabMasks.nonNulls);
+
+  MeadowSpruceMask? get spruce => _spruceMask;
+
+  MeadowStarGrid get stars => _starGrid!;
+
+  Image get clouds => _cloudAtlas!;
+
+  List<MeadowAtlasSlot> get cloudSlots => _cloudSlots;
+
+  MeadowMarkSprites get sprites => _sprites!;
+
+  List<List<Offset>> get landOutlines => _terrain.sky.nightClip;
+
+  Path get waterPath {
+    final MeadowWater water = _terrain.water;
+    return Path()
+      ..addPath(
+        _paths.polygon(water.lakeOutline, water.lakeOutline),
+        Offset.zero,
+      )
+      ..addPath(_paths.band(water.edgeLeft, water.edgeRight), Offset.zero);
   }
 
   bool step() {
-    if (_disposed) {
+    if (_disposed || isBuilt) {
       return false;
     }
-    if (isBuilt) {
-      _drawNext();
-    } else {
-      _steps[_next]();
-      _next++;
-      if (isBuilt) {
-        _paths.clear();
-      }
-    }
-    return !isBuilt || isRecolouring;
+    _steps[_next]();
+    _next++;
+    return !isBuilt;
   }
 
   void buildAll() {
     while (step()) {}
-  }
-
-  void recolour(MeadowPalette palette) {
-    if (_disposed) {
-      return;
-    }
-    _palette = palette;
-    for (int i = 0; i < _pieces.length; i++) {
-      final List<Object>? drawn = _drawn[i];
-      if (drawn != null &&
-          !_sameOnScreen(drawn, _colours(_pieces[i].$1, palette))) {
-        _stale[i] = true;
-      }
-    }
   }
 
   void dispose() {
@@ -515,53 +440,97 @@ class MeadowLayers {
     }
     _held.clear();
     _parts.clear();
-    _redraw = null;
-    for (final _FallParts? parts in _fallParts) {
-      parts?.dispose();
-    }
     _paths.clear();
   }
 
-  @visibleForTesting
-  Image drawMountainsDirectly(MeadowPalette palette) {
-    _geometryRecordings++;
-    final _Frame frame = _frames.mountain;
-    final _Tint tint = _paletteTint(palette);
-    final Image image = _rasterise(frame, (Canvas canvas) {
-      _toWorld(canvas, frame);
-      for (final _Item item in _items) {
-        switch (item) {
-          case _Range() || _Shapes():
-            _drawFixed(canvas, item, tint);
-          case _Fog(:final MeadowFogBand band):
-            _drawFogBand(
-              canvas,
-              band,
-              palette.fog,
-              palette.fogV * band.strength,
-            );
-          case _Facets(:final MeadowFacets facets):
-            for (final (List<MeadowOutline>, double, double) side
-                in <(List<MeadowOutline>, double, double)>[
-                  (facets.left, palette.litL, palette.shL),
-                  (facets.right, palette.litR, palette.shR),
-                ]) {
-              _drawFacetFill(canvas, frame, side.$1, palette.lit, side.$2, (
-                facets.litTop,
-                facets.litBottom,
-              ));
-              _drawFacetFill(canvas, frame, side.$1, palette.shade, side.$3, (
-                facets.shadeTop,
-                facets.shadeBottom,
-              ));
-            }
-        }
-      }
+  void _packWaterTops() {
+    final List<_Frame> frames = _frames.water;
+    final List<Rect> sources = _stacked(frames);
+    _waterSlots = List<MeadowAtlasSlot>.unmodifiable(<MeadowAtlasSlot>[
+      for (int i = 0; i < frames.length; i++)
+        MeadowAtlasSlot(rect: frames[i].rect, source: sources[i]),
+    ]);
+    _waterTopAtlas = _pack(_waterTops, sources);
+  }
+
+  void _packWaterPacks() {
+    _waterPackAtlas = _pack(_waterPacks, _waterSources);
+  }
+
+  List<Rect> get _waterSources => <Rect>[
+    for (final MeadowAtlasSlot slot in _waterSlots) slot.source,
+  ];
+
+  void _packClouds() {
+    final List<_Frame> frames = _frames.clouds;
+    final List<Rect> sources = _stacked(frames);
+    _cloudSlots = List<MeadowAtlasSlot>.unmodifiable(<MeadowAtlasSlot>[
+      for (int i = 0; i < frames.length; i++)
+        MeadowAtlasSlot(rect: frames[i].rect, source: sources[i]),
+    ]);
+    _cloudAtlas = _pack(_cloudImages, sources);
+  }
+
+  Image _pack(List<Image?> pieces, List<Rect> sources) {
+    final int width = sources
+        .map((Rect source) => source.right.ceil())
+        .fold<int>(1, math.max);
+    final int height = sources
+        .map((Rect source) => source.bottom.ceil())
+        .fold<int>(1, math.max);
+    final PictureRecorder recorder = PictureRecorder();
+    final Canvas canvas = Canvas(
+      recorder,
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+    );
+    for (int i = 0; i < pieces.length; i++) {
+      canvas.drawImage(pieces[i]!, sources[i].topLeft, Paint());
+    }
+    final Picture picture = recorder.endRecording();
+    final Image atlas = _keep(meadowSnapshot(picture, width, height));
+    picture.dispose();
+    for (int i = 0; i < pieces.length; i++) {
+      _release(pieces[i]);
+      pieces[i] = null;
+    }
+    return atlas;
+  }
+
+  void _buildFall(int index, int part) {
+    final _FallFrames frames = _frames.falls[index];
+    final MeadowFall fall = _plan.falls[index].fall;
+    _parts.add(switch (part) {
+      0 => _recordFallBody(fall, frames.body),
+      1 => _record(frames.pool, (Canvas canvas) {
+        _drawShapes(canvas, _poolShapes(fall), _whiteTint);
+      }),
+      _ => _recordStreakTile(fall.streaks[part - 2], frames.streaks[part - 2]),
     });
-    return image;
+    if (_parts.length < _fallPartCount(fall)) {
+      return;
+    }
+    _fallMasks[index] = MeadowFallMasks(
+      fall: fall,
+      body: MeadowMask(image: _parts[0], rect: frames.body.rect),
+      pool: MeadowMask(image: _parts[1], rect: frames.pool.rect),
+      streaks: List<MeadowStreakMask>.unmodifiable(<MeadowStreakMask>[
+        for (int i = 0; i < fall.streaks.length; i++)
+          MeadowStreakMask(
+            tile: _parts[2 + i],
+            positions: _streakStrip(fall.streaks[i].line, frames.streaks[i]).$1,
+            texture: _streakStrip(fall.streaks[i].line, frames.streaks[i]).$2,
+            seconds: fall.streaks[i].period,
+            delay: fall.streaks[i].delay,
+            travel: fall.streaks[i].travel,
+            pixelsPerUnit: frames.streaks[i].pixelsPerUnit,
+          ),
+      ]),
+    );
+    _parts.clear();
   }
 
   Image _keep(Image image) {
+    _imagesMade++;
     _held.add(image);
     return image;
   }
@@ -572,22 +541,29 @@ class MeadowLayers {
     }
   }
 
-  Image _record(_Frame frame, void Function(Canvas canvas) paint) {
-    _geometryRecordings++;
-    return _keep(
-      _rasterise(frame, (Canvas canvas) {
-        _toWorld(canvas, frame);
-        paint(canvas);
-      }),
-    );
-  }
-
+  Image _record(_Frame frame, void Function(Canvas canvas) paint) => _keep(
+    _rasterise(frame, (Canvas canvas) {
+      _toWorld(canvas, frame);
+      paint(canvas);
+    }),
+  );
   void _buildMountainBase() {
     final _Tint tint = _paletteTint(_horizonPalettes.black);
+    final MeadowInk? ink = _inkFor(_ridgeSeed);
     _mountainBase = _record(_frames.mountain, (Canvas canvas) {
       for (final _Item item in _items) {
         if (item is _Range || item is _Shapes) {
           _drawFixed(canvas, item, tint);
+        }
+        if (ink != null && item is _Range) {
+          final MeadowRange range = item.range;
+          ink.outline(
+            canvas,
+            _paths.polygon(range, range.outline),
+            tint(range.topRole, null),
+            weight: _ridgeInkWeight,
+            strength: _ridgeInkStrength,
+          );
         }
       }
     });
@@ -599,17 +575,17 @@ class MeadowLayers {
     final _Tint grey = _greyTint(_horizonPalettes.weights);
     _nearPack = _record(frame, (Canvas canvas) {
       _packBase(canvas, frame.rect);
-      _intoChannel(canvas, frame.rect, _horizonChannel, ratio: true, () {
+      _intoChannel(canvas, frame.rect, meadowHorizonChannel, ratio: true, () {
         for (final _Item item in _items) {
           if (item is _Range || item is _Shapes) {
             _drawFixed(canvas, item, grey);
           }
         }
       });
-      _intoChannel(canvas, frame.rect, _highLeftChannel, () {
+      _intoChannel(canvas, frame.rect, meadowHighLeftChannel, () {
         _drawOverlayMask(canvas, frame, facets, left: true);
       });
-      _intoChannel(canvas, frame.rect, _highRightChannel, () {
+      _intoChannel(canvas, frame.rect, meadowHighRightChannel, () {
         _drawOverlayMask(canvas, frame, facets, left: false);
       });
     });
@@ -620,13 +596,13 @@ class MeadowLayers {
     final int facets = _items.lastIndexWhere((_Item item) => item is _Facets);
     _farPack = _record(frame, (Canvas canvas) {
       _packBase(canvas, frame.rect);
-      _intoChannel(canvas, frame.rect, _massifLeftChannel, () {
+      _intoChannel(canvas, frame.rect, meadowMassifLeftChannel, () {
         _drawOverlayMask(canvas, frame, facets, left: true);
       });
-      _intoChannel(canvas, frame.rect, _massifRightChannel, () {
+      _intoChannel(canvas, frame.rect, meadowMassifRightChannel, () {
         _drawOverlayMask(canvas, frame, facets, left: false);
       });
-      _intoChannel(canvas, frame.rect, meadowNightChannel, () {
+      _intoChannel(canvas, frame.rect, meadowLandChannel, () {
         final Path land = Path();
         for (final List<Offset> outline in _terrain.sky.nightClip) {
           land.addPolygon(outline, true);
@@ -776,33 +752,6 @@ class MeadowLayers {
     );
   }
 
-  void _drawFacetFill(
-    Canvas canvas,
-    _Frame frame,
-    List<MeadowOutline> outlines,
-    Color colour,
-    double opacity,
-    (double, double) fade,
-  ) {
-    if (opacity <= 0 || outlines.isEmpty) {
-      return;
-    }
-    canvas.saveLayer(
-      frame.rect,
-      Paint()..color = Color.fromRGBO(0, 0, 0, opacity),
-    );
-    final Paint paint = Paint()
-      ..shader = Gradient.linear(
-        Offset(0, fade.$1),
-        Offset(0, fade.$2),
-        <Color>[colour, colour.withValues(alpha: 0)],
-      );
-    for (final MeadowOutline outline in outlines) {
-      canvas.drawPath(_paths.of(outline), paint);
-    }
-    canvas.restore();
-  }
-
   void _buildGround() {
     final MeadowGroundDressing ground = _terrain.ground;
     final MeadowWater water = _terrain.water;
@@ -847,8 +796,29 @@ class MeadowLayers {
     final MeadowGroundDressing ground = _terrain.ground;
     _drawShape(canvas, ground.farShore, _ownTint);
     _drawShapes(canvas, ground.streamEdges, _ownTint);
-    _drawShapes(canvas, ground.stones, _ownTint);
-    _drawShapes(canvas, ground.reeds, _ownTint);
+    _drawInkedShapes(canvas, ground.stones, _inkFor(_stoneSeed));
+    _drawInkedShapes(canvas, ground.reeds, _inkFor(_reedSeed));
+  }
+
+  MeadowInk? _inkFor(int seed) => handDrawn ? MeadowInk(seed: seed) : null;
+
+  void _drawInkedShapes(
+    Canvas canvas,
+    Iterable<MeadowShape> shapes,
+    MeadowInk? ink,
+  ) {
+    for (final MeadowShape shape in shapes) {
+      _drawShape(canvas, shape, _ownTint);
+      if (ink == null || !_takesInk(shape)) {
+        continue;
+      }
+      final Path path = _paths.shape(shape);
+      final Color fill = _ownTint(shape.role, shape.colour);
+      if (shape.shade == null) {
+        ink.wash(canvas, path, fill);
+      }
+      ink.outline(canvas, path, fill);
+    }
   }
 
   void _buildWaterTop(int index) {
@@ -861,7 +831,7 @@ class MeadowLayers {
     _waterPacks[index] = _record(frame, (Canvas canvas) {
       final Paint white = Paint()..color = _white;
       _packBase(canvas, frame.rect);
-      _intoChannel(canvas, frame.rect, _deepChannel, () {
+      _intoChannel(canvas, frame.rect, meadowDeepChannel, () {
         _blurred(canvas, frame, _bankBlur, () {
           canvas.drawPath(
             _paths.band(water.innerLeft, water.innerRight),
@@ -869,52 +839,22 @@ class MeadowLayers {
           );
         });
       });
-      _intoChannel(canvas, frame.rect, _shallowChannel, () {
+      _intoChannel(canvas, frame.rect, meadowShallowChannel, () {
         _blurred(canvas, frame, _bankBlur, () {
           canvas
             ..drawPath(_paths.band(water.edgeLeft, water.halfLeft), white)
             ..drawPath(_paths.band(water.halfRight, water.edgeRight), white);
         });
       });
-      _intoChannel(canvas, frame.rect, _rippleChannel, () {
+      _intoChannel(canvas, frame.rect, meadowRippleChannel, () {
         _drawShapes(canvas, _terrain.ground.lakeRipples, _whiteTint);
       });
-    });
-  }
-
-  void _buildWaterShape(int index) {
-    final MeadowWater water = _terrain.water;
-    _waterImages[index] = _record(_frames.water[index], (Canvas canvas) {
-      final Paint white = Paint()..color = _white;
+      canvas.saveLayer(frame.rect, Paint()..blendMode = BlendMode.dstIn);
       canvas
         ..drawPath(_paths.polygon(water.lakeOutline, water.lakeOutline), white)
-        ..drawPath(_paths.band(water.edgeLeft, water.edgeRight), white);
+        ..drawPath(_paths.band(water.edgeLeft, water.edgeRight), white)
+        ..restore();
     });
-  }
-
-  void _buildFall(int index, int part) {
-    final _FallFrames frames = _frames.falls[index];
-    final MeadowFall fall = _plan.falls[index].fall;
-    _parts.add(switch (part) {
-      0 => _recordFallBody(fall, frames.body),
-      1 => _record(frames.pool, (Canvas canvas) {
-        _drawShapes(canvas, _poolShapes(fall), _whiteTint);
-      }),
-      _ => _recordStreakTile(fall.streaks[part - 2], frames.streaks[part - 2]),
-    });
-    if (_parts.length < _fallPartCount(fall)) {
-      return;
-    }
-    _fallParts[index] = _FallParts(
-      bodyPack: _parts[0],
-      pool: _parts[1],
-      tiles: List<Image>.unmodifiable(_parts.sublist(2)),
-      vertices: <Vertices>[
-        for (int i = 0; i < fall.streaks.length; i++)
-          _streakVertices(fall.streaks[i].line, frames.streaks[i]),
-      ],
-    );
-    _parts.clear();
   }
 
   Image _recordFallBody(MeadowFall fall, _Frame frame) {
@@ -939,7 +879,7 @@ class MeadowLayers {
       ..color = _white.withValues(alpha: _glossOpacity);
     return _record(frame, (Canvas canvas) {
       _packBase(canvas, frame.rect);
-      _intoChannel(canvas, frame.rect, _sheetChannel, () {
+      _intoChannel(canvas, frame.rect, meadowSheetChannel, () {
         canvas
           ..drawPath(sheet, fill(_sheetAlphas))
           ..drawPath(
@@ -949,7 +889,7 @@ class MeadowLayers {
               ..blendMode = BlendMode.dstOut,
           );
       });
-      _intoChannel(canvas, frame.rect, _glossChannel, () {
+      _intoChannel(canvas, frame.rect, meadowGlossChannel, () {
         canvas
           ..drawPath(sheet, fill(_sheetGlossAlphas))
           ..drawPath(gloss, glaze);
@@ -958,7 +898,6 @@ class MeadowLayers {
   }
 
   Image _recordStreakTile(MeadowStreak streak, _StreakFrame frame) {
-    _geometryRecordings++;
     final MeadowShape shape = streak.shape;
     final double radius = frame.stroke * frame.density / 2;
     final double along = frame.stroke / 2 * frame.pixelsPerUnit;
@@ -989,7 +928,10 @@ class MeadowLayers {
     );
   }
 
-  Vertices _streakVertices(List<Offset> line, _StreakFrame frame) {
+  (List<Offset>, List<Offset>) _streakStrip(
+    List<Offset> line,
+    _StreakFrame frame,
+  ) {
     final double half = frame.width / frame.density / 2;
     final List<Offset> positions = <Offset>[];
     final List<Offset> texture = <Offset>[];
@@ -1012,10 +954,9 @@ class MeadowLayers {
         ..add(Offset(0, v))
         ..add(Offset(frame.width.toDouble(), v));
     }
-    return Vertices(
-      VertexMode.triangleStrip,
-      positions,
-      textureCoordinates: texture,
+    return (
+      List<Offset>.unmodifiable(positions),
+      List<Offset>.unmodifiable(texture),
     );
   }
 
@@ -1055,11 +996,11 @@ class MeadowLayers {
     if (piece + 1 < plan.pieces.length) {
       return;
     }
-    _grassImages[index] = MeadowGrassImage(
+    _grassMasks[index] = MeadowGrassMasks(
       band: band,
-      pieces: List<MeadowImage>.unmodifiable(<MeadowImage>[
+      pieces: List<MeadowMask>.unmodifiable(<MeadowMask>[
         for (int i = 0; i < plan.pieces.length; i++)
-          MeadowImage(image: _parts[i], rect: frames[i].rect),
+          MeadowMask(image: _parts[i], rect: frames[i].rect),
       ]),
     );
     _parts.clear();
@@ -1071,8 +1012,11 @@ class MeadowLayers {
     if (cluster < plan.clusters.length) {
       _parts.add(
         _record(frames[cluster], (Canvas canvas) {
+          final MeadowInk? ink = _inkFor(
+            _treeSeed + index * _seedStride + cluster,
+          );
           for (final MeadowTree tree in plan.clusters[cluster].trees) {
-            _drawShapes(canvas, tree.art, _ownTint);
+            _drawInkedShapes(canvas, tree.art, ink);
           }
         }),
       );
@@ -1080,12 +1024,12 @@ class MeadowLayers {
     if (cluster + 1 < plan.clusters.length) {
       return;
     }
-    _slabImages[index] = MeadowTreeSlab(
+    _slabMasks[index] = MeadowSlabMasks(
       sortKey: plan.sortKey,
       bounds: plan.bounds,
-      pieces: List<MeadowImage>.unmodifiable(<MeadowImage>[
+      pieces: List<MeadowMask>.unmodifiable(<MeadowMask>[
         for (int i = 0; i < plan.clusters.length; i++)
-          MeadowImage(image: _parts[i], rect: frames[i].rect),
+          MeadowMask(image: _parts[i], rect: frames[i].rect),
       ]),
     );
     _parts.clear();
@@ -1094,12 +1038,12 @@ class MeadowLayers {
   void _buildSpruce() {
     final MeadowOldSpruce spruce = _terrain.forest.oldSpruce!;
     final _Frame frame = _frames.spruce!;
-    _spruceImage = MeadowSpruceImage(
+    _spruceMask = MeadowSpruceMask(
       spruce: spruce,
-      image: MeadowImage(
+      image: MeadowMask(
         image: _record(frame, (Canvas canvas) {
           canvas.translate(spruce.x, spruce.y);
-          _drawShapes(canvas, spruce.artAtOrigin, _ownTint);
+          _drawInkedShapes(canvas, spruce.artAtOrigin, _inkFor(_spruceSeed));
         }),
         rect: frame.rect,
       ),
@@ -1107,18 +1051,54 @@ class MeadowLayers {
   }
 
   void _buildStars() {
-    _starImage = _record(_frames.stars, (Canvas canvas) {
-      for (final MeadowStar star in _terrain.sky.stars) {
-        canvas.drawCircle(
-          star.centre,
-          star.radius,
-          Paint()
-            ..color = MeadowStar.colour.withValues(
-              alpha: MeadowStar.colour.a * star.opacity,
-            ),
-        );
-      }
-    });
+    final Rect area = _plan.stars;
+    final double cell = math.max(
+      meadowStarCellLeast,
+      2 * (meadowStarRadiusMost + meadowStarCoverReach / density),
+    );
+    final int columns = math.max(1, (area.width / cell).ceil());
+    final int rows = math.max(1, (area.height / cell).ceil());
+    final Map<int, int> taken = <int, int>{};
+    final List<(int, int, int, MeadowStar)> placed =
+        <(int, int, int, MeadowStar)>[];
+    for (final MeadowStar star in _terrain.sky.stars) {
+      final Offset local = star.centre - area.topLeft;
+      final int column = (local.dx / cell).floor().clamp(0, columns - 1);
+      final int row = (local.dy / cell).floor().clamp(0, rows - 1);
+      final int key = row * columns + column;
+      final int layer = taken[key] ?? 0;
+      taken[key] = layer + 1;
+      placed.add((column, row, layer, star));
+    }
+    final int layers = taken.values.fold<int>(1, math.max);
+    final PictureRecorder recorder = PictureRecorder();
+    final Canvas canvas = Canvas(recorder);
+    for (final (int column, int row, int layer, MeadowStar star) in placed) {
+      final Offset local = star.centre - area.topLeft;
+      canvas.drawRect(
+        Rect.fromLTWH(column.toDouble(), (layer * rows + row).toDouble(), 1, 1),
+        Paint()
+          ..isAntiAlias = false
+          ..blendMode = BlendMode.src
+          ..color = Color.from(
+            alpha: MeadowStar.colour.a * star.opacity,
+            red: (local.dx / cell - column).clamp(0.0, 1.0),
+            green: (local.dy / cell - row).clamp(0.0, 1.0),
+            blue: (star.radius / meadowStarRadiusMost).clamp(0.0, 1.0),
+          ),
+      );
+    }
+    final Picture picture = recorder.endRecording();
+    final Image image = _keep(meadowSnapshot(picture, columns, rows * layers));
+    picture.dispose();
+    _starGrid = MeadowStarGrid(
+      image: image,
+      rect: Rect.fromLTWH(area.left, area.top, columns * cell, rows * cell),
+      columns: columns,
+      rows: rows,
+      layers: layers,
+      cell: cell,
+    );
   }
 
   void _buildCloud(int index) {
@@ -1132,17 +1112,32 @@ class MeadowLayers {
       for (final MeadowEllipse puff in cloud.puffs) {
         canvas.drawPath(_paths.of(puff), white);
       }
+      final MeadowInk? ink = _inkFor(_cloudSeed + index);
+      if (ink != null) {
+        Path? outline;
+        for (final MeadowEllipse puff in cloud.puffs) {
+          final Path shape = _paths.of(puff);
+          outline = outline == null
+              ? shape
+              : Path.combine(PathOperation.union, outline, shape);
+        }
+        if (outline != null) {
+          canvas.save();
+          canvas.clipPath(outline);
+          ink.outline(canvas, outline, _white, weight: _cloudInkWeight);
+          canvas.restore();
+        }
+      }
       canvas.restore();
     });
   }
 
   void _buildSprites() {
     final _SpriteSheet sheet = _frames.sprites;
-    _geometryRecordings++;
     final Image image = _keep(
       _rasterise(sheet.frame, (Canvas canvas) {
         for (int i = 0; i < sheet.sprites.length; i++) {
-          final MeadowSprite sprite = sheet.sprites[i];
+          final MeadowMarkSprite sprite = sheet.sprites[i];
           final MeadowEllipse ellipse = _plan.sprites[i].ellipse;
           canvas
             ..save()
@@ -1166,12 +1161,12 @@ class MeadowLayers {
         }
       }),
     );
-    List<MeadowSprite> of(_SpriteKind kind) =>
-        List<MeadowSprite>.unmodifiable(<MeadowSprite>[
+    List<MeadowMarkSprite> of(_SpriteKind kind) =>
+        List<MeadowMarkSprite>.unmodifiable(<MeadowMarkSprite>[
           for (int i = 0; i < sheet.sprites.length; i++)
             if (_plan.sprites[i].kind == kind) sheet.sprites[i],
         ]);
-    _sprites = MeadowWaterSprites(
+    _sprites = MeadowMarkSprites(
       image: image,
       density: sheet.frame.density,
       glare: of(_SpriteKind.glare).single,
@@ -1180,584 +1175,28 @@ class MeadowLayers {
       ripples: of(_SpriteKind.ripple),
     );
   }
-
-  int? _nextPiece() {
-    if (_palette == null) {
-      return null;
-    }
-    for (int offset = 1; offset <= _pieces.length; offset++) {
-      final int piece = (_last + offset) % _pieces.length;
-      if (_drawn[piece] == null || _stale[piece]) {
-        return piece;
-      }
-    }
-    return null;
-  }
-
-  List<Object> _colours(_Piece kind, MeadowPalette palette) => switch (kind) {
-    _Piece.mountains => <Object>[
-      palette.skyHorizon,
-      palette.fog,
-      palette.fogV,
-      palette.lit,
-      palette.shade,
-      palette.litL,
-      palette.litR,
-      palette.shL,
-      palette.shR,
-    ],
-    _Piece.water => <Object>[
-      palette.lk1,
-      palette.lk2,
-      palette.st2,
-      palette.wDeep,
-      palette.wSh,
-      palette.lkHi,
-    ],
-    _Piece.fall => <Object>[palette.wf, palette.wfHi],
-    _Piece.cloud => <Object>[palette.cloudTop, palette.cloudBottom],
-  };
-
-  void _drawNext() {
-    final _FallRedraw? redraw = _redraw;
-    if (redraw != null) {
-      _continueFall(redraw);
-      return;
-    }
-    final MeadowPalette? palette = _palette;
-    final int? piece = _nextPiece();
-    if (palette == null || piece == null) {
-      return;
-    }
-    final (_Piece kind, int index) = _pieces[piece];
-    switch (kind) {
-      case _Piece.mountains:
-        _drawMountains(palette);
-      case _Piece.water:
-        _drawWater(index, palette);
-      case _Piece.fall:
-        _continueFall(
-          _FallRedraw(
-            piece: piece,
-            index: index,
-            palette: palette,
-            parts: const <Image>[],
-          ),
-        );
-        return;
-      case _Piece.cloud:
-        _drawCloud(index, palette);
-    }
-    _revision++;
-    _drawn[piece] = _colours(kind, palette);
-    _stale[piece] = false;
-    _last = piece;
-  }
-
-  void _continueFall(_FallRedraw redraw) {
-    final _FallParts current = _fallParts[redraw.index]!;
-    final _FallRedraw next = redraw.adding(
-      current.recolourPart(
-        this,
-        redraw.palette,
-        _frames.falls[redraw.index],
-        redraw.parts.length,
-      ),
-    );
-    if (next.parts.length < current.partCount) {
-      _redraw = next;
-      return;
-    }
-    _redraw = null;
-    _fallParts[redraw.index] = current.swapped(this, next.parts);
-    final List<Object> colours = _colours(_Piece.fall, redraw.palette);
-    final MeadowPalette? palette = _palette;
-    _revision++;
-    _drawn[redraw.piece] = colours;
-    _stale[redraw.piece] =
-        palette != null && !listEquals(colours, _colours(_Piece.fall, palette));
-    _last = redraw.piece;
-  }
-
-  void _drawMountains(MeadowPalette palette) {
-    final Image previous = _mountainImage ?? _mountainBase!;
-    final Image next = _keep(_composeMountains(palette));
-    if (previous != _mountainBase) {
-      _release(previous);
-    }
-    _mountainImage = next;
-    for (int i = 0; i < _pieces.length; i++) {
-      final (_Piece kind, int index) = _pieces[i];
-      if (kind == _Piece.water && _reflectsMountains(_frames.water[index])) {
-        _stale[i] = true;
-      }
-    }
-  }
-
-  void _drawWater(int index, MeadowPalette palette) {
-    final Image previous = _waterImages[index]!;
-    _waterImages[index] = _keep(_composeWater(index, palette, previous));
-    _release(previous);
-  }
-
-  void _drawCloud(int index, MeadowPalette palette) {
-    final Image previous = _cloudImages[index]!;
-    final _Frame frame = _frames.clouds[index];
-    final MeadowCloud cloud = _terrain.sky.clouds[index];
-    _cloudImages[index] = _keep(
-      _repaint(
-        previous,
-        Paint()
-          ..shader = Gradient.linear(
-            Offset(0, frame.row(cloud.gradientTop)),
-            Offset(0, frame.row(cloud.gradientBottom)),
-            <Color>[palette.cloudTop, palette.cloudBottom],
-          ),
-      ),
-    );
-    _release(previous);
-  }
-
-  Image _composeMountains(MeadowPalette palette) {
-    final _Frame frame = _frames.mountain;
-    final Rect all = frame.pixels;
-    final Image base = _mountainBase!;
-    final Image near = _nearPack!;
-    final Image far = _farPack!;
-    final List<MeadowFogBand> bands = _terrain.mountains.fogBands;
-    final MeadowFacets high = _terrain.mountains.highFacets;
-    final MeadowFacets massif = _terrain.mountains.massifFacets;
-    return _rasterise(frame, (Canvas canvas) {
-      canvas
-        ..saveLayer(all, Paint())
-        ..drawImage(base, Offset.zero, Paint()..colorFilter = _unpremultiply)
-        ..saveLayer(all, Paint()..blendMode = BlendMode.plus)
-        ..drawImage(
-          near,
-          Offset.zero,
-          Paint()
-            ..colorFilter = _channel(_horizonChannel, palette.skyHorizon, 1),
-        )
-        ..restore()
-        ..drawImage(base, Offset.zero, Paint()..blendMode = BlendMode.dstIn)
-        ..restore();
-      _composeFog(canvas, 0, bands[0], palette);
-      _composeFacets(
-        canvas,
-        frame,
-        near,
-        (_highLeftChannel, _highRightChannel),
-        high,
-        palette,
-      );
-      _composeFog(canvas, 1, bands[1], palette);
-      _composeFacets(
-        canvas,
-        frame,
-        far,
-        (_massifLeftChannel, _massifRightChannel),
-        massif,
-        palette,
-      );
-      canvas
-        ..save()
-        ..scale(frame.density)
-        ..translate(-frame.origin.dx, -frame.origin.dy);
-      _drawFogBand(
-        canvas,
-        bands[2],
-        palette.fog,
-        palette.fogV * bands[2].strength,
-      );
-      canvas.restore();
-    });
-  }
-
-  void _composeFog(
-    Canvas canvas,
-    int channel,
-    MeadowFogBand band,
-    MeadowPalette palette,
-  ) {
-    final double opacity = palette.fog.a * palette.fogV * band.strength;
-    if (opacity <= 0) {
-      return;
-    }
-    canvas.drawImage(
-      _fogPack!,
-      Offset(0, _frames.mountain.row(_frames.fog.origin.dy).roundToDouble()),
-      Paint()..colorFilter = _channel(channel, palette.fog, opacity),
-    );
-  }
-
-  void _composeFacets(
-    Canvas canvas,
-    _Frame frame,
-    Image pack,
-    (int, int) channels,
-    MeadowFacets facets,
-    MeadowPalette palette,
-  ) {
-    for (final (int, double, double, List<MeadowOutline>) side
-        in <(int, double, double, List<MeadowOutline>)>[
-          (channels.$1, palette.litL, palette.shL, facets.left),
-          (channels.$2, palette.litR, palette.shR, facets.right),
-        ]) {
-      final Rect reach = _facetReach(frame, side.$4);
-      _composeFade(canvas, frame, pack, side.$1, palette.lit, side.$2, (
-        facets.litTop,
-        facets.litBottom,
-      ), reach);
-      _composeFade(canvas, frame, pack, side.$1, palette.shade, side.$3, (
-        facets.shadeTop,
-        facets.shadeBottom,
-      ), reach);
-    }
-  }
-
-  Rect _facetReach(_Frame frame, List<MeadowOutline> outlines) {
-    Rect? world;
-    for (final MeadowOutline outline in outlines) {
-      final Rect bounds = _paths.of(outline).getBounds();
-      world = world?.expandToInclude(bounds) ?? bounds;
-    }
-    if (world == null) {
-      return Rect.zero;
-    }
-    return Rect.fromLTRB(
-      (world.left - frame.origin.dx) * frame.density,
-      (world.top - frame.origin.dy) * frame.density,
-      (world.right - frame.origin.dx) * frame.density,
-      (world.bottom - frame.origin.dy) * frame.density,
-    );
-  }
-
-  void _composeFade(
-    Canvas canvas,
-    _Frame frame,
-    Image pack,
-    int channel,
-    Color colour,
-    double opacity,
-    (double, double) fade,
-    Rect reach,
-  ) {
-    if (opacity <= 0) {
-      return;
-    }
-    final Rect all = frame.pixels;
-    final Rect grown = reach.inflate(_facetEdgeBleed);
-    final Rect layer = Rect.fromLTRB(
-      _ditherAligned(grown.left),
-      _ditherAligned(grown.top),
-      grown.right.ceilToDouble(),
-      math
-          .min(grown.bottom, frame.row(fade.$2) + _facetEdgeBleed)
-          .ceilToDouble(),
-    ).intersect(all);
-    if (layer.isEmpty) {
-      return;
-    }
-    canvas
-      ..save()
-      ..clipRect(layer)
-      ..saveLayer(layer, Paint()..color = Color.fromRGBO(0, 0, 0, opacity))
-      ..drawImage(
-        pack,
-        Offset.zero,
-        Paint()..colorFilter = _channel(channel, _white, 1),
-      )
-      ..drawRect(
-        all,
-        Paint()
-          ..blendMode = BlendMode.srcIn
-          ..shader = Gradient.linear(
-            Offset(0, frame.row(fade.$1)),
-            Offset(0, frame.row(fade.$2)),
-            <Color>[colour, colour.withValues(alpha: 0)],
-          ),
-      )
-      ..restore()
-      ..restore();
-  }
-
-  bool _reflectsMountains(_Frame frame) =>
-      frame.origin.dy < _terrain.water.lakeNearY + _reflectionFade;
-
-  Image _composeWater(int index, MeadowPalette palette, Image shape) {
-    final MeadowWater water = _terrain.water;
-    final _Frame frame = _frames.water[index];
-    final Rect all = frame.pixels;
-    final double far = water.lakeFarY;
-    final double near = water.lakeNearY;
-    final double stop =
-        ((near - far) / (_waterFloor - far) * _waterStopShare * 1000)
-            .roundToDouble() /
-        1000;
-    return _rasterise(frame, (Canvas canvas) {
-      canvas
-        ..saveLayer(all, Paint())
-        ..drawRect(
-          all,
-          Paint()
-            ..shader = Gradient.linear(
-              Offset(0, frame.row(far)),
-              Offset(0, frame.row(_waterFloor)),
-              <Color>[palette.lk1, palette.lk2, palette.st2],
-              <double>[0, stop, 1],
-            ),
-        );
-      if (_reflectsMountains(frame)) {
-        _composeReflection(canvas, frame, far, near);
-      }
-      canvas
-        ..drawRect(
-          all,
-          Paint()
-            ..shader = Gradient.linear(
-              Offset(0, frame.row(far)),
-              Offset(0, frame.row(near + _fresnelReach)),
-              <Color>[
-                for (final double alpha in _fresnelAlphas)
-                  palette.lk2.withValues(alpha: palette.lk2.a * alpha),
-              ],
-              _fresnelStops,
-            ),
-        )
-        ..saveLayer(all, Paint())
-        ..saveLayer(all, Paint()..blendMode = BlendMode.plus)
-        ..drawImage(
-          _waterPacks[index]!,
-          Offset.zero,
-          Paint()
-            ..colorFilter = _channel(_deepChannel, palette.wDeep, _deepOpacity),
-        )
-        ..restore()
-        ..saveLayer(all, Paint()..blendMode = BlendMode.plus)
-        ..drawImage(
-          _waterPacks[index]!,
-          Offset.zero,
-          Paint()
-            ..colorFilter = _channel(
-              _shallowChannel,
-              palette.wSh,
-              _shallowOpacity,
-            ),
-        )
-        ..restore()
-        ..restore()
-        ..drawImage(
-          _waterPacks[index]!,
-          Offset.zero,
-          Paint()..colorFilter = _channel(_rippleChannel, palette.lkHi, 1),
-        )
-        ..drawImage(_waterTops[index]!, Offset.zero, Paint())
-        ..drawImage(shape, Offset.zero, Paint()..blendMode = BlendMode.dstIn)
-        ..restore();
-    });
-  }
-
-  void _composeReflection(
-    Canvas canvas,
-    _Frame frame,
-    double far,
-    double near,
-  ) {
-    final _Frame mountains = _frames.mountain;
-    final Rect all = frame.pixels;
-    canvas
-      ..saveLayer(all, Paint())
-      ..saveLayer(
-        all.inflate(_reflectionBlurX * frame.density * _blurReach),
-        Paint()
-          ..color = const Color.fromRGBO(0, 0, 0, _reflectionOpacity)
-          ..imageFilter = ImageFilter.blur(
-            sigmaX: _reflectionBlurX * frame.density,
-            sigmaY: _reflectionBlurY * frame.density,
-            tileMode: TileMode.decal,
-          ),
-      )
-      ..translate(
-        (mountains.origin.dx - frame.origin.dx) * frame.density,
-        (2 * far - _reflectionLift - mountains.origin.dy - frame.origin.dy) *
-            frame.density,
-      )
-      ..scale(1, -1)
-      ..drawImage(
-        _mountainImage!,
-        Offset.zero,
-        Paint()..filterQuality = FilterQuality.low,
-      )
-      ..restore()
-      ..drawRect(
-        all,
-        Paint()
-          ..blendMode = BlendMode.dstIn
-          ..shader = Gradient.linear(
-            Offset(0, frame.row(far)),
-            Offset(0, frame.row(near + _reflectionFade)),
-            <Color>[
-              for (final double alpha in _reflectionAlphas)
-                _white.withValues(alpha: alpha),
-            ],
-            _reflectionStops,
-          ),
-      )
-      ..restore();
-  }
-
-  Image _repaint(Image previous, Paint fill) {
-    final Rect all = Rect.fromLTWH(
-      0,
-      0,
-      previous.width.toDouble(),
-      previous.height.toDouble(),
-    );
-    final PictureRecorder recorder = PictureRecorder();
-    Canvas(recorder, all)
-      ..drawRect(all, fill)
-      ..drawImage(previous, Offset.zero, Paint()..blendMode = BlendMode.dstIn);
-    final Picture picture = recorder.endRecording();
-    final Image image = meadowSnapshot(
-      picture,
-      previous.width,
-      previous.height,
-    );
-    picture.dispose();
-    return image;
-  }
-
-  Image _repaintFlat(Image previous, Color colour) =>
-      _repaint(previous, Paint()..color = colour);
-}
-
-class _FallParts {
-  const _FallParts({
-    required this.bodyPack,
-    required this.pool,
-    required this.tiles,
-    required this.vertices,
-    this.body,
-  });
-
-  final Image bodyPack;
-  final Image? body;
-  final Image pool;
-  final List<Image> tiles;
-  final List<Vertices> vertices;
-
-  int get partCount => 2 + tiles.length;
-
-  Image recolourPart(
-    MeadowLayers layers,
-    MeadowPalette palette,
-    _FallFrames frames,
-    int part,
-  ) => layers._keep(switch (part) {
-    0 => _rasterise(frames.body, (Canvas canvas) {
-      canvas
-        ..saveLayer(frames.body.pixels, Paint()..blendMode = BlendMode.plus)
-        ..drawImage(
-          bodyPack,
-          Offset.zero,
-          Paint()..colorFilter = _channel(_sheetChannel, palette.wf, 1),
-        )
-        ..restore()
-        ..saveLayer(frames.body.pixels, Paint()..blendMode = BlendMode.plus)
-        ..drawImage(
-          bodyPack,
-          Offset.zero,
-          Paint()..colorFilter = _channel(_glossChannel, palette.wfHi, 1),
-        )
-        ..restore();
-    }),
-    1 => layers._repaintFlat(pool, palette.wfHi),
-    _ => layers._repaintFlat(tiles[part - 2], palette.wfHi),
-  });
-
-  _FallParts swapped(MeadowLayers layers, List<Image> parts) {
-    layers
-      .._release(body)
-      .._release(pool);
-    for (final Image tile in tiles) {
-      layers._release(tile);
-    }
-    return _FallParts(
-      bodyPack: bodyPack,
-      body: parts[0],
-      pool: parts[1],
-      tiles: List<Image>.unmodifiable(parts.sublist(2)),
-      vertices: vertices,
-    );
-  }
-
-  MeadowFallLayer layer(MeadowFall fall, _FallFrames frames) => MeadowFallLayer(
-    fall: fall,
-    body: MeadowImage(image: body!, rect: frames.body.rect),
-    streaks: List<MeadowStreakStrip>.unmodifiable(<MeadowStreakStrip>[
-      for (int i = 0; i < tiles.length; i++)
-        MeadowStreakStrip(
-          tile: tiles[i],
-          vertices: vertices[i],
-          seconds: fall.streaks[i].period,
-          delay: fall.streaks[i].delay,
-          travel: fall.streaks[i].travel,
-          pixelsPerUnit: frames.streaks[i].pixelsPerUnit,
-        ),
-    ]),
-    pool: MeadowImage(image: pool, rect: frames.pool.rect),
-  );
-
-  void dispose() {
-    for (final Vertices mesh in vertices) {
-      mesh.dispose();
-    }
-  }
-}
-
-@immutable
-class _FallRedraw {
-  const _FallRedraw({
-    required this.piece,
-    required this.index,
-    required this.palette,
-    required this.parts,
-  });
-
-  final int piece;
-  final int index;
-  final MeadowPalette palette;
-  final List<Image> parts;
-
-  _FallRedraw adding(Image part) => _FallRedraw(
-    piece: piece,
-    index: index,
-    palette: palette,
-    parts: List<Image>.unmodifiable(<Image>[...parts, part]),
-  );
 }
 
 int _fallPartCount(MeadowFall fall) => 2 + fall.streaks.length;
 
-const double _facetEdgeBleed = 2;
+List<Rect> _stacked(List<_Frame> frames) {
+  final List<Rect> sources = <Rect>[];
+  int top = meadowAtlasPad;
+  for (final _Frame frame in frames) {
+    sources.add(
+      Rect.fromLTWH(
+        meadowAtlasPad.toDouble(),
+        top.toDouble(),
+        frame.width.toDouble(),
+        frame.height.toDouble(),
+      ),
+    );
+    top += frame.height + meadowAtlasPad;
+  }
+  return List<Rect>.unmodifiable(sources);
+}
 
-const int _ditherPeriod = 16;
-
-double _ditherAligned(double edge) =>
-    (edge / _ditherPeriod).floorToDouble() * _ditherPeriod;
-
-const int _horizonChannel = 0;
-const int _highLeftChannel = 1;
-const int _highRightChannel = 2;
-const int _massifLeftChannel = 0;
-const int _massifRightChannel = 1;
-const int meadowNightChannel = 2;
 const int _fogChannels = 2;
-const int _deepChannel = 0;
-const int _shallowChannel = 1;
-const int _rippleChannel = 2;
-const int _sheetChannel = 0;
-const int _glossChannel = 1;
 
 typedef _Tint = Color Function(MeadowRole? role, Color? colour);
 
@@ -1855,13 +1294,6 @@ MeadowPalette _horizonPalette(Color horizon) => MeadowPalette.from(
   heavyShare: 0,
 );
 
-final ColorFilter _unpremultiply = _colourMatrix(
-  <double>[1, 0, 0, 0, 0],
-  <double>[0, 1, 0, 0, 0],
-  <double>[0, 0, 1, 0, 0],
-  <double>[0, 0, 0, 0, 255],
-);
-
 ColorFilter _colourMatrix(
   List<double> red,
   List<double> green,
@@ -1881,19 +1313,6 @@ ColorFilter _ratioInto(int channel) => _colourMatrix(
   <double>[channel == 1 ? 1 : 0, 0, 0, 0, 0],
   <double>[channel == 2 ? 1 : 0, 0, 0, 0, 0],
   <double>[0, 0, 0, 0, 255],
-);
-
-ColorFilter _channel(int channel, Color colour, double alpha) => _colourMatrix(
-  <double>[0, 0, 0, colour.r, 0],
-  <double>[0, 0, 0, colour.g, 0],
-  <double>[0, 0, 0, colour.b, 0],
-  <double>[
-    channel == 0 ? alpha : 0,
-    channel == 1 ? alpha : 0,
-    channel == 2 ? alpha : 0,
-    0,
-    0,
-  ],
 );
 
 Float64List _affine(
@@ -2438,7 +1857,7 @@ class _Frame {
 
   Rect get pixels => Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
 
-  int get bytes => width * height * _bytesPerPixel;
+  int get bytes => width * height * meadowMaskBytesPerPixel;
 
   double row(double y) => (y - origin.dy) * density;
 }
@@ -2457,7 +1876,7 @@ class _StreakFrame {
 
   _Frame get frame => _Frame._(Offset.zero, density, width, height);
 
-  int get bytes => width * height * _bytesPerPixel;
+  int get bytes => width * height * meadowMaskBytesPerPixel;
 }
 
 class _FallFrames {
@@ -2481,7 +1900,7 @@ class _SpriteSheet {
   const _SpriteSheet({required this.frame, required this.sprites});
 
   final _Frame frame;
-  final List<MeadowSprite> sprites;
+  final List<MeadowMarkSprite> sprites;
 }
 
 class _Frames {
@@ -2494,7 +1913,6 @@ class _Frames {
     required this.grass,
     required this.slabs,
     required this.spruce,
-    required this.stars,
     required this.clouds,
     required this.sprites,
   });
@@ -2507,7 +1925,6 @@ class _Frames {
   final List<List<_Frame>> grass;
   final List<List<_Frame>> slabs;
   final _Frame? spruce;
-  final _Frame stars;
   final List<_Frame> clouds;
   final _SpriteSheet sprites;
 
@@ -2524,7 +1941,7 @@ class _Frames {
         total += piece.bytes;
       }
     }
-    total += (spruce?.bytes ?? 0) + stars.bytes + sprites.frame.bytes;
+    total += (spruce?.bytes ?? 0) + sprites.frame.bytes;
     for (final _Frame cloud in clouds) {
       total += cloud.bytes;
     }
@@ -2573,8 +1990,6 @@ class _SlabPlan {
 }
 
 enum _SpriteKind { glare, glint, flow, ripple }
-
-enum _Piece { mountains, water, fall, cloud }
 
 class _SpritePlan {
   const _SpritePlan({
@@ -2692,6 +2107,7 @@ class _Plan {
     ];
 
     return _Plan._(
+      groundTop: groundTop,
       mountain: mountain,
       fog: fog,
       ground: groundRect,
@@ -2714,6 +2130,7 @@ class _Plan {
   }
 
   const _Plan._({
+    required this.groundTop,
     required this.mountain,
     required this.fog,
     required this.ground,
@@ -2727,6 +2144,7 @@ class _Plan {
     required this.sprites,
   });
 
+  final double groundTop;
   final Rect mountain;
   final Rect fog;
   final Rect ground;
@@ -2785,7 +2203,6 @@ class _Plan {
           ],
       ],
       spruce: spruce == null ? null : _Frame(spruce!, density),
-      stars: _Frame(stars, density),
       clouds: <_Frame>[for (final Rect cloud in clouds) _Frame(cloud, density)],
       sprites: _spriteSheet(sprites, density),
     );
@@ -2943,7 +2360,7 @@ List<_SlabPlan> _slabPlans(List<MeadowTree> trees) {
 }
 
 _SpriteSheet _spriteSheet(List<_SpritePlan> sprites, double density) {
-  final List<MeadowSprite> placed = <MeadowSprite>[];
+  final List<MeadowMarkSprite> placed = <MeadowMarkSprite>[];
   int x = _spritePad;
   int y = _spritePad;
   int row = 0;
@@ -2960,7 +2377,7 @@ _SpriteSheet _spriteSheet(List<_SpritePlan> sprites, double density) {
       row = 0;
     }
     placed.add(
-      MeadowSprite(
+      MeadowMarkSprite(
         source: Rect.fromLTWH(
           x.toDouble(),
           y.toDouble(),
@@ -2976,19 +2393,6 @@ _SpriteSheet _spriteSheet(List<_SpritePlan> sprites, double density) {
   }
   return _SpriteSheet(
     frame: _Frame._(Offset.zero, density, widest, y + row + _spritePad),
-    sprites: List<MeadowSprite>.unmodifiable(placed),
+    sprites: List<MeadowMarkSprite>.unmodifiable(placed),
   );
 }
-
-bool _sameOnScreen(List<Object> drawn, List<Object> next) =>
-    listEquals(_screenShadesOf(drawn), _screenShadesOf(next));
-
-List<int> _screenShadesOf(List<Object> inputs) => <int>[
-  for (final Object input in inputs)
-    for (final double channel in switch (input) {
-      final Color colour => <double>[colour.r, colour.g, colour.b, colour.a],
-      final double amount => <double>[amount],
-      _ => throw ArgumentError.value(input, 'input', 'not a colour input'),
-    })
-      (channel * _screenShades).round(),
-];

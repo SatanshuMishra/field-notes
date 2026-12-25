@@ -31,6 +31,10 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_BUILD=${FLUTT
 
 target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 
+if("$ENV{FIELD_NOTES_BENCH}" STREQUAL "1")
+  target_compile_definitions(${BINARY_NAME} PRIVATE "FIELD_NOTES_BENCH")
+endif()
+
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "mfplat.lib" "mfreadwrite.lib" "mfuuid.lib" "ole32.lib" "runtimeobject.lib" "shell32.lib" "windowscodecs.lib")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")

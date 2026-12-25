@@ -4,7 +4,7 @@ import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
 import 'package:field_notes/features/garden/render/meadow_picture.dart';
 import 'package:field_notes/features/garden/sky/sky_scene.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const int _renderTurns = 3000;

@@ -12,7 +12,7 @@ import 'package:field_notes/features/note_engine/document/transaction.dart';
 import 'package:field_notes/features/note_engine/photos/photo_commands.dart';
 import 'package:field_notes/features/note_engine/photos/photo_import_flow.dart';
 import 'package:field_notes/features/note_engine/photos/photo_relocation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 String canonicalOf(String reference) => '![](photo/$reference "right medium")';

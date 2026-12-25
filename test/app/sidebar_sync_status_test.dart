@@ -2,7 +2,7 @@ import 'package:field_notes/app/shell/sidebar_shell.dart';
 import 'package:field_notes/data/sync/engine/sync_status.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/features/streak/streak.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/sync_overrides.dart';

@@ -1,7 +1,7 @@
 import 'package:field_notes/design/format/clock_format.dart';
 import 'package:field_notes/domain/services/reminder_service.dart';
 import 'package:field_notes/domain/settings/settings.dart';
-import 'package:flutter/material.dart' show TimeOfDay;
+import 'package:material_ui/material_ui.dart' show TimeOfDay;
 import 'package:flutter/widgets.dart';
 
 const String reminderScheduleGroupLabel = 'When to nudge';

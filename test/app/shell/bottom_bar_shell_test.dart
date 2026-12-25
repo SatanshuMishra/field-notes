@@ -1,6 +1,6 @@
 import 'dart:ui' show PathMetric;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +14,8 @@ import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/design/icons/nav_icons.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/features/streak/streak.dart';
+
+import '../../support/tooltip_finder.dart';
 
 const Key _pageKey = ValueKey<String>('page');
 
@@ -354,7 +356,7 @@ void main() {
       for (final ShellDestination d in ShellDestination.primary) {
         expect(_labelOf(d), findsNothing, reason: d.name);
         expect(
-          find.descendant(of: _tab(d), matching: find.byTooltip(d.label)),
+          find.descendant(of: _tab(d), matching: findTooltip(d.label)),
           findsOneWidget,
           reason: d.name,
         );

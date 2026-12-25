@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:field_notes/design/icons/meadow_glyphs.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:field_notes/app/shell/window_chrome.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
@@ -9,6 +9,7 @@ import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
+import 'package:field_notes/domain/settings/season_pick.dart';
 import 'package:field_notes/features/garden/model/meadow_time_of_day.dart';
 import 'package:field_notes/features/garden/widgets/garden_header.dart';
 import 'package:field_notes/features/garden/widgets/garden_view.dart';
@@ -76,6 +77,7 @@ class MeadowDesktopPage extends StatefulWidget {
 class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
   final LayerLink _yearLink = LayerLink();
   final LayerLink _timeLink = LayerLink();
+  final LayerLink _seasonLink = LayerLink();
   final OverlayPortalController _dropUps = OverlayPortalController();
 
   @override
@@ -241,6 +243,20 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
           ),
         ),
       ] else ...<Widget>[parts.play, parts.replay],
+      CompositedTransformTarget(
+        link: _seasonLink,
+        child: SizedBox(
+          height: meadowSeasonTarget,
+          child: MeadowDockPill(
+            key: meadowSeasonButtonKey,
+            label: meadowSeasonControlLabel(chrome.seasonPick),
+            text: meadowSeasonChoiceLabel(chrome.seasonPick),
+            tooltip: meadowSeasonTooltip,
+            caret: true,
+            onPressed: () => _toggle(MeadowPopover.season),
+          ),
+        ),
+      ),
       const _Divider(),
       _DockRound(
         key: meadowDetailsButtonKey,
@@ -299,7 +315,32 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
     }
     final bool year = popover == MeadowPopover.year;
     final MeadowTimeOfDay? current = meadowTimeOfDayAt(chrome.shownMinutes);
-    final Widget content = year
+    final LayerLink link = switch (popover) {
+      MeadowPopover.year => _yearLink,
+      MeadowPopover.time => _timeLink,
+      MeadowPopover.season => _seasonLink,
+      MeadowPopover.none => throw StateError('No drop-up is open.'),
+    };
+    final Widget content = popover == MeadowPopover.season
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 2),
+                child: Semantics(
+                  header: true,
+                  child: Text(meadowSeasonHeading, style: meadowHandStyle(15)),
+                ),
+              ),
+              MeadowSeasonChoices(
+                pick: chrome.seasonPick,
+                compact: false,
+                onPick: (SeasonPick pick) => chrome.onSeasonPick?.call(pick),
+              ),
+            ],
+          )
+        : year
         ? ConstrainedBox(
             constraints: const BoxConstraints(
               maxHeight: meadowDeskYearDropHeight - 14,
@@ -363,7 +404,7 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
           left: 0,
           top: 0,
           child: CompositedTransformFollower(
-            link: year ? _yearLink : _timeLink,
+            link: link,
             showWhenUnlinked: false,
             targetAnchor: year ? Alignment.topLeft : Alignment.topCenter,
             followerAnchor: year

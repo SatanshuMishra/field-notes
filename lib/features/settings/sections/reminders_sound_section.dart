@@ -4,7 +4,7 @@ import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/reminders/notifications_off_notice.dart';
 import 'package:field_notes/features/reminders/reminder_providers.dart';
 import 'package:field_notes/features/reminders/reminder_scheduler.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../settings_controller.dart';

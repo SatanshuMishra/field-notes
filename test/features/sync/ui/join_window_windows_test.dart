@@ -4,7 +4,7 @@ import 'package:field_notes/features/sync/ui/join_journal_flow.dart';
 import 'package:field_notes/features/sync/ui/join_window.dart';
 import 'package:field_notes/features/sync/ui/mac_code_scanner.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const Size _desktop = Size(1280, 800);

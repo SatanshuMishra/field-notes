@@ -4,7 +4,7 @@ import 'package:field_notes/app/shell/window_chrome.dart';
 import 'package:field_notes/design/tokens/panel_wash.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'join_journal_flow.dart';

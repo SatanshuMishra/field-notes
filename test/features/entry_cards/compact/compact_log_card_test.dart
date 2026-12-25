@@ -13,7 +13,7 @@ import 'package:field_notes/features/note_engine/note_engine.dart'
     show NoteReaderView;
 import 'package:field_notes/features/note_engine/render/render_note_view.dart'
     show NoteViewBody, RenderNoteView;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/note_editor_driver.dart';

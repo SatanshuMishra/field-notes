@@ -10,7 +10,7 @@ import 'package:field_notes/features/capture/core/recording_space.dart';
 import 'package:field_notes/features/capture/core/take_watch.dart';
 import 'package:field_notes/features/capture/immersive/stage_phase.dart';
 import 'package:field_notes/features/capture/immersive/take_notice_line.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -2,10 +2,11 @@ import 'package:field_notes/design/interaction/min_target.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/icon_sticker_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/theme_harness.dart';
+import '../../support/tooltip_finder.dart';
 
 const String _label = 'Open settings';
 const Key _childKey = ValueKey<String>('child');
@@ -177,6 +178,6 @@ void main() {
       TargetPlatform.android,
     );
 
-    expect(find.byTooltip(_label), findsOneWidget);
+    expect(findTooltip(_label), findsOneWidget);
   });
 }

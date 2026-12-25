@@ -708,3 +708,11 @@ class _Firefly {
     );
   }
 }
+
+List<T> meadowCreatureShare<T>(List<T> creatures, double share) {
+  final int kept = (creatures.length * share.clamp(0.0, 1.0)).round();
+  if (kept >= creatures.length) {
+    return creatures;
+  }
+  return List<T>.unmodifiable(creatures.take(kept));
+}

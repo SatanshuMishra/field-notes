@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -26,6 +26,7 @@ import '../notes/support/notes_harness.dart' show FakeNoteMediaResolver;
 import '../sound/support/fake_sound_player.dart';
 import 'support/day_detail_harness.dart'
     show FakeJournalRepository, FakeMediaStore, blobOf;
+import '../../support/tooltip_finder.dart';
 
 const Size _desktop = Size(1440, 900);
 const Size _phone = Size(384, 832);
@@ -177,12 +178,12 @@ Finder _inCard(String id, Finder matching) =>
     find.descendant(of: _card(id), matching: matching);
 
 Future<void> _tapEarlier(WidgetTester tester) async {
-  await tester.tap(_inPanel(find.byTooltip('Earlier day')));
+  await tester.tap(_inPanel(findTooltip('Earlier day')));
   await tester.pumpAndSettle();
 }
 
 Future<void> _tapLater(WidgetTester tester) async {
-  await tester.tap(_inPanel(find.byTooltip('Later day')));
+  await tester.tap(_inPanel(findTooltip('Later day')));
   await tester.pumpAndSettle();
 }
 
@@ -332,7 +333,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(DayDetailSheetHeader),
-        matching: find.byTooltip('Earlier day'),
+        matching: findTooltip('Earlier day'),
       ),
     );
     await tester.pumpAndSettle();

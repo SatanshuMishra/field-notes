@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
@@ -34,6 +34,7 @@ import '../entry_cards/support/fake_video_player.dart';
 import '../notes/support/notes_harness.dart' show FakeNoteMediaResolver;
 import 'support/day_detail_harness.dart'
     show FakeJournalRepository, FakeMediaStore, blobOf;
+import '../../support/tooltip_finder.dart';
 
 const Size _window = Size(1440, 900);
 const String _date = '2026-07-19';
@@ -420,7 +421,7 @@ void main() {
 
     expect(_inPane(find.byType(VoicePlayerView)), findsOneWidget);
     expect(_inPane(find.text('Morning voice log')), findsNothing);
-    expect(_inPane(find.byTooltip(logActionsOpenTooltip)), findsOneWidget);
+    expect(_inPane(findTooltip(logActionsOpenTooltip)), findsOneWidget);
     expect(_inPane(find.byKey(logActionsDeleteKey)), findsOneWidget);
     expect(_inWindow(find.byType(LogStepFooter)), findsOneWidget);
     expect(_inWindow(find.byKey(logViewerEarlierKey)), findsOneWidget);

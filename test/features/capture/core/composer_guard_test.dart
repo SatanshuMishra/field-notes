@@ -1,5 +1,5 @@
 import 'package:field_notes/features/capture/core/composer_guard.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../day_detail/support/day_detail_harness.dart' show sendSystemBack;

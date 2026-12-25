@@ -21,7 +21,7 @@ import 'package:field_notes/features/garden/widgets/meadow_focus_stepper.dart';
 import 'package:field_notes/features/garden/widgets/meadow_header.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -32,6 +32,7 @@ import '../support/garden_harness.dart';
 import 'package:field_notes/state/repository_providers.dart';
 
 import '../../settings/support/fake_settings_repository.dart';
+import '../../../support/tooltip_finder.dart';
 
 const Size _phone = Size(384, 832);
 const Size _window = Size(1140, 820);
@@ -213,9 +214,9 @@ void main() {
     ]) {
       expect(tester.getSize(find.byKey(key)), const Size(48, 48));
     }
-    expect(find.byTooltip('Previous month'), findsOneWidget);
-    expect(find.byTooltip('Next month'), findsOneWidget);
-    expect(find.byTooltip('Back to the year'), findsOneWidget);
+    expect(findTooltip('Previous month'), findsOneWidget);
+    expect(findTooltip('Next month'), findsOneWidget);
+    expect(findTooltip('Back to the year'), findsOneWidget);
 
     await tester.tap(find.byKey(meadowFocusNextKey));
     await _settle(tester);
@@ -300,7 +301,7 @@ void main() {
     await tester.tap(find.text('The old spruce'));
     await _settle(tester);
     expect(_title(tester), 'The old spruce');
-    expect(find.byTooltip('Previous landmark'), findsOneWidget);
+    expect(findTooltip('Previous landmark'), findsOneWidget);
     expect(
       _stage(tester).highlight,
       const MeadowRange(first: 0, last: 19, key: 'l0'),

@@ -16,7 +16,7 @@ import 'package:field_notes/domain/mood/flower_kind.dart';
 import 'package:field_notes/features/onboarding/onboarding_frame.dart';
 import 'package:field_notes/features/streak/streak.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart' show Icons;
+import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:flutter/widgets.dart';
 
 const String _kicker = 'one last thing';

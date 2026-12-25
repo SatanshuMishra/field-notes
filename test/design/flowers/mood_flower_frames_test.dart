@@ -9,7 +9,7 @@ import 'package:field_notes/design/flowers/garden_plant_spec.dart';
 import 'package:field_notes/design/flowers/hand_drawn_bloom.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/domain/mood/flower_kind.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 

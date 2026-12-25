@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:field_notes/domain/services/capture_service.dart';
 import 'package:field_notes/features/capture/photo/photo_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 final Uint8List tinyPngBytes = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYPhfDwAChwGA'

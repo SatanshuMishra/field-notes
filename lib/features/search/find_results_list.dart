@@ -10,7 +10,7 @@ import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/day_detail/day_detail_heading.dart';
 import 'package:field_notes/features/entry_cards/compact/log_preview.dart';
 import 'package:field_notes/features/entry_cards/util/duration_format.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'find_filter.dart';
 

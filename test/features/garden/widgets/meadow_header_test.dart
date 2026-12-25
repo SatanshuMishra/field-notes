@@ -6,10 +6,11 @@ import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/garden/widgets/garden_header.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
 import 'package:field_notes/features/garden/widgets/meadow_header.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/garden_harness.dart';
+import '../../../support/tooltip_finder.dart';
 
 const Size _sidebarSurface = Size(1140, 900);
 const Size _bottomBarSurface = Size(400, 860);
@@ -66,7 +67,7 @@ void main() {
       expect(find.text('your meadow'), findsOneWidget);
       expect(find.text('Every day, a bloom'), findsNothing);
       expect(find.textContaining('so far in'), findsNothing);
-      expect(find.byTooltip(meadowBackLabel), findsNothing);
+      expect(findTooltip(meadowBackLabel), findsNothing);
 
       final TextStyle title = _style(tester, 'your meadow');
       expect(title.fontFamily, TypographyTokens.accent);
@@ -96,7 +97,7 @@ void main() {
 
     expect(find.text('your 2024 meadow'), findsOneWidget);
     expect(find.text('your meadow'), findsNothing);
-    final Finder back = find.byTooltip(meadowBackLabel);
+    final Finder back = findTooltip(meadowBackLabel);
     expect(back, findsOneWidget);
     expect(find.bySemanticsLabel(meadowBackLabel), findsOneWidget);
     expect(
@@ -120,7 +121,7 @@ void main() {
       compact: true,
     );
     expect(find.text('your 2024 meadow'), findsOneWidget);
-    expect(find.byTooltip(meadowBackLabel), findsNothing);
+    expect(findTooltip(meadowBackLabel), findsNothing);
     expect(find.text(meadowBackCompactLabel), findsNothing);
     semantics.dispose();
   });

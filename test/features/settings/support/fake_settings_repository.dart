@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:field_notes/domain/settings/season_pick.dart';
 import 'package:field_notes/domain/settings/settings.dart';
 
 class FakeSettingsRepository implements SettingsRepository {
@@ -41,6 +42,7 @@ class FakeSettingsRepository implements SettingsRepository {
   final List<Appearance> appearanceWrites = <Appearance>[];
   final List<bool> sidebarCollapsedWrites = <bool>[];
   final List<bool> meadowPausesWhenInactiveWrites = <bool>[];
+  final List<SeasonPick> meadowSeasonPickWrites = <SeasonPick>[];
   final List<bool> keepAllMediaOnDeviceWrites = <bool>[];
   final List<bool> allowMobileDataForMediaWrites = <bool>[];
   final List<bool> checkForUpdatesAutomaticallyWrites = <bool>[];
@@ -190,6 +192,13 @@ class FakeSettingsRepository implements SettingsRepository {
     _failIfConfigured();
     meadowPausesWhenInactiveWrites.add(value);
     emit(_latest.copyWith(meadowPausesWhenInactive: value));
+  }
+
+  @override
+  Future<void> setMeadowSeasonPick(SeasonPick value) async {
+    _failIfConfigured();
+    meadowSeasonPickWrites.add(value);
+    emit(_latest.copyWith(meadowSeasonPick: value));
   }
 
   @override

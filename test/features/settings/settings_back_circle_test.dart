@@ -1,7 +1,9 @@
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/features/settings/widgets/settings_phone_pages.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/tooltip_finder.dart';
 
 const Size _phone = Size(384, 832);
 const double _minimumTarget = 48;
@@ -61,7 +63,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byTooltip(settingsBackLabel('Settings')), findsOneWidget);
+    expect(findTooltip(settingsBackLabel('Settings')), findsOneWidget);
 
     await tester.tap(back);
     await tester.pumpAndSettle();

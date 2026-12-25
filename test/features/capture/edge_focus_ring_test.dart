@@ -4,7 +4,7 @@ import 'package:field_notes/features/capture/core/draft_restored_chip.dart';
 import 'package:field_notes/features/capture/text/editor/format_bar.dart';
 import 'package:field_notes/features/note_engine/note_engine.dart'
     show NoteEditorController;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void _useKeyboardHighlight() {

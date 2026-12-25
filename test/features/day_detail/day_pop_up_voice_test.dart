@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -22,8 +22,6 @@ import 'package:field_notes/features/entry_cards/transport/transport_bar.dart'
         transportDockMoreKey;
 import 'package:field_notes/features/log_viewer/log_viewer_panel.dart'
     show logViewerBackKey;
-import 'package:field_notes/features/log_viewer/video_viewer_view.dart'
-    show videoAspectProvider;
 import 'package:field_notes/features/log_viewer/viewer_chrome.dart'
     show ViewerEdgeArrows, ViewerLogBar, ViewerStage;
 import 'package:field_notes/features/today/today_providers.dart';

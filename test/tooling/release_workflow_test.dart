@@ -270,7 +270,7 @@ void main() {
           contains(
             '- uses: subosito/flutter-action@v2\n'
             '        with:\n'
-            "          flutter-version: '3.47.5'\n"
+            "          flutter-version: '3.50.4'\n"
             '          channel: stable\n'
             '          cache: true\n',
           ),

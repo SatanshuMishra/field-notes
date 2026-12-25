@@ -53,7 +53,7 @@ import 'package:field_notes/features/note_engine/render/reveal.dart';
 import 'package:field_notes/features/note_engine/spell/spell_checker.dart';
 import 'package:field_notes/features/note_engine/toolbars/table_toolbar.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 

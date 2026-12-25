@@ -7,7 +7,6 @@ import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/mood/mood.dart';
 import 'package:field_notes/state/state.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

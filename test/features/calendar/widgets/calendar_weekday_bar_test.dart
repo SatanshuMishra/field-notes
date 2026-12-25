@@ -1,5 +1,5 @@
 import 'package:field_notes/features/calendar/widgets/calendar_weekday_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _host(Widget child) => MaterialApp(

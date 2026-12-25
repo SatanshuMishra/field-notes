@@ -5,7 +5,7 @@ import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const String onboardingContinueLabel = 'Continue';
 

@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:field_notes/app/shell/bottom_bar_shell.dart';
 import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/app/shell/windows_caption_buttons.dart';
+import 'package:field_notes/design/glass/glass.dart';
+import 'package:field_notes/domain/settings/season_pick.dart';
 import 'package:field_notes/features/garden/model/meadow_focus.dart';
 import 'package:field_notes/features/garden/model/meadow_time_of_day.dart';
 import 'package:field_notes/features/garden/model/meadow_view_state.dart';
@@ -43,7 +45,7 @@ int _minutesOf(DateTime instant) {
   return local.hour * 60 + local.minute;
 }
 
-enum MeadowPopover { none, year, time }
+enum MeadowPopover { none, year, time, season }
 
 @immutable
 class MeadowChrome {
@@ -69,6 +71,8 @@ class MeadowChrome {
     required this.onFullScreen,
     this.corner,
     this.nextYear,
+    this.seasonPick = SeasonPick.followsYear,
+    this.onSeasonPick,
   });
 
   final MeadowYear year;
@@ -92,6 +96,8 @@ class MeadowChrome {
   final VoidCallback onBack;
   final VoidCallback onDetails;
   final VoidCallback onFullScreen;
+  final SeasonPick seasonPick;
+  final ValueChanged<SeasonPick>? onSeasonPick;
 
   bool get study => !current;
 
@@ -119,6 +125,8 @@ class MeadowPage extends StatefulWidget {
     this.corner,
     this.nextYear,
     this.panToGrown = false,
+    this.seasonPick = SeasonPick.followsYear,
+    this.onSeasonPick,
   });
 
   final MeadowYear year;
@@ -139,6 +147,8 @@ class MeadowPage extends StatefulWidget {
   final Widget? corner;
   final MeadowNextYearRow? nextYear;
   final bool panToGrown;
+  final SeasonPick seasonPick;
+  final ValueChanged<SeasonPick>? onSeasonPick;
 
   bool get isCurrentYear => year.year == currentYear;
 
@@ -226,6 +236,11 @@ class _MeadowPageState extends State<MeadowPage> {
     } else if (widget.moment.fastForwarding) {
       widget.onFastForward?.call();
     }
+  }
+
+  void _chooseSeason(SeasonPick pick) {
+    setState(() => _popover = MeadowPopover.none);
+    widget.onSeasonPick?.call(pick);
   }
 
   void _toggleDetails() {
@@ -490,6 +505,8 @@ class _MeadowPageState extends State<MeadowPage> {
           : null,
       panTo: focus?.range ?? grown,
       pausesWhenInactive: widget.pausesWhenInactive,
+      seasonPick: widget.seasonPick,
+      latitude: location.latitude,
       onDragged: compact ? null : _dragStarted,
       onDragEnd: compact ? null : _dragEnded,
     );
@@ -552,6 +569,8 @@ class _MeadowPageState extends State<MeadowPage> {
       onBack: widget.onBack,
       onDetails: _toggleDetails,
       onFullScreen: _toggleFullScreen,
+      seasonPick: widget.seasonPick,
+      onSeasonPick: _chooseSeason,
     );
     Widget layout(MeadowStudyParts? parts) => compact
         ? MeadowPhonePage(chrome: chrome, study: parts)
@@ -578,7 +597,7 @@ class _MeadowPageState extends State<MeadowPage> {
         skipTraversal: true,
         includeSemantics: false,
         onKeyEvent: _onPhoneKey,
-        child: page,
+        child: SharedBackdrop(child: page),
       );
     }
     return Focus(
@@ -597,9 +616,9 @@ class _MeadowPageState extends State<MeadowPage> {
         child: full
             ? DarkCaptionSurface(
                 dark: meadowSkyDarkensCaptions(sky.skyTop),
-                child: page,
+                child: SharedBackdrop(child: page),
               )
-            : page,
+            : SharedBackdrop(child: page),
       ),
     );
   }

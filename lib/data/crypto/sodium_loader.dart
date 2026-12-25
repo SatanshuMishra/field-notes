@@ -89,6 +89,13 @@ RawKeyPair boxKeyPairFromSeed(List<int> seed) => useSecureKey(
 
 Uint8List randomBytes(int length) => _sodium.randombytes.buf(length);
 
-bool sameBytes(List<int> a, List<int> b) =>
-    a.length == b.length &&
-    _sodium.memcmp(Uint8List.fromList(a), Uint8List.fromList(b));
+bool sameBytes(List<int> a, List<int> b) {
+  if (a.length != b.length) {
+    return false;
+  }
+  final bool equal = _sodium.memcmp(
+    Uint8List.fromList(a),
+    Uint8List.fromList(b),
+  );
+  return equal;
+}

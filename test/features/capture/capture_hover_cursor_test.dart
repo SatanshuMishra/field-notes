@@ -23,7 +23,7 @@ import 'package:field_notes/features/note_engine/note_engine.dart'
     show ComposerMediaScope, NoteEditorController;
 import 'package:field_notes/state/settings_providers.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

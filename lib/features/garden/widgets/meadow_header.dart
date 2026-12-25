@@ -6,7 +6,7 @@ import 'package:field_notes/design/tokens/field_notes_colors.dart';
 import 'package:field_notes/design/tokens/typography.dart';
 import 'package:field_notes/features/garden/scene/meadow_view.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const String meadowBackLabel = 'Your meadow this year';
 const String meadowBackCompactLabel = 'This year';

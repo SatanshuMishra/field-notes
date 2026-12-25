@@ -3,7 +3,7 @@ import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/updates/update_controller.dart';
 import 'package:field_notes/state/settings_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -8,6 +8,11 @@ private let minimumContentHeight: CGFloat = 600
 private let openingWindowWidth: CGFloat = 1200
 private let openingWindowHeight: CGFloat = 800
 
+private let benchSizeKey = "BENCH_SIZE"
+private let benchWindowKey = "BENCH_WINDOW"
+private let benchFloatingWindow = "float"
+private let benchLongestSide = 100000
+
 private let titleBarHeight: CGFloat = 42
 private let windowButtonsLeading: CGFloat = 16
 private let windowChannelName = "field_notes/window"
@@ -59,6 +64,7 @@ class MainFlutterWindow: NSWindow {
     self.styleMask.insert(.fullSizeContentView)
     self.collectionBehavior.insert(.fullScreenPrimary)
     self.setFrame(self.openingFrame(), display: true)
+    self.applyBenchWindow(ProcessInfo.processInfo.environment)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     self.registerWindowChannel(flutterViewController.engine.binaryMessenger)
@@ -615,6 +621,33 @@ class MainFlutterWindow: NSWindow {
         NSPoint(x: windowButtonsLeading + CGFloat(index) * pitch, y: buttonY)
       )
     }
+  }
+
+  private func applyBenchWindow(_ environment: [String: String]) {
+    if let size = MainFlutterWindow.benchContentSize(environment[benchSizeKey]) {
+      self.setContentSize(size)
+      self.center()
+    }
+    if environment[benchWindowKey] == benchFloatingWindow {
+      self.level = .floating
+      self.ignoresMouseEvents = true
+    }
+  }
+
+  private static func benchContentSize(_ value: String?) -> NSSize? {
+    guard let value = value else {
+      return nil
+    }
+    let parts = value.split(separator: "x", omittingEmptySubsequences: false)
+    guard parts.count == 2,
+      let width = Int(parts[0]),
+      let height = Int(parts[1]),
+      (1...benchLongestSide).contains(width),
+      (1...benchLongestSide).contains(height)
+    else {
+      return nil
+    }
+    return NSSize(width: CGFloat(width), height: CGFloat(height))
   }
 
   private func openingFrame() -> NSRect {

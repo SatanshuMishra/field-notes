@@ -1,7 +1,8 @@
 import 'package:field_notes/design/icons/meadow_glyphs.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:field_notes/app/shell/bottom_bar_shell.dart';
+import 'package:field_notes/domain/settings/season_pick.dart';
 import 'package:field_notes/features/garden/model/meadow_time_of_day.dart';
 import 'package:field_notes/features/garden/widgets/garden_view.dart';
 import 'package:field_notes/features/garden/widgets/meadow_details_sheet.dart';
@@ -75,7 +76,14 @@ class MeadowPhonePage extends StatelessWidget {
                 left: meadowPopoverInset,
                 right: meadowPopoverInset,
                 bottom: dockBottom + meadowPhoneOverlayLift,
-                child: parts.panel,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    Expanded(child: parts.panel),
+                    const SizedBox(width: meadowPhoneDockGap),
+                    MeadowChromeBlock(child: _seasonButton(grouped: false)),
+                  ],
+                ),
               ),
             Positioned(
               left: meadowPopoverInset,
@@ -108,11 +116,28 @@ class MeadowPhonePage extends StatelessWidget {
     );
   }
 
+  void _toggle(MeadowPopover popover) => chrome.onPopover(
+    chrome.popover == popover ? MeadowPopover.none : popover,
+  );
+
+  Widget _seasonButton({required bool grouped}) => MeadowGlassButton(
+    key: meadowSeasonButtonKey,
+    grouped: grouped,
+    label: meadowSeasonControlLabel(chrome.seasonPick),
+    tooltip: meadowSeasonTooltip,
+    selected: chrome.popover == MeadowPopover.season,
+    width: meadowPhoneControlHeight,
+    onPressed: () => _toggle(MeadowPopover.season),
+    child: MeadowGlyph(
+      color: meadowCream,
+      path: meadowSeasonLeaf,
+      size: 18,
+      stroke: 1.8,
+    ),
+  );
+
   Widget _dock(MeadowStudyParts? parts) {
     final bool study = parts != null;
-    void toggle(MeadowPopover popover) => chrome.onPopover(
-      chrome.popover == popover ? MeadowPopover.none : popover,
-    );
     final Color ink = meadowCream;
     final List<Widget> buttons = <Widget>[
       if (study)
@@ -136,7 +161,7 @@ class MeadowPhonePage extends StatelessWidget {
         label: meadowYearPickerLabel,
         value: '${chrome.year.year}',
         selected: chrome.popover == MeadowPopover.year,
-        onPressed: () => toggle(MeadowPopover.year),
+        onPressed: () => _toggle(MeadowPopover.year),
         padding: _yearPadding,
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -167,7 +192,7 @@ class MeadowPhonePage extends StatelessWidget {
             label: meadowTimeButtonLabel,
             value: chrome.timeLabel,
             selected: chrome.popover == MeadowPopover.time,
-            onPressed: () => toggle(MeadowPopover.time),
+            onPressed: () => _toggle(MeadowPopover.time),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -192,6 +217,7 @@ class MeadowPhonePage extends StatelessWidget {
             ),
           ),
         ),
+      if (!study) _seasonButton(grouped: true),
       MeadowGlassButton(
         key: meadowDetailsButtonKey,
         grouped: true,
@@ -261,6 +287,20 @@ class MeadowPhonePage extends StatelessWidget {
               close();
               chrome.onPickYear(year);
             },
+          ),
+        ],
+      );
+    }
+    if (chrome.popover == MeadowPopover.season) {
+      return MeadowGlassPopover(
+        bottom: dockBottom + meadowPopoverLift,
+        onDismiss: close,
+        heading: meadowSeasonHeading,
+        children: <Widget>[
+          MeadowSeasonChoices(
+            pick: chrome.seasonPick,
+            compact: true,
+            onPick: (SeasonPick pick) => chrome.onSeasonPick?.call(pick),
           ),
         ],
       );

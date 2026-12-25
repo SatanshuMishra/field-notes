@@ -23,7 +23,7 @@ import 'package:field_notes/features/garden/widgets/meadow_tabs.dart';
 import 'package:field_notes/features/garden/widgets/meadow_year_picker.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -35,6 +35,7 @@ import '../support/garden_harness.dart';
 import 'package:field_notes/state/repository_providers.dart';
 
 import '../../settings/support/fake_settings_repository.dart';
+import '../../../support/tooltip_finder.dart';
 
 const double _phoneHeight = 832;
 const Size _phone = Size(384, _phoneHeight);
@@ -272,6 +273,7 @@ void main() {
         for (final Key key in <Key>[
           meadowYearPickerButtonKey,
           meadowTimeButtonKey,
+          meadowSeasonButtonKey,
           meadowDetailsButtonKey,
           meadowFullScreenButtonKey,
         ])
@@ -289,11 +291,18 @@ void main() {
       }
       expect(buttons.first.left, closeTo(dock.left, 0.01));
       expect(buttons.last.right, closeTo(dock.right, 0.01));
-      expect(buttons[2].width, 48);
-      expect(buttons[3].width, 48);
+      for (final Rect circle in buttons.skip(2)) {
+        expect(circle.width, 48);
+      }
       expect(
         buttons[1].width,
-        closeTo(dock.width - buttons[0].width - 48 * 2 - 8 * 3, 0.01),
+        closeTo(
+          dock.width -
+              buttons[0].width -
+              48 * (buttons.length - 2) -
+              8 * (buttons.length - 1),
+          0.01,
+        ),
       );
       expect(
         find.descendant(
@@ -309,8 +318,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.byTooltip(meadowDetailsLabel), findsOneWidget);
-      expect(find.byTooltip(meadowFullScreenLabel), findsOneWidget);
+      expect(findTooltip(meadowDetailsLabel), findsOneWidget);
+      expect(findTooltip(meadowFullScreenLabel), findsOneWidget);
       expect(find.byKey(meadowStudyPanelKey), findsNothing);
       expect(find.byKey(meadowThisYearButtonKey), findsNothing);
 
@@ -341,7 +350,7 @@ void main() {
       expect(study.first.left, greaterThanOrEqualTo(12));
       expect(study.first.width, 48);
       expect(study[2].width, 48);
-      expect(find.byTooltip(meadowBackCompactLabel), findsOneWidget);
+      expect(findTooltip(meadowBackCompactLabel), findsOneWidget);
       expect(
         _fillOf(tester, find.byKey(meadowReplayKey))!.toARGB32(),
         Palette.coral.toARGB32(),
@@ -349,7 +358,11 @@ void main() {
       expect(find.byKey(meadowTimeButtonKey), findsNothing);
       final Rect panel = _rect(tester, meadowStudyPanelKey);
       expect(panel.left, 12);
-      expect(panel.right, _phone.width - 12);
+      final Rect season = _rect(tester, meadowSeasonButtonKey);
+      expect(season.size, const Size(48, 48));
+      expect(season.right, _phone.width - 12);
+      expect(season.bottom, panel.bottom);
+      expect(panel.right, closeTo(season.left - 8, 0.01));
       expect(panel.bottom, _dockBottom - 60);
       expect(find.text('Time of day'), findsOneWidget);
       expect(find.text('Grown through'), findsOneWidget);
@@ -575,7 +588,7 @@ void main() {
           .backdropKey;
       expect(shell, isNotNull);
       expect(find.byKey(meadowReplayKey), findsNothing);
-      _expectGroupedDock(tester, shell: shell!, glassButtons: 4);
+      _expectGroupedDock(tester, shell: shell!, glassButtons: 5);
 
       container
           .read(meadowViewStateProvider.notifier)

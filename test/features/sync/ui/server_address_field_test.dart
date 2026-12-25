@@ -5,7 +5,7 @@ import 'package:field_notes/features/sync/ui/invite_code_field.dart';
 import 'package:field_notes/features/sync/ui/server_address_field.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
