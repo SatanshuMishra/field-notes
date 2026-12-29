@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-29T05:22:27.986Z
-Next ids: c7 D5 R2 S1
+Updated: 2026-12-29T05:22:38.722Z
+Next ids: c7 D5 R4 S1
 
 ## Goal
 
@@ -18,11 +18,13 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-Run meadow-engine-flutter-upgrade is parked at its lead for the owner since 2026-12-25T03:48:56Z (decision D3). Two builder attempts wrote all six parts; the builder's return says 30 of the 32 locked checks pass and the two image memory checks (C11.1, C30.1) fail at 65.7 MB against 37.5 MB at 1920x1080. Before the rebuild the meadow held 75 / 281 / 313 MB at 1080p / 4K / phone; the new engine holds 65.7 / 252.7 / 310.2 MB as the run measured it, not rerun by the starting session. The work is kept uncommitted in clones/lane-0 and committed in ~/.mitosis/fireplace/meadow-engine-flutter-upgrade/kept/flutter-upgrade-attempt.bundle; branch mitosis/flutter-upgrade is back at the lock commit 8d4f29c8. No review ran and no pull request is open. The starting session's wait returned and no drive process holds the run.
+The pipeline drive holds run meadow-engine-flutter-upgrade again: the owner settled the park of D3 with D4, the spec, decisions file and record in docs/specs carry the new memory limit, and the resume event was accepted. The run lead owns the next move: it changes the numbers the locked tests of C11.1 and C30.1 assert and retries the build. Two builder attempts wrote all six parts; the builder's return says 30 of the 32 locked checks pass, and the engine holds 65.7 / 252.7 / 310.2 MB at 1080p / 4K / phone as the run measured it, not rerun by the starting session. The work is kept uncommitted in clones/lane-0 and committed in ~/.mitosis/fireplace/meadow-engine-flutter-upgrade/kept/flutter-upgrade-attempt.bundle; branch mitosis/flutter-upgrade is back at the lock commit 8d4f29c8. No review ran and no pull request is open. A background pipeline drive wait in the starting session watches the run.
 
 ## Next step
 
-The drive entered lead and runs it next.
+When the starting session's pipeline drive wait returns: on exit 0 tell the owner its next sentence and any pull request links and park this thread; on exit 1 run pipeline drive start and the wait once more.
+
+Needs: D4.
 
 ## Decisions in force
 
@@ -33,6 +35,8 @@ The drive entered lead and runs it next.
 
 ## Open risks
 
+- R2 The phone holds 310.2 MB against the new limit of 313 MB, a margin of 1%, and the hand-drawn build's figure at 4K and on the phone is not asserted by any check (C30.1 asserts 1080p only). Bears on c2.
+- R3 The run's plan is fixed, so no Step's files hold test/features/day_detail/day_detail_header_test.dart, which the material_ui move breaks; the run lead must repair it on the branch, as the kept bundle does. Bears on c1.
 
 ## Settled, do not reopen
 
