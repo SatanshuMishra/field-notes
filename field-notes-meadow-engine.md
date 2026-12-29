@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-29T05:22:20.198Z
+Updated: 2026-12-29T05:22:27.986Z
 Next ids: c7 D5 R2 S1
 
 ## Goal
@@ -22,9 +22,7 @@ Run meadow-engine-flutter-upgrade is parked at its lead for the owner since 2026
 
 ## Next step
 
-The owner chooses how the image memory limit of spec decision 5 is settled: (1) set the limits from the measurements (no more than today's 75 / 281 / 313 MB), (2) keep half as the target and let the part open as a draft pull request with the numbers, (3) accept lower-resolution images on some screens, or (4) bake only the part of the world a window shows. Then the starting session amends spec decision 5, checks 5.11 and 5.30, the decisions file and the record, adds test/features/day_detail/day_detail_header_test.dart to a Step's write-set, and sends pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/fireplace --slug meadow-engine-flutter-upgrade --name resume.
-
-Needs: D3.
+The drive entered lead and runs it next.
 
 ## Decisions in force
 
