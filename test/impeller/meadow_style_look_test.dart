@@ -102,6 +102,10 @@ double _luma(Uint8List rgba, int i) =>
 
 void main() {
   test('the hand-drawn meadow differs a little from the plain one, in darker colour and never in black', () async {
+    if (!ImageFilter.isShaderFilterSupported) {
+      markTestSkipped('Impeller references');
+      return;
+    }
     final Uint8List plain = await _frameOf(handDrawn: false);
     final Uint8List drawn = await _frameOf(handDrawn: true);
 

@@ -96,6 +96,10 @@ Image _painted(
 
 void main() {
   test('the engine matches the nine reference renders', () async {
+    if (!ImageFilter.isShaderFilterSupported) {
+      markTestSkipped('Impeller references');
+      return;
+    }
     final MeadowYear year = meadowLeapYear();
     final int seed = meadowSeed(meadowStageKey, 2028);
     final MeadowTerrain terrain = buildMeadowTerrain(seed: seed, year: year);

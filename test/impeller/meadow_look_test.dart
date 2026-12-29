@@ -52,6 +52,10 @@ Future<Image> _decoded(Uint8List bytes) async {
 
 void main() {
   test('the meadow still matches its nine reference renders', () async {
+    if (!ImageFilter.isShaderFilterSupported) {
+      markTestSkipped('Impeller references');
+      return;
+    }
     final MeadowYear year = meadowLeapYear();
     final int seed = meadowSeed(meadowStageKey, 2028);
     for (final MapEntry<String, SkyScene> time in _times.entries) {
