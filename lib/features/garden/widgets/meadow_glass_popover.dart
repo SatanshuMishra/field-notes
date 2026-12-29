@@ -60,14 +60,6 @@ String meadowSeasonChoiceLabel(SeasonPick pick) => switch (pick) {
 String meadowSeasonControlLabel(SeasonPick pick) =>
     '$meadowSeasonTooltip, ${meadowSeasonChoiceLabel(pick)}';
 
-final Path meadowSeasonLeaf = Path()
-  ..moveTo(5, 19)
-  ..cubicTo(5, 10, 10, 5, 19, 5)
-  ..cubicTo(19, 14, 14, 19, 5, 19)
-  ..close()
-  ..moveTo(5, 19)
-  ..lineTo(13, 11);
-
 final Path _choiceCheck = Path()
   ..moveTo(5, 12.5)
   ..lineTo(10, 17)
