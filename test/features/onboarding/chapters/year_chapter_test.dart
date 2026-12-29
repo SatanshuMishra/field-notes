@@ -3,6 +3,7 @@ import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/data/database/app_database.dart' as db;
 import 'package:field_notes/data/journal/drift_journal_repository.dart';
 import 'package:field_notes/data/sync/change_recorder.dart';
+import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/domain/settings/week_start.dart';
 import 'package:field_notes/features/calendar/model/calendar_month.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
@@ -237,7 +238,10 @@ void _expectHintPlaced(
   final Finder glass = find
       .ancestor(
         of: find.byKey(yearSliderKey),
-        matching: find.byType(BackdropFilter),
+        matching: find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is GlassSurface || widget is SharedBackdropPane,
+        ),
       )
       .first;
   final Rect box = tester.getRect(glass);

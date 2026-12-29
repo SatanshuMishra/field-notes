@@ -466,6 +466,9 @@ class _YearChapterState extends ConsumerState<YearChapter>
   }
 }
 
+bool _blursItsOwnBackdrop(BuildContext context) =>
+    !(SharedBackdrop.maybeOf(context)?.holdsCopy ?? false);
+
 class _TopShade extends StatelessWidget {
   const _TopShade({required this.metrics});
 
@@ -920,7 +923,7 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
         child: Center(
           child: Builder(
             builder: (BuildContext scoped) => GlassSamplingRegion(
-              enabled: !locked && SharedBackdrop.maybeOf(scoped) == null,
+              enabled: !locked && _blursItsOwnBackdrop(scoped),
               child: Column(
                 key: meadowPickingControlsKey,
                 mainAxisSize: MainAxisSize.min,
@@ -1277,7 +1280,7 @@ class _Controls extends StatelessWidget {
           bottom: gesture + metrics.controls.bottom,
           child: OnboardingSwipeLayer(
             child: GlassSamplingRegion(
-              enabled: SharedBackdrop.maybeOf(context) == null,
+              enabled: _blursItsOwnBackdrop(context),
               child: switch (layout) {
                 ShellLayout.sidebar => Column(
                   mainAxisSize: MainAxisSize.min,
