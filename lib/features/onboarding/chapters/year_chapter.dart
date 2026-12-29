@@ -1438,23 +1438,26 @@ class _Caption extends StatelessWidget {
     return Semantics(
       container: true,
       child: _FadeIn(
-        child: Text(
-          text,
-          textAlign: layout == ShellLayout.sidebar
-              ? TextAlign.end
-              : TextAlign.center,
-          style: TextStyle(
-            fontFamily: TypographyTokens.accent,
-            fontSize: size,
-            fontWeight: FontWeight.w600,
-            color: FieldNotesColors.light.composerPaper,
-            shadows: <Shadow>[
-              Shadow(
-                color: _textShadow.withValues(alpha: 0.5),
-                offset: const Offset(0, 1),
-                blurRadius: 10,
-              ),
-            ],
+        child: _Backing(
+          color: _textShadow.withValues(alpha: _backingAlpha),
+          child: Text(
+            text,
+            textAlign: layout == ShellLayout.sidebar
+                ? TextAlign.end
+                : TextAlign.center,
+            style: TextStyle(
+              fontFamily: TypographyTokens.accent,
+              fontSize: size,
+              fontWeight: FontWeight.w600,
+              color: FieldNotesColors.light.composerPaper,
+              shadows: <Shadow>[
+                Shadow(
+                  color: _textShadow.withValues(alpha: 0.5),
+                  offset: const Offset(0, 1),
+                  blurRadius: 10,
+                ),
+              ],
+            ),
           ),
         ),
       ),
