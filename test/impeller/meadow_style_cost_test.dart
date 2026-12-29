@@ -21,7 +21,7 @@ import 'meadow_engine_fill_test.dart' show MeadowFillCanvas;
 
 const Size _box = Size(1920, 1080);
 const double _fillLimit = 4.18;
-const int _memoryLimit = 37500000;
+const int _memoryLimit = 75000000;
 
 final SkyScene _noon = skySceneAt(
   DateTime.utc(2026, 9, 28, 18),

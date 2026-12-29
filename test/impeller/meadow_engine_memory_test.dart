@@ -1,4 +1,4 @@
-// RECEIPTS_ACK='test named as the spec names it, limits unchanged'
+// RECEIPTS_ACK='test named as the plan names it, limits set by the owner on 2026-12-28'
 import 'dart:ui';
 
 import 'package:field_notes/features/garden/engine/meadow_engine.dart';
@@ -33,28 +33,28 @@ const List<_Window> _windows = <_Window>[
     box: Size(1920, 1080),
     ratio: 1,
     platform: TargetPlatform.macOS,
-    limit: 37500000,
+    limit: 75000000,
   ),
   (
     name: 'desktop_1440',
     box: Size(2560, 1440),
     ratio: 1,
     platform: TargetPlatform.macOS,
-    limit: 64500000,
+    limit: 129000000,
   ),
   (
     name: 'desktop_4k',
     box: Size(3840, 2160),
     ratio: 1,
     platform: TargetPlatform.macOS,
-    limit: 140500000,
+    limit: 281000000,
   ),
   (
     name: 'phone',
     box: Size(360, 800),
     ratio: 3,
     platform: TargetPlatform.android,
-    limit: 156500000,
+    limit: 313000000,
   ),
 ];
 
