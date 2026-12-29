@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-29T13:37:35.313Z
-Next ids: c7 D8 R4 S2
+Updated: 2026-12-29T13:37:35.587Z
+Next ids: c7 D9 R4 S2
 
 ## Goal
 
@@ -32,6 +32,7 @@ The drive entered review and runs it next.
 - D5 lead: build fail: retry: The owner raised the memory limit to today's figures, and the restored build fits it and passes all 32 checks. A resumed mitosis recuts the failed Lane from the MSP branch head, so the rebuild starts from this finished work. This run's worker rules now name the amended limits, so the retry note's 37.5 MB cannot undo them.
 - D6 lead: build fail: retry: mitosis 0.30.0, installed after the build, refused to resume the 0.28.0 run. The run's state now answers to the 0.30.0 plan, which differs only in the Worker reply sentence, so the build resumes from the finished work at 960bb0b1 with the lock kept.
 - D7 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
+- D8 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
