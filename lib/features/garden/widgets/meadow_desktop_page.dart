@@ -49,6 +49,7 @@ const Duration _dropRise = Duration(milliseconds: 140);
 const double _dropGap = 12;
 const double _dockGap = 4;
 const double _roundExtent = 40;
+const double _measureSlack = 2;
 const double _cornerGap = 12;
 const BorderRadius _dockRadius = BorderRadius.all(Radius.circular(26));
 const BorderRadius _dropRadius = BorderRadius.all(Radius.circular(18));
@@ -213,7 +214,7 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
   Widget _dock(MeadowStudyParts? parts) {
     final MeadowChrome chrome = _chrome;
     final Widget? clock = chrome.clock;
-    final List<Widget> items = <Widget>[
+    final List<Widget> lead = <Widget>[
       CompositedTransformTarget(
         link: _yearLink,
         child: MeadowDockPill(
@@ -243,20 +244,8 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
           ),
         ),
       ] else ...<Widget>[parts.play, parts.replay],
-      CompositedTransformTarget(
-        link: _seasonLink,
-        child: SizedBox(
-          height: meadowSeasonTarget,
-          child: MeadowDockPill(
-            key: meadowSeasonButtonKey,
-            label: meadowSeasonControlLabel(chrome.seasonPick),
-            text: meadowSeasonChoiceLabel(chrome.seasonPick),
-            tooltip: meadowSeasonTooltip,
-            caret: true,
-            onPressed: () => _toggle(MeadowPopover.season),
-          ),
-        ),
-      ),
+    ];
+    final List<Widget> tail = <Widget>[
       const _Divider(),
       _DockRound(
         key: meadowDetailsButtonKey,
@@ -297,9 +286,21 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            for (int index = 0; index < items.length; index++) ...<Widget>[
+            for (int index = 0; index < lead.length; index++) ...<Widget>[
               if (index > 0) const SizedBox(width: _dockGap),
-              items[index],
+              lead[index],
+            ],
+            Flexible(
+              child: _SeasonDockControl(
+                link: _seasonLink,
+                pick: chrome.seasonPick,
+                open: chrome.popover == MeadowPopover.season,
+                onPressed: () => _toggle(MeadowPopover.season),
+              ),
+            ),
+            for (final Widget item in tail) ...<Widget>[
+              const SizedBox(width: _dockGap),
+              item,
             ],
           ],
         ),
@@ -463,6 +464,66 @@ class _Divider extends StatelessWidget {
       width: 1,
       height: 22,
       child: ColoredBox(color: meadowGlassWhite(0.22)),
+    );
+  }
+}
+
+class _SeasonDockControl extends StatelessWidget {
+  const _SeasonDockControl({
+    required this.link,
+    required this.pick,
+    required this.open,
+    required this.onPressed,
+  });
+
+  final LayerLink link;
+  final SeasonPick pick;
+  final bool open;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final String text = meadowSeasonChoiceLabel(pick);
+    final double pillRoom =
+        _dockGap +
+        meadowDockPillWidth(context, text: text, caret: true) +
+        _measureSlack;
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double room = constraints.maxWidth;
+        if (room < _dockGap + _roundExtent) {
+          return const SizedBox.shrink();
+        }
+        final Widget control = room >= pillRoom
+            ? SizedBox(
+                height: meadowSeasonTarget,
+                child: MeadowDockPill(
+                  key: meadowSeasonButtonKey,
+                  label: meadowSeasonControlLabel(pick),
+                  text: text,
+                  tooltip: meadowSeasonTooltip,
+                  caret: true,
+                  onPressed: onPressed,
+                ),
+              )
+            : _DockRound(
+                key: meadowSeasonButtonKey,
+                label: meadowSeasonControlLabel(pick),
+                tooltip: meadowSeasonTooltip,
+                selected: open,
+                onPressed: onPressed,
+                child: MeadowGlyph(
+                  color: meadowCream,
+                  path: meadowSeasonLeaf,
+                  size: 18,
+                  stroke: 1.8,
+                ),
+              );
+        return Padding(
+          padding: const EdgeInsets.only(left: _dockGap),
+          child: CompositedTransformTarget(link: link, child: control),
+        );
+      },
     );
   }
 }

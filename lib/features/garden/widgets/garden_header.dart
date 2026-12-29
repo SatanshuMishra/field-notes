@@ -30,6 +30,8 @@ const double _ringStroke = 2;
 const double _ringTrackAlpha = 0.25;
 const double _replayStroke = 2.4;
 const double _glyphGap = 7;
+const double _pillPadding = 13;
+const double _caretSize = 12;
 
 String _eventTime(BuildContext context, SkyEvent event) =>
     formatClock(context, TimeOfDay.fromDateTime(event.instant.toLocal()));
@@ -124,6 +126,34 @@ class GardenSkyClock extends StatelessWidget {
 
 enum MeadowPlayGlyph { play, pause, replay, planting }
 
+double meadowDockPillWidth(
+  BuildContext context, {
+  required String text,
+  bool caret = false,
+  double fontSize = 12.5,
+}) {
+  final TextStyle merged = DefaultTextStyle.of(context).style
+      .merge(meadowSans(fontSize));
+  final TextPainter painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: MediaQuery.boldTextOf(context)
+          ? merged.merge(const TextStyle(fontWeight: FontWeight.bold))
+          : merged,
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  try {
+    return painter.width +
+        2 * _pillPadding +
+        (caret ? _glyphGap + _caretSize : 0);
+  } finally {
+    painter.dispose();
+  }
+}
+
 class MeadowDockPill extends StatelessWidget {
   const MeadowDockPill({
     super.key,
@@ -160,7 +190,7 @@ class MeadowDockPill extends StatelessWidget {
     final Widget content = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: meadowDockPillHeight),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 13),
+        padding: const EdgeInsets.symmetric(horizontal: _pillPadding),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -173,7 +203,7 @@ class MeadowDockPill extends StatelessWidget {
             if (caret) ...<Widget>[
               const SizedBox(width: _glyphGap),
               CustomPaint(
-                size: const Size.square(12),
+                size: const Size.square(_caretSize),
                 painter: MeadowStrokePainter(
                   path: meadowCaretUp,
                   color: ink,
