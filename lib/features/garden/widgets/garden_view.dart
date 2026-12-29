@@ -500,8 +500,7 @@ class _MeadowPageState extends State<MeadowPage> {
       cover: true,
       glassTips: true,
       overlayBottom: compact
-          ? meadowPhoneDockBottom(MediaQuery.of(context)) +
-                meadowPhoneOverlayLift
+          ? meadowPhoneOverlayBottom(context, year: year.year, current: current)
           : null,
       panTo: focus?.range ?? grown,
       pausesWhenInactive: widget.pausesWhenInactive,

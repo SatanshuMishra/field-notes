@@ -126,11 +126,10 @@ class GardenSkyClock extends StatelessWidget {
 
 enum MeadowPlayGlyph { play, pause, replay, planting }
 
-double meadowDockPillWidth(
+double meadowLabelWidth(
   BuildContext context, {
   required String text,
-  bool caret = false,
-  double fontSize = 12.5,
+  required double fontSize,
 }) {
   final TextStyle merged = DefaultTextStyle.of(context).style
       .merge(meadowSans(fontSize));
@@ -146,13 +145,21 @@ double meadowDockPillWidth(
     maxLines: 1,
   )..layout();
   try {
-    return painter.width +
-        2 * _pillPadding +
-        (caret ? _glyphGap + _caretSize : 0);
+    return painter.width;
   } finally {
     painter.dispose();
   }
 }
+
+double meadowDockPillWidth(
+  BuildContext context, {
+  required String text,
+  bool caret = false,
+  double fontSize = 12.5,
+}) =>
+    meadowLabelWidth(context, text: text, fontSize: fontSize) +
+    2 * _pillPadding +
+    (caret ? _glyphGap + _caretSize : 0);
 
 class MeadowDockPill extends StatelessWidget {
   const MeadowDockPill({

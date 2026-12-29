@@ -18,6 +18,7 @@ import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/garden/widgets/meadow_details_sheet.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
 import 'package:field_notes/features/garden/widgets/meadow_header.dart';
+import 'package:field_notes/features/garden/widgets/meadow_phone_page.dart';
 import 'package:field_notes/features/garden/widgets/meadow_study_controls.dart';
 import 'package:field_notes/features/garden/widgets/meadow_tabs.dart';
 import 'package:field_notes/features/garden/widgets/meadow_year_picker.dart';
@@ -273,12 +274,22 @@ void main() {
         for (final Key key in <Key>[
           meadowYearPickerButtonKey,
           meadowTimeButtonKey,
-          meadowSeasonButtonKey,
           meadowDetailsButtonKey,
           meadowFullScreenButtonKey,
         ])
           _rect(tester, key),
       ];
+      expect(
+        find.descendant(
+          of: find.byKey(meadowDockKey),
+          matching: find.byKey(meadowSeasonButtonKey),
+        ),
+        findsNothing,
+      );
+      final Rect raisedSeason = _rect(tester, meadowSeasonButtonKey);
+      expect(raisedSeason.size, const Size(48, 48));
+      expect(raisedSeason.right, dock.right);
+      expect(raisedSeason.bottom, dock.top - 12);
       for (int index = 0; index < buttons.length; index++) {
         expect(buttons[index].height, 48);
         expect(buttons[index].bottom, dock.bottom);
@@ -358,11 +369,11 @@ void main() {
       expect(find.byKey(meadowTimeButtonKey), findsNothing);
       final Rect panel = _rect(tester, meadowStudyPanelKey);
       expect(panel.left, 12);
+      expect(panel.right, _phone.width - 12);
       final Rect season = _rect(tester, meadowSeasonButtonKey);
       expect(season.size, const Size(48, 48));
       expect(season.right, _phone.width - 12);
-      expect(season.bottom, panel.bottom);
-      expect(panel.right, closeTo(season.left - 8, 0.01));
+      expect(season.bottom, panel.top - 8);
       expect(panel.bottom, _dockBottom - 60);
       expect(find.text('Time of day'), findsOneWidget);
       expect(find.text('Grown through'), findsOneWidget);
@@ -515,7 +526,7 @@ void main() {
           )
           .first,
     );
-    expect(hint.bottom, _dockBottom - 60);
+    expect(hint.bottom, _dockBottom - 60 - meadowPhoneSeasonRise);
 
     for (final Key key in <Key>[
       meadowTimeButtonKey,
@@ -571,7 +582,7 @@ void main() {
     final Rect tip = tester.getRect(find.byType(MeadowGlassTip));
     expect(tip.left, 12);
     expect(tip.right, _phone.width - 12);
-    expect(tip.bottom, _dockBottom - 60);
+    expect(tip.bottom, _dockBottom - 60 - meadowPhoneSeasonRise);
   });
   testWidgets(
     'the Meadow dock buttons blur from one shared backdrop of their own, '
@@ -588,7 +599,7 @@ void main() {
           .backdropKey;
       expect(shell, isNotNull);
       expect(find.byKey(meadowReplayKey), findsNothing);
-      _expectGroupedDock(tester, shell: shell!, glassButtons: 5);
+      _expectGroupedDock(tester, shell: shell!, glassButtons: 4);
 
       container
           .read(meadowViewStateProvider.notifier)
