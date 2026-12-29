@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-29T06:18:57.318Z
-Next ids: c7 D6 R4 S2
+Updated: 2026-12-29T06:18:57.648Z
+Next ids: c7 D7 R4 S2
 
 ## Goal
 
@@ -30,6 +30,7 @@ The drive entered build and runs it next.
 - D2 lead: build fail: retry: The owner recorded the hand-off decision D1 in the field-notes logbook thread, and pipeline check-run on run.zsh now exits 0, so the build can start.
 - D4 owner: image memory limit is today's memory, not half: The memory limit of spec decision 5 and check 5.11 is now no more than today's meadow: 75 MB at 1920x1080, 129 MB at 2560x1440, 281 MB at 3840x2160 and 313 MB on the 1080x2400 phone. The spec, decisions file and record in docs/specs are amended to it; the locked tests of C11.1 and C30.1 keep their names and assert 75000000, 129000000, 281000000, 313000000 bytes (C30.1: 75000000). The fill limit and its look-wins fallback are unchanged.
 - D5 lead: build fail: retry: The owner raised the memory limit to today's figures, and the restored build fits it and passes all 32 checks. A resumed mitosis recuts the failed Lane from the MSP branch head, so the rebuild starts from this finished work. This run's worker rules now name the amended limits, so the retry note's 37.5 MB cannot undo them.
+- D6 lead: build fail: retry: mitosis 0.30.0, installed after the build, refused to resume the 0.28.0 run. The run's state now answers to the 0.30.0 plan, which differs only in the Worker reply sentence, so the build resumes from the finished work at 960bb0b1 with the lock kept.
 
 ## Open risks
 
