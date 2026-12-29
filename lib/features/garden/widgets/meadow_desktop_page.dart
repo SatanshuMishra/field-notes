@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:field_notes/design/icons/meadow_glyphs.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:field_notes/app/shell/window_chrome.dart';
@@ -94,6 +95,12 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
   );
 
   void _close() => _chrome.onPopover(MeadowPopover.none);
+
+  void _closeSeasonMenuLeftBehind() {
+    if (mounted && _chrome.popover == MeadowPopover.season) {
+      _close();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -296,6 +303,7 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
                 pick: chrome.seasonPick,
                 open: chrome.popover == MeadowPopover.season,
                 onPressed: () => _toggle(MeadowPopover.season),
+                onLeftOpen: _closeSeasonMenuLeftBehind,
               ),
             ),
             for (final Widget item in tail) ...<Widget>[
@@ -474,12 +482,14 @@ class _SeasonDockControl extends StatelessWidget {
     required this.pick,
     required this.open,
     required this.onPressed,
+    required this.onLeftOpen,
   });
 
   final LayerLink link;
   final SeasonPick pick;
   final bool open;
   final VoidCallback onPressed;
+  final VoidCallback onLeftOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -492,6 +502,11 @@ class _SeasonDockControl extends StatelessWidget {
       builder: (BuildContext context, BoxConstraints constraints) {
         final double room = constraints.maxWidth;
         if (room < _dockGap + _roundExtent) {
+          if (open) {
+            SchedulerBinding.instance.addPostFrameCallback(
+              (Duration _) => onLeftOpen(),
+            );
+          }
           return const SizedBox.shrink();
         }
         final Widget control = room >= pillRoom

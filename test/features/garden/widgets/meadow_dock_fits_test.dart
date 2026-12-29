@@ -168,4 +168,28 @@ void main() {
     await tester.pump();
     expect(find.byKey(meadowDropUpKey), findsOneWidget);
   });
+
+  testWidgets('the season menu closes when narrowing the window drops its '
+      'control, so the next click reaches the dock', (
+    WidgetTester tester,
+  ) async {
+    await _pumpPage(tester, (page: 860, details: true, textScale: 1));
+    await tester.tap(find.byKey(meadowSeasonButtonKey));
+    await tester.pump();
+    expect(find.byKey(meadowDropUpKey), findsOneWidget);
+
+    tester.view.physicalSize = const Size(760, 760);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(meadowSeasonButtonKey), findsNothing);
+    expect(find.byKey(meadowDropUpKey), findsNothing);
+    expect(find.byKey(meadowDropUpBarrierKey), findsNothing);
+
+    bool detailsOpen() =>
+        tester.widget<MeadowDetailsPanel>(find.byType(MeadowDetailsPanel)).open;
+    expect(detailsOpen(), isTrue);
+    await tester.tap(find.byKey(meadowDetailsButtonKey));
+    await tester.pump();
+    expect(detailsOpen(), isFalse);
+  });
 }
