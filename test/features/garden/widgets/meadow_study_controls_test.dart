@@ -352,6 +352,24 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('keyboard focus on the phone Replay button wears the dark halo '
+      'of the phone dock buttons', (WidgetTester tester) async {
+    await _pump(tester, compact: true, size: _phone, hourMinutes: 600);
+    expect(find.byKey(meadowFocusHaloKey), findsNothing);
+    for (int press = 0; press < 6; press++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      if (find.byKey(meadowFocusHaloKey).evaluate().isNotEmpty) {
+        break;
+      }
+    }
+    expect(find.byKey(meadowFocusHaloKey), findsOneWidget);
+    expect(
+      tester.getRect(find.byKey(meadowFocusHaloKey)),
+      tester.getRect(find.byKey(meadowReplayKey)),
+    );
+  });
+
   testWidgets('the desktop panel rows and dock pills are labelled in both '
       'themes', (WidgetTester tester) async {
     final SemanticsHandle semantics = tester.ensureSemantics();

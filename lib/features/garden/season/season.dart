@@ -14,6 +14,8 @@ const double _snowfallStart = 1 / 3;
 const double _snowfallPace = 3;
 const double _snowflakesFrom = 0.1;
 const double _snowflakesTo = 0.5;
+const double _winterGlassShade = 0.55;
+const double _springGlassShade = 0.2;
 const List<int> _startMonths = <int>[3, 6, 9, 12];
 
 class SeasonMoment {
@@ -242,4 +244,27 @@ SeasonLife seasonLife(SeasonMoment moment, {required bool night}) {
     petals: _between(from.petals, to.petals, t),
     leaves: _between(from.leaves, to.leaves, t),
   );
+}
+
+double _glassShadeOf(Season season) => switch (season) {
+  Season.winter => _winterGlassShade,
+  Season.spring => _springGlassShade,
+  Season.summer || Season.autumn => 0,
+};
+
+double seasonGlassShade(SeasonMoment moment) {
+  final double from = _glassShadeOf(moment.season);
+  if (moment.isSettled) {
+    return from;
+  }
+  final double to = _glassShadeOf(moment.next);
+  final bool snow =
+      moment.season == Season.winter || moment.next == Season.winter;
+  final double t = _channelTurn(
+    moment,
+    snow ? SeasonChannel.snow : SeasonChannel.foliage,
+  );
+  final double begun = _clamped(t / _lastStart);
+  final double finished = _clamped((t - _changeSpan) / _lastStart);
+  return from + (to - from) * (to > from ? begun : finished);
 }

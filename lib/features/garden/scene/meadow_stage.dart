@@ -73,6 +73,7 @@ const double _settleSeconds = 6;
 const double _settleStep = 1 / 20;
 const double _revealWindow = meadowRevealSeconds;
 const Color _hintFill = Color.fromRGBO(30, 24, 18, 0.5);
+const BorderRadius _hintRadius = BorderRadius.all(Radius.circular(20));
 const Color _hintInk = Color(0xFFFFFFFF);
 const Color _glassTipFill = Color.fromRGBO(28, 22, 16, 0.5);
 const Color _glassTipEdge = Color.fromRGBO(255, 250, 240, 0.24);
@@ -218,6 +219,7 @@ class MeadowStageState extends State<MeadowStage>
   double _panTarget = 0;
   MeadowPrograms? _programs;
   MeadowFrame? _lastFrame;
+  SharedBackdropState? _backdrop;
 
   @visibleForTesting
   int get debugImageBytes =>
@@ -315,6 +317,11 @@ class MeadowStageState extends State<MeadowStage>
     _syncMotion();
     if (_reducesMotion && _seasons.isTurning) {
       _seasons.show(_seasonTarget, reduceMotion: true);
+    }
+    final SharedBackdropState? backdrop = SharedBackdrop.findOf(context);
+    if (!identical(backdrop, _backdrop)) {
+      _backdrop = backdrop;
+      _shadeGlass();
     }
   }
 
@@ -841,7 +848,10 @@ class MeadowStageState extends State<MeadowStage>
     }
     _season = moment;
     _frame.value++;
+    _shadeGlass();
   }
+
+  void _shadeGlass() => _backdrop?.shadeScene(seasonGlassShade(_season));
 
   void _syncTargets() {
     final _Geometry? geometry = _scene?.key.geometry;
@@ -1368,19 +1378,23 @@ class MeadowHintPill extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: _hintFill,
-        borderRadius: BorderRadius.all(Radius.circular(20)),
+        borderRadius: _hintRadius,
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Text(
-          text,
-          maxLines: 1,
-          softWrap: false,
-          style: TextStyle(
-            fontFamily: TypographyTokens.sans,
-            fontSize: fontSize,
-            fontWeight: FontWeight.w600,
-            color: _hintInk,
+      child: SceneShade(
+        color: _hintFill.withValues(alpha: 1),
+        borderRadius: _hintRadius,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: Text(
+            text,
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              fontFamily: TypographyTokens.sans,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w600,
+              color: _hintInk,
+            ),
           ),
         ),
       ),
@@ -1411,51 +1425,56 @@ class MeadowGlassTip extends StatelessWidget {
             border: edge,
             borderRadius: _glassTipRadius,
           ),
-          child: CustomPaint(
-            painter: GlassHighlightPainter(
-              color: _glassTipHighlight,
-              borderRadius: _glassTipRadius,
-              insets: edge.dimensions as EdgeInsets,
-            ),
-            child: Padding(
-              padding: compact
-                  ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10)
-                  : const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    tip.title,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: compact
-                        ? TextOverflow.ellipsis
-                        : TextOverflow.visible,
-                    style: TextStyle(
-                      fontFamily: TypographyTokens.serif,
-                      fontSize: compact ? 15 : 16,
-                      fontWeight: FontWeight.w500,
-                      height: compact ? 1.15 : 1.1,
-                      color: _glassTipInk,
+          child: SceneShade(
+            color: _glassTipFill.withValues(alpha: 1),
+            borderRadius: _glassTipRadius,
+            inset: glassBorderWidth,
+            child: CustomPaint(
+              painter: GlassHighlightPainter(
+                color: _glassTipHighlight,
+                borderRadius: _glassTipRadius,
+                insets: edge.dimensions as EdgeInsets,
+              ),
+              child: Padding(
+                padding: compact
+                    ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10)
+                    : const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      tip.title,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: compact
+                          ? TextOverflow.ellipsis
+                          : TextOverflow.visible,
+                      style: TextStyle(
+                        fontFamily: TypographyTokens.serif,
+                        fontSize: compact ? 15 : 16,
+                        fontWeight: FontWeight.w500,
+                        height: compact ? 1.15 : 1.1,
+                        color: _glassTipInk,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: compact ? 2 : 3),
-                  Text(
-                    tip.subtitle,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: compact
-                        ? TextOverflow.ellipsis
-                        : TextOverflow.visible,
-                    style: TextStyle(
-                      fontFamily: TypographyTokens.sans,
-                      fontSize: compact ? 11.5 : 12,
-                      fontWeight: FontWeight.w500,
-                      color: _glassTipSubInk,
+                    SizedBox(height: compact ? 2 : 3),
+                    Text(
+                      tip.subtitle,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: compact
+                          ? TextOverflow.ellipsis
+                          : TextOverflow.visible,
+                      style: TextStyle(
+                        fontFamily: TypographyTokens.sans,
+                        fontSize: compact ? 11.5 : 12,
+                        fontWeight: FontWeight.w500,
+                        color: _glassTipSubInk,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

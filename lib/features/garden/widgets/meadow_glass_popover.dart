@@ -128,13 +128,18 @@ class MeadowGlass extends StatelessWidget {
             border: border,
             borderRadius: borderRadius,
           ),
-          child: CustomPaint(
-            painter: GlassHighlightPainter(
-              color: meadowGlassHighlight,
-              borderRadius: borderRadius,
-              insets: border.dimensions as EdgeInsets,
+          child: SceneShade(
+            color: fill.withValues(alpha: 1),
+            borderRadius: borderRadius,
+            inset: glassBorderWidth,
+            child: CustomPaint(
+              painter: GlassHighlightPainter(
+                color: meadowGlassHighlight,
+                borderRadius: borderRadius,
+                insets: border.dimensions as EdgeInsets,
+              ),
+              child: Padding(padding: padding, child: child),
             ),
-            child: Padding(padding: padding, child: child),
           ),
         ),
       ),
@@ -242,19 +247,35 @@ class _MeadowGlassButtonState extends State<MeadowGlassButton> {
             ),
           ),
           Positioned.fill(
-            child: IgnorePointer(
-              child: KeyboardFocusBuilder(
-                focusNode: _focus,
-                builder: (BuildContext context, bool shown) => shown
-                    ? CustomPaint(
-                        key: meadowFocusHaloKey,
-                        painter: _MeadowFocusHaloPainter(borderRadius: radius),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ),
+            child: MeadowFocusHalo(focusNode: _focus, borderRadius: radius),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class MeadowFocusHalo extends StatelessWidget {
+  const MeadowFocusHalo({
+    super.key,
+    required this.focusNode,
+    required this.borderRadius,
+  });
+
+  final FocusNode focusNode;
+  final BorderRadius borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: KeyboardFocusBuilder(
+        focusNode: focusNode,
+        builder: (BuildContext context, bool shown) => shown
+            ? CustomPaint(
+                key: meadowFocusHaloKey,
+                painter: _MeadowFocusHaloPainter(borderRadius: borderRadius),
+              )
+            : const SizedBox.shrink(),
       ),
     );
   }

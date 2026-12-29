@@ -7,6 +7,7 @@ import 'package:field_notes/features/garden/widgets/garden_header.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
 import 'package:field_notes/features/garden/widgets/meadow_header.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/garden_harness.dart';
@@ -124,6 +125,29 @@ void main() {
     expect(findTooltip(meadowBackLabel), findsNothing);
     expect(find.text(meadowBackCompactLabel), findsNothing);
     semantics.dispose();
+  });
+
+  testWidgets('keyboard focus on the way back wears the dark halo of the dock '
+      'buttons', (WidgetTester tester) async {
+    await _pump(
+      tester,
+      MeadowHeader(
+        compact: false,
+        mode: MeadowSceneMode.study,
+        year: 2024,
+        onBack: () {},
+      ),
+      surface: _sidebarSurface,
+      compact: false,
+    );
+    expect(find.byKey(meadowFocusHaloKey), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(find.byKey(meadowFocusHaloKey), findsOneWidget);
+    expect(
+      tester.getRect(find.byKey(meadowFocusHaloKey)),
+      tester.getRect(find.byType(MeadowBackLink)),
+    );
   });
 
   testWidgets('the dock clock shows the time over its next sunrise or sunset', (

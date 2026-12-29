@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/tokens.dart';
+import 'scene_shade.dart';
 import 'shared_backdrop.dart';
 
 @immutable
@@ -235,6 +236,15 @@ class GlassSurface extends StatelessWidget {
         Directionality.maybeOf(context) ?? TextDirection.ltr;
     final BoxBorder edge =
         border ?? Border.all(color: colors.border, width: glassBorderWidth);
+    final EdgeInsets insets = edge.dimensions.resolve(direction);
+    final Widget highlighted = CustomPaint(
+      painter: GlassHighlightPainter(
+        color: colors.highlight,
+        borderRadius: borderRadius,
+        insets: insets,
+      ),
+      child: Padding(padding: padding, child: child),
+    );
 
     final bool full = shown >= 1 && colors.saturation == glassSaturation;
     final ui.ImageFilter filter = full
@@ -251,14 +261,14 @@ class GlassSurface extends StatelessWidget {
           border: edge,
           borderRadius: borderRadius,
         ),
-        child: CustomPaint(
-          painter: GlassHighlightPainter(
-            color: colors.highlight,
-            borderRadius: borderRadius,
-            insets: edge.dimensions.resolve(direction),
-          ),
-          child: Padding(padding: padding, child: child),
-        ),
+        child: tone == GlassTone.scene
+            ? SceneShade(
+                color: (tint ?? colors.tint).withValues(alpha: 1),
+                borderRadius: borderRadius,
+                inset: insets.top,
+                child: highlighted,
+              )
+            : highlighted,
       ),
     );
     Widget blurBehind(Widget front) => shared != null && shared.holdsCopy

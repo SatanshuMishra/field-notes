@@ -195,6 +195,59 @@ void main() {
     }
   });
 
+  test('glass over the meadow deepens wherever the land has turned lighter '
+      'and never trails the snow', () {
+    double settled(Season season) =>
+        seasonGlassShade(SeasonMoment.settled(season));
+
+    expect(settled(Season.summer), 0);
+    expect(settled(Season.autumn), 0);
+    expect(settled(Season.spring), greaterThan(0));
+    expect(settled(Season.winter), greaterThan(settled(Season.spring)));
+
+    final double winter = settled(Season.winter);
+    final double spring = settled(Season.spring);
+    for (final (Season, Season) turn in <(Season, Season)>[
+      (Season.autumn, Season.winter),
+      (Season.winter, Season.spring),
+    ]) {
+      final List<List<double>> snow = _throughTurn(
+        turn.$1,
+        turn.$2,
+        SeasonChannel.snow,
+      );
+      double? before;
+      for (int k = 0; k <= _days; k++) {
+        final double shade = seasonGlassShade(
+          SeasonMoment(season: turn.$1, next: turn.$2, turn: k / _days),
+        );
+        final double snowy = turn.$2 == Season.winter
+            ? 1 - _shareAt(snow[k], 0)
+            : 1 - _shareAt(snow[k], 1);
+        final double low = turn.$2 == Season.winter ? 0 : spring;
+        expect(
+          shade,
+          greaterThanOrEqualTo(low + (winter - low) * (snowy - 1 / _orders)),
+          reason: '${turn.$1} to ${turn.$2}, day $k: $snowy of the land snowy',
+        );
+        if (before != null) {
+          expect(
+            turn.$2 == Season.winter ? shade >= before : shade <= before,
+            isTrue,
+            reason: '${turn.$1} to ${turn.$2}, day $k',
+          );
+        }
+        before = shade;
+      }
+    }
+    expect(
+      seasonGlassShade(
+        const SeasonMoment(season: Season.winter, next: Season.spring, turn: 1),
+      ),
+      closeTo(spring, 1e-9),
+    );
+  });
+
   test('creatures and falling things follow the season', () {
     SeasonLife settled(Season season, {bool night = false}) =>
         seasonLife(SeasonMoment.settled(season), night: night);

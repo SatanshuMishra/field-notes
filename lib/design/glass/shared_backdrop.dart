@@ -80,6 +80,9 @@ class SharedBackdrop extends StatefulWidget {
   static SharedBackdropState? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_SharedBackdropScope>()?.state;
 
+  static SharedBackdropState? findOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_SharedBackdropScope>()?.state;
+
   @override
   State<SharedBackdrop> createState() => SharedBackdropState();
 }
@@ -87,6 +90,7 @@ class SharedBackdrop extends StatefulWidget {
 class SharedBackdropState extends State<SharedBackdrop> {
   final ValueNotifier<SharedBackdropCopy?> _copy =
       ValueNotifier<SharedBackdropCopy?>(null);
+  final ValueNotifier<double> _sceneShade = ValueNotifier<double>(0);
   final Map<SharedBackdropLook, int> _panesByLook = <SharedBackdropLook, int>{};
   _RenderBackdropSource? _source;
   Set<SharedBackdropLook> _held = const <SharedBackdropLook>{};
@@ -98,6 +102,10 @@ class SharedBackdropState extends State<SharedBackdrop> {
   ValueListenable<SharedBackdropCopy?> get copy => _copy;
 
   bool get holdsCopy => _copy.value != null;
+
+  ValueListenable<double> get sceneShade => _sceneShade;
+
+  void shadeScene(double shade) => _sceneShade.value = shade;
 
   bool holds(SharedBackdropLook look) => _held.contains(look);
 
@@ -163,6 +171,7 @@ class SharedBackdropState extends State<SharedBackdrop> {
   void dispose() {
     _copy.value?._dispose();
     _copy.dispose();
+    _sceneShade.dispose();
     super.dispose();
   }
 

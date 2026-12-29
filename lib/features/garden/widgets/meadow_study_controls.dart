@@ -394,7 +394,7 @@ const BorderRadius _phoneReplayRadius = BorderRadius.all(
   Radius.circular(meadowPhoneControlHeight / 2),
 );
 
-class _PhoneReplayButton extends StatelessWidget {
+class _PhoneReplayButton extends StatefulWidget {
   const _PhoneReplayButton({
     required this.label,
     required this.planting,
@@ -408,15 +408,47 @@ class _PhoneReplayButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
+  State<_PhoneReplayButton> createState() => _PhoneReplayButtonState();
+}
+
+class _PhoneReplayButtonState extends State<_PhoneReplayButton> {
+  final FocusNode _focus = FocusNode(debugLabel: 'meadow replay button');
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.passthrough,
+      children: <Widget>[
+        _button(context),
+        Positioned.fill(
+          child: MeadowFocusHalo(
+            focusNode: _focus,
+            borderRadius: _phoneReplayRadius,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _button(BuildContext context) {
+    final bool planting = widget.planting;
+    final double progress = widget.progress;
     final MeadowPlayGlyph glyph = planting
         ? MeadowPlayGlyph.planting
         : MeadowPlayGlyph.replay;
     return Pressable(
       key: meadowReplayKey,
-      label: label,
+      label: widget.label,
       iconOnly: true,
-      onPressed: onPressed,
+      onPressed: widget.onPressed,
+      focusNode: _focus,
       surface: FocusRingSurface.dark,
       shape: HoverShape.circle,
       borderRadius: _phoneReplayRadius,
