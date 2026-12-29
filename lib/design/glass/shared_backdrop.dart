@@ -89,6 +89,7 @@ class SharedBackdropState extends State<SharedBackdrop> {
       ValueNotifier<SharedBackdropCopy?>(null);
   final Map<SharedBackdropLook, int> _panesByLook = <SharedBackdropLook, int>{};
   _RenderBackdropSource? _source;
+  Set<SharedBackdropLook> _held = const <SharedBackdropLook>{};
   bool _copyScheduled = false;
   int _copies = 0;
 
@@ -97,6 +98,8 @@ class SharedBackdropState extends State<SharedBackdrop> {
   ValueListenable<SharedBackdropCopy?> get copy => _copy;
 
   bool get holdsCopy => _copy.value != null;
+
+  bool holds(SharedBackdropLook look) => _held.contains(look);
 
   void _join(SharedBackdropLook look) {
     final int panes = _panesByLook[look] ?? 0;
@@ -148,8 +151,11 @@ class SharedBackdropState extends State<SharedBackdrop> {
     final SharedBackdropCopy? old = _copy.value;
     _copy.value = SharedBackdropCopy._(images: images, source: source);
     old?._dispose();
-    if (old == null) {
-      setState(() {});
+    final Set<SharedBackdropLook> held = Set<SharedBackdropLook>.unmodifiable(
+      images.keys,
+    );
+    if (!setEquals(held, _held)) {
+      setState(() => _held = held);
     }
   }
 
@@ -162,27 +168,23 @@ class SharedBackdropState extends State<SharedBackdrop> {
 
   @override
   Widget build(BuildContext context) {
-    return _SharedBackdropScope(
-      state: this,
-      ready: holdsCopy,
-      child: widget.child,
-    );
+    return _SharedBackdropScope(state: this, looks: _held, child: widget.child);
   }
 }
 
 class _SharedBackdropScope extends InheritedWidget {
   const _SharedBackdropScope({
     required this.state,
-    required this.ready,
+    required this.looks,
     required super.child,
   });
 
   final SharedBackdropState state;
-  final bool ready;
+  final Set<SharedBackdropLook> looks;
 
   @override
   bool updateShouldNotify(_SharedBackdropScope oldWidget) =>
-      oldWidget.ready != ready || !identical(oldWidget.state, state);
+      !setEquals(oldWidget.looks, looks) || !identical(oldWidget.state, state);
 }
 
 class SharedBackdropSource extends SingleChildRenderObjectWidget {
@@ -253,7 +255,7 @@ ui.Image _blurredOnce(ui.Image small, ui.ImageFilter filter) {
   }
 }
 
-class SharedBackdropPane extends StatelessWidget {
+class SharedBackdropPane extends StatefulWidget {
   const SharedBackdropPane({
     super.key,
     required this.child,
@@ -266,13 +268,48 @@ class SharedBackdropPane extends StatelessWidget {
   final BorderRadius borderRadius;
 
   @override
-  Widget build(BuildContext context) {
+  State<SharedBackdropPane> createState() => _SharedBackdropPaneState();
+}
+
+class _SharedBackdropPaneState extends State<SharedBackdropPane> {
+  final GlobalKey _content = GlobalKey();
+  SharedBackdropState? _scope;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     final SharedBackdropState? scope = SharedBackdrop.maybeOf(context);
+    if (!identical(scope, _scope)) {
+      _scope?._leave(widget.look);
+      scope?._join(widget.look);
+      _scope = scope;
+    }
+  }
+
+  @override
+  void didUpdateWidget(SharedBackdropPane oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.look != widget.look) {
+      _scope?._leave(oldWidget.look);
+      _scope?._join(widget.look);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scope?._leave(widget.look);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final SharedBackdropState? scope = _scope;
+    final Widget content = KeyedSubtree(key: _content, child: widget.child);
     return ClipRRect(
-      borderRadius: borderRadius,
-      child: scope == null
-          ? BackdropFilter(filter: look.filter, child: child)
-          : SharedBackdropPaint(scope: scope, look: look, child: child),
+      borderRadius: widget.borderRadius,
+      child: scope != null && scope.holds(widget.look)
+          ? SharedBackdropPaint(scope: scope, look: widget.look, child: content)
+          : BackdropFilter(filter: widget.look.filter, child: content),
     );
   }
 }
@@ -305,91 +342,47 @@ class _RenderBackdropPaint extends RenderProxyBox {
 
   SharedBackdropState _scope;
   SharedBackdropLook _look;
-  bool _blursItsOwnBackdrop = true;
-  final LayerHandle<BackdropFilterLayer> _ownBackdrop =
-      LayerHandle<BackdropFilterLayer>();
 
   set scope(SharedBackdropState value) {
     if (identical(value, _scope)) {
       return;
     }
     if (attached) {
-      _stopWatching();
+      _scope.copy.removeListener(markNeedsPaint);
+      value.copy.addListener(markNeedsPaint);
     }
     _scope = value;
-    if (attached) {
-      _startWatching();
-    }
-    _copyChanged();
+    markNeedsPaint();
   }
 
   set look(SharedBackdropLook value) {
     if (value == _look) {
       return;
     }
-    if (attached) {
-      _scope._leave(_look);
-      _scope._join(value);
-    }
     _look = value;
-    _copyChanged();
-  }
-
-  bool get _lacksCopy => _scope.copy.value?.imageFor(_look) == null;
-
-  void _startWatching() {
-    _scope.copy.addListener(_copyChanged);
-    _scope._join(_look);
-  }
-
-  void _stopWatching() {
-    _scope.copy.removeListener(_copyChanged);
-    _scope._leave(_look);
-  }
-
-  void _copyChanged() {
-    if (_lacksCopy != _blursItsOwnBackdrop) {
-      _blursItsOwnBackdrop = _lacksCopy;
-      markNeedsCompositingBitsUpdate();
-    }
     markNeedsPaint();
   }
 
   @override
-  bool get alwaysNeedsCompositing => _blursItsOwnBackdrop;
-
-  @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _startWatching();
-    _blursItsOwnBackdrop = _lacksCopy;
+    _scope.copy.addListener(markNeedsPaint);
   }
 
   @override
   void detach() {
-    _stopWatching();
+    _scope.copy.removeListener(markNeedsPaint);
     super.detach();
   }
 
   @override
-  void dispose() {
-    _ownBackdrop.layer = null;
-    super.dispose();
-  }
-
-  @override
   void paint(PaintingContext context, Offset offset) {
-    if (_blursItsOwnBackdrop) {
-      final BackdropFilterLayer own = _ownBackdrop.layer ??=
-          BackdropFilterLayer();
-      own.filter = _look.filter;
-      context.pushLayer(own, super.paint, offset);
-      return;
-    }
-    _ownBackdrop.layer = null;
-    final SharedBackdropCopy copy = _scope.copy.value!;
-    final ui.Image image = copy.imageFor(_look)!;
-    if (copy.source.attached && !size.isEmpty) {
+    final SharedBackdropCopy? copy = _scope.copy.value;
+    final ui.Image? image = copy?.imageFor(_look);
+    if (copy != null &&
+        image != null &&
+        copy.source.attached &&
+        !size.isEmpty) {
       final RenderBox source = copy.source;
       final Rect under = MatrixUtils.transformRect(
         getTransformTo(source),
