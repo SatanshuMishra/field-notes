@@ -171,6 +171,7 @@ class MeadowStageState extends State<MeadowStage>
   late final AppLifecycleListener _lifecycle;
   late final SeasonPlayer _seasons;
   late SeasonMoment _season;
+  late SeasonMoment _seasonTarget;
   final ValueNotifier<int> _frame = ValueNotifier<int>(0);
 
   int _generation = 0;
@@ -281,6 +282,7 @@ class MeadowStageState extends State<MeadowStage>
     super.initState();
     _palette = _paletteOf(widget);
     _season = widget.shownSeason;
+    _seasonTarget = _season;
     _seasons = SeasonPlayer(
       vsync: this,
       onMoment: _seasonMoved,
@@ -311,7 +313,13 @@ class MeadowStageState extends State<MeadowStage>
     }
     _syncCover();
     _syncMotion();
+    if (_reducesMotion && _seasons.isTurning) {
+      _seasons.show(_seasonTarget, reduceMotion: true);
+    }
   }
+
+  bool get _reducesMotion =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   @override
   void didUpdateWidget(MeadowStage oldWidget) {
@@ -816,16 +824,15 @@ class MeadowStageState extends State<MeadowStage>
 
   void _syncSeason(MeadowStage oldWidget) {
     final SeasonMoment target = widget.shownSeason;
-    if (oldWidget.seasonPick != widget.seasonPick) {
-      _seasons.show(
-        target,
-        reduceMotion: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
-      );
+    final bool picked = oldWidget.seasonPick != widget.seasonPick;
+    if (!picked && target == _seasonTarget) {
       return;
     }
-    if (target != _season) {
-      _seasons.show(target, reduceMotion: !_seasons.isTurning);
-    }
+    _seasonTarget = target;
+    _seasons.show(
+      target,
+      reduceMotion: _reducesMotion || (!picked && !_seasons.isTurning),
+    );
   }
 
   void _seasonMoved(SeasonMoment moment) {
@@ -1289,9 +1296,10 @@ class MeadowStageState extends State<MeadowStage>
         ambience?.butterflies ?? const <MeadowFlyerPose>[],
         life.butterflies,
       ),
-      fireflies: life.fireflies > 0
-          ? ambience?.fireflies ?? const <MeadowFireflyPose>[]
-          : const <MeadowFireflyPose>[],
+      fireflies: meadowCreatureShare(
+        ambience?.fireflies ?? const <MeadowFireflyPose>[],
+        life.fireflies,
+      ),
       season: season,
       growAnimated: widget.growAnimated,
       reveals: _reveals,
