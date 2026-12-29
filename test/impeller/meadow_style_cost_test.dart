@@ -17,7 +17,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/garden/support/meadow_stage_harness.dart';
-import 'meadow_engine_fill_test.dart' show MeadowFillCanvas;
+import 'support/meadow_fill_canvas.dart';
 
 const Size _box = Size(1920, 1080);
 const double _fillLimit = 4.18;
