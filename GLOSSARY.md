@@ -230,6 +230,34 @@ _Avoid_: tip, coach mark
 Last year's meadow played once as meadow study from the glass circle at the top right in the first week of January, offered only while the new year has a land pick and gone once used.
 _Avoid_: recap, year review
 
+**Reference render**:
+A stored picture of the meadow at one time of day and one window size, drawn before the engine was rebuilt, that the plain meadow must keep matching.
+_Avoid_: golden, baseline, snapshot
+
+**Season**:
+One of spring, summer, autumn and winter, decided by the date and the hemisphere: spring from 1 March, summer from 1 June, autumn from 1 September and winter from 1 December, six months later south of the equator. Flowers never die in a season.
+_Avoid_: time of year, weather
+
+**Season pick**:
+The person's choice of what season the Meadow shows: Follows the year, the default, or one of the four seasons. It is kept on the device.
+_Avoid_: season setting, season mode
+
+**Follows the year**:
+The season pick that shows the season of the day the meadow is showing, so a replayed year passes through all four.
+_Avoid_: auto, automatic, natural
+
+**Turn**:
+The 21 days centred on a season's first day in which the meadow changes from one season to the next a few things at a time, each tree, ridge and patch of ground on its own days. Snow is the one faster change: it lays within the turn's middle 7 days.
+_Avoid_: transition, crossfade, blend
+
+**Hand-drawn ink**:
+The pen line in a darker shade of the colour beneath it, and the wash laid slightly off register, that trees, ridgelines, clouds, shore stones and reeds share with the mood flowers.
+_Avoid_: outline, stroke, sketch effect
+
+**Shared backdrop**:
+One small blurred copy of the meadow that every glass panel over it is painted from.
+_Avoid_: blur cache, backdrop texture
+
 ## Accessibility
 
 **Sweep**:
