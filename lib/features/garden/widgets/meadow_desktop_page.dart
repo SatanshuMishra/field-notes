@@ -14,6 +14,7 @@ import 'package:field_notes/domain/settings/season_pick.dart';
 import 'package:field_notes/features/garden/model/meadow_time_of_day.dart';
 import 'package:field_notes/features/garden/widgets/garden_header.dart';
 import 'package:field_notes/features/garden/widgets/garden_view.dart';
+import 'package:field_notes/features/garden/widgets/meadow_dock_fit.dart';
 import 'package:field_notes/features/garden/widgets/meadow_details_panel.dart';
 import 'package:field_notes/features/garden/widgets/meadow_focus_stepper.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
@@ -50,7 +51,6 @@ const Duration _dropRise = Duration(milliseconds: 140);
 const double _dropGap = 12;
 const double _dockGap = 4;
 const double _roundExtent = 40;
-const double _measureSlack = 2;
 const double _cornerGap = 12;
 const BorderRadius _dockRadius = BorderRadius.all(Radius.circular(26));
 const BorderRadius _dropRadius = BorderRadius.all(Radius.circular(18));
@@ -127,7 +127,7 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
             fit: StackFit.expand,
             children: <Widget>[
               const ColoredBox(color: meadowLoadingBackdrop),
-              Positioned.fill(child: chrome.scene),
+              Positioned.fill(child: chrome.scene()),
               const Positioned(
                 left: 0,
                 right: 0,
@@ -491,54 +491,73 @@ class _SeasonDockControl extends StatelessWidget {
   final VoidCallback onPressed;
   final VoidCallback onLeftOpen;
 
+  static const int _pill = 0;
+
+  Widget _spaced(Widget control) => Padding(
+    padding: const EdgeInsets.only(left: _dockGap),
+    child: control,
+  );
+
+  Widget _pillForm({Key? key}) => SizedBox(
+    height: meadowSeasonTarget,
+    child: MeadowDockPill(
+      key: key,
+      label: meadowSeasonControlLabel(pick),
+      text: meadowSeasonChoiceLabel(pick),
+      tooltip: meadowSeasonTooltip,
+      caret: true,
+      onPressed: onPressed,
+    ),
+  );
+
+  Widget _leafForm({Key? key}) => _DockRound(
+    key: key,
+    label: meadowSeasonControlLabel(pick),
+    tooltip: meadowSeasonTooltip,
+    selected: open,
+    onPressed: onPressed,
+    child: MeadowGlyph(
+      color: meadowCream,
+      path: meadowSeasonLeaf,
+      size: 18,
+      stroke: 1.8,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final String text = meadowSeasonChoiceLabel(pick);
-    final double pillRoom =
-        _dockGap +
-        meadowDockPillWidth(context, text: text, caret: true) +
-        _measureSlack;
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final double room = constraints.maxWidth;
-        if (room < _dockGap + _roundExtent) {
-          if (open) {
-            SchedulerBinding.instance.addPostFrameCallback(
-              (Duration _) => onLeftOpen(),
+    return MeadowDockFitBuilder(
+      items: <MeadowDockItem>[
+        MeadowDockItem(
+          forms: <Widget>[_spaced(_pillForm()), _spaced(_leafForm())],
+          priority: meadowDockGivesWayFirst,
+          leaves: true,
+        ),
+      ],
+      builder:
+          (
+            BuildContext context,
+            BoxConstraints constraints,
+            MeadowDockFit fit,
+          ) {
+            final int? form = fit.formOf(0);
+            if (form == null) {
+              if (open) {
+                SchedulerBinding.instance.addPostFrameCallback(
+                  (Duration _) => onLeftOpen(),
+                );
+              }
+              return const SizedBox.shrink();
+            }
+            return _spaced(
+              CompositedTransformTarget(
+                link: link,
+                child: form == _pill
+                    ? _pillForm(key: meadowSeasonButtonKey)
+                    : _leafForm(key: meadowSeasonButtonKey),
+              ),
             );
-          }
-          return const SizedBox.shrink();
-        }
-        final Widget control = room >= pillRoom
-            ? SizedBox(
-                height: meadowSeasonTarget,
-                child: MeadowDockPill(
-                  key: meadowSeasonButtonKey,
-                  label: meadowSeasonControlLabel(pick),
-                  text: text,
-                  tooltip: meadowSeasonTooltip,
-                  caret: true,
-                  onPressed: onPressed,
-                ),
-              )
-            : _DockRound(
-                key: meadowSeasonButtonKey,
-                label: meadowSeasonControlLabel(pick),
-                tooltip: meadowSeasonTooltip,
-                selected: open,
-                onPressed: onPressed,
-                child: MeadowGlyph(
-                  color: meadowCream,
-                  path: meadowSeasonLeaf,
-                  size: 18,
-                  stroke: 1.8,
-                ),
-              );
-        return Padding(
-          padding: const EdgeInsets.only(left: _dockGap),
-          child: CompositedTransformTarget(link: link, child: control),
-        );
-      },
+          },
     );
   }
 }

@@ -47,6 +47,8 @@ int _minutesOf(DateTime instant) {
 
 enum MeadowPopover { none, year, time, season }
 
+typedef MeadowSceneBuilder = Widget Function({double? overlayBottom});
+
 @immutable
 class MeadowChrome {
   const MeadowChrome({
@@ -81,7 +83,7 @@ class MeadowChrome {
   final Widget? corner;
   final MeadowNextYearRow? nextYear;
   final bool fullScreen;
-  final Widget scene;
+  final MeadowSceneBuilder scene;
   final Widget header;
   final Widget details;
   final Widget? stepper;
@@ -485,7 +487,7 @@ class _MeadowPageState extends State<MeadowPage> {
             key: _grownRangeKey,
           )
         : null;
-    final Widget scene = MeadowStage(
+    Widget scene({double? overlayBottom}) => MeadowStage(
       key: _stageKey,
       year: year,
       seed: widget.seed,
@@ -499,9 +501,7 @@ class _MeadowPageState extends State<MeadowPage> {
       motion: widget.motion,
       cover: true,
       glassTips: true,
-      overlayBottom: compact
-          ? meadowPhoneOverlayBottom(context, year: year.year, current: current)
-          : null,
+      overlayBottom: overlayBottom,
       panTo: focus?.range ?? grown,
       pausesWhenInactive: widget.pausesWhenInactive,
       seasonPick: widget.seasonPick,
