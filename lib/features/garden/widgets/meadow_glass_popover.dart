@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
@@ -81,34 +79,6 @@ Color meadowCreamAt(double opacity) => meadowCream.withValues(alpha: opacity);
 Color meadowGlassWhite(double opacity) =>
     Color.fromRGBO(255, 250, 240, opacity);
 
-const List<double> _saturationMatrix = <double>[
-  0.213 + 0.787 * _saturation,
-  0.715 - 0.715 * _saturation,
-  0.072 - 0.072 * _saturation,
-  0,
-  0,
-  0.213 - 0.213 * _saturation,
-  0.715 + 0.285 * _saturation,
-  0.072 - 0.072 * _saturation,
-  0,
-  0,
-  0.213 - 0.213 * _saturation,
-  0.715 - 0.715 * _saturation,
-  0.072 + 0.928 * _saturation,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  0,
-];
-
-ui.ImageFilter meadowGlassFilter(double sigma) => ui.ImageFilter.compose(
-  outer: const ColorFilter.matrix(_saturationMatrix),
-  inner: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-);
-
 TextStyle meadowSans(double size, {double opacity = 1, FontWeight? weight}) =>
     TextStyle(
       fontFamily: TypographyTokens.sans,
@@ -147,7 +117,11 @@ class MeadowGlass extends StatelessWidget {
       ),
       child: SharedBackdropPane(
         borderRadius: borderRadius,
-        fallback: meadowGlassFilter(blur),
+        look: SharedBackdropLook(
+          sigma: blur,
+          saturation: _saturation,
+          saturatesFirst: false,
+        ),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: fill,

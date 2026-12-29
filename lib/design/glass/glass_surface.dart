@@ -155,7 +155,7 @@ const double glassSaturation = 1.6;
 const double glassBorderWidth = 1;
 const double glassHighlightWidth = 1;
 
-List<double> _saturationMatrix(double saturation) => <double>[
+List<double> glassSaturationMatrix(double saturation) => <double>[
   0.213 + 0.787 * saturation,
   0.715 - 0.715 * saturation,
   0.072 - 0.072 * saturation,
@@ -192,7 +192,7 @@ ui.ImageFilter glassBackdropFilterAt(
       tileMode: tileMode,
     ),
     inner: ColorFilter.matrix(
-      _saturationMatrix(1 + (saturation - 1) * strength),
+      glassSaturationMatrix(1 + (saturation - 1) * strength),
     ),
   );
 }
@@ -262,7 +262,11 @@ class GlassSurface extends StatelessWidget {
       ),
     );
     Widget blurBehind(Widget front) => shared != null && shared.holdsCopy
-        ? SharedBackdropPaint(copy: shared.copy, child: front)
+        ? SharedBackdropPaint(
+            scope: shared,
+            look: glassSurfaceLook,
+            child: front,
+          )
         : grouped
         ? BackdropFilter.grouped(
             enabled: shown > 0,

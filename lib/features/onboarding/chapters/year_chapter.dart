@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:field_notes/design/icons/glyph_cross_fade.dart';
 import 'package:field_notes/design/icons/meadow_glyphs.dart';
@@ -100,8 +99,8 @@ const double _glassBorder = 1.5;
 const double _phoneReplay = 52;
 const double _phoneReplayGlyph = 18;
 const int _balanceSteps = 12;
-const double _boxBlurSigma = 4;
-const double _buttonBlurSigma = 3;
+const SharedBackdropLook yearBoxLook = SharedBackdropLook(sigma: 4);
+const SharedBackdropLook yearButtonLook = SharedBackdropLook(sigma: 3);
 const double _boxMaxWidth = 460;
 const double _rowGap = 20;
 const double _stackGap = 8;
@@ -1407,10 +1406,7 @@ class _GlassBox extends StatelessWidget {
     );
     return SharedBackdropPane(
       borderRadius: radius,
-      fallback: ui.ImageFilter.blur(
-        sigmaX: _boxBlurSigma,
-        sigmaY: _boxBlurSigma,
-      ),
+      look: yearBoxLook,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: _glassFill,
@@ -1508,10 +1504,7 @@ class _ReplayButton extends StatelessWidget {
             surface: FocusRingSurface.dark,
             child: SharedBackdropPane(
               borderRadius: radius,
-              fallback: ui.ImageFilter.blur(
-                sigmaX: _buttonBlurSigma,
-                sigmaY: _buttonBlurSigma,
-              ),
+              look: yearButtonLook,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: _glassFill,

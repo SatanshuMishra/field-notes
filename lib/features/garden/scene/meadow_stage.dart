@@ -2,8 +2,6 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:math' as math;
 
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart' show Theme;
@@ -81,7 +79,7 @@ const Color _glassTipEdge = Color.fromRGBO(255, 250, 240, 0.24);
 const Color _glassTipHighlight = Color.fromRGBO(255, 255, 255, 0.14);
 const Color _glassTipInk = Color.fromRGBO(251, 243, 228, 1);
 const Color _glassTipSubInk = Color.fromRGBO(251, 243, 228, 0.8);
-const double _glassTipBlur = 16;
+const SharedBackdropLook meadowGlassTipLook = SharedBackdropLook(sigma: 16);
 const double _glassTipInset = 12;
 const BorderRadius _glassTipRadius = BorderRadius.all(Radius.circular(14));
 const List<BoxShadow> _glassTipShadows = <BoxShadow>[
@@ -1398,10 +1396,7 @@ class MeadowGlassTip extends StatelessWidget {
       ),
       child: SharedBackdropPane(
         borderRadius: _glassTipRadius,
-        fallback: ImageFilter.blur(
-          sigmaX: _glassTipBlur,
-          sigmaY: _glassTipBlur,
-        ),
+        look: meadowGlassTipLook,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: _glassTipFill,
