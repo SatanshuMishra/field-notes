@@ -279,6 +279,9 @@ class _RenderFitHost extends RenderBox
   }
 
   @override
+  bool paintsChild(RenderBox child) => identical(child, _built);
+
+  @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
     visitor(_built);
   }
@@ -337,6 +340,9 @@ class _RenderProbes extends RenderBox
 
   @override
   void paint(PaintingContext context, Offset offset) {}
+
+  @override
+  bool paintsChild(RenderBox child) => false;
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {}
