@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-30T04:39:29.550Z
+Updated: 2026-12-30T20:49:23.267Z
 Next ids: c7 D14 R4 S2
 
 ## Goal
@@ -22,7 +22,7 @@ The run is parked at lead for the owner since 2026-12-30T04:38:19Z on a fault in
 
 ## Next step
 
-The owner fixes judged_again in the pipeline drive so it switches to FEATURE scope only after the parts merge (or judges pre-build FEATURE proofs without the integration worktree) and resets this run's drive state to MSP scope with no FEATURE phase; then the session runs Sync, resume_thread, pipeline drive event --name resume for slug meadow-engine-flutter-upgrade and one background pipeline drive wait, and the validator judges flutter-upgrade's C1@6 on-main proof at efd3d34a.
+Once the owner has merged the pull request of the pipeline session "Fix the drive's early switch to FEATURE scope" (local_c4dd6675-55f0-4d38-9716-e6bf5a1d4642, started 2026-12-30), updated the plugin and restarted Claude: check that the installed pipeline is newer than 0.35.0 and holds the fix, read that pull request for any extra step, then run Sync, resume_thread, pipeline drive supervisor, pipeline drive event --name resume for slug meadow-engine-flutter-upgrade and one background pipeline drive wait. The validator then judges flutter-upgrade's C1@6 on-main proof at efd3d34a. Do not resume on 0.35.0: its own code, run on this run's saved records, switches to FEATURE scope again.
 
 Needs: D4.
 
