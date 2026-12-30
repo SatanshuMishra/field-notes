@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-30T04:38:19.515Z
-Next ids: c7 D13 R4 S2
+Updated: 2026-12-30T04:38:19.797Z
+Next ids: c7 D14 R4 S2
 
 ## Goal
 
@@ -37,6 +37,7 @@ The drive parked at lead for the owner: Validate cannot run because of a bug in 
 - D10 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D11 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 - D12 lead: validate lead: validate: the lead reason stays in the run home for a review-loop failure
+- D13 lead: validate fail: park: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
