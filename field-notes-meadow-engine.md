@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-30T04:35:20.360Z
+Updated: 2026-12-30T04:38:19.515Z
 Next ids: c7 D13 R4 S2
 
 ## Goal
@@ -22,7 +22,7 @@ The pipeline drive holds run meadow-engine-flutter-upgrade again: the owner sett
 
 ## Next step
 
-The drive entered lead and runs it next.
+The drive parked at lead for the owner: Validate cannot run because of a bug in the pipeline drive 0.35.0, not in the run. Two unjudged round-1 outside-run resolutions under the FEATURE unit, left by the 2026-12-24 logbook hand-off park, make judged_again (drive_steps.py:4234) switch the run to FEATURE scope before the parts have merged. Every state then looks only at the integration worktree, which does not exist yet, so validate's git rev-parse fails. A validate route, a validate retry and a review route all hit the same saved scope, and the lead may not change the drive's code or forge validator verdicts. The owner fixes judged_again so it switches to FEATURE scope only after the parts merge (or judges pre-build FEATURE proofs without the integration worktree), resets the run's drive state to MSP scope with no FEATURE phase, and resumes the drive at validate. The validator then judges flutter-upgrade's C1@6 on-main proof at efd3d34a.; it resumes on pipeline drive event --name resume.
 
 ## Decisions in force
 
