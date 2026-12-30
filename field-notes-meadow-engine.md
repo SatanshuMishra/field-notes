@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-30T04:38:19.797Z
+Updated: 2026-12-30T04:39:29.550Z
 Next ids: c7 D14 R4 S2
 
 ## Goal
@@ -18,11 +18,13 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-The pipeline drive holds run meadow-engine-flutter-upgrade again: the owner settled the park of D3 with D4, the spec, decisions file and record in docs/specs carry the new memory limit, and the resume event was accepted. The run lead owns the next move: it changes the numbers the locked tests of C11.1 and C30.1 assert and retries the build. Two builder attempts wrote all six parts; the builder's return says 30 of the 32 locked checks pass, and the engine holds 65.7 / 252.7 / 310.2 MB at 1080p / 4K / phone as the run measured it, not rerun by the starting session. The work is kept uncommitted in clones/lane-0 and committed in ~/.mitosis/fireplace/meadow-engine-flutter-upgrade/kept/flutter-upgrade-attempt.bundle; branch mitosis/flutter-upgrade is back at the lock commit 8d4f29c8. No review ran and no pull request is open. A background pipeline drive wait in the starting session watches the run.
+The run is parked at lead for the owner since 2026-12-30T04:38:19Z on a fault in the pipeline drive 0.35.0, not in the build. Under the D4 limits the build passed all 32 locked checks, as the run lead reported, and was committed on 2026-12-29; six review rounds followed on part flutter-upgrade, each fixing its confirmed findings on branch mitosis/flutter-upgrade (unpushed), and three findings reproduced on main d50fae40. The last open item is round 6's C1, resolved on-main at efd3d34a, which the validator must judge. Validate fails because judged_again (pipeline 0.35.0 pipeline_tool/drive_steps.py:4233) sets the run's scope to FEATURE whenever a FEATURE resolution is unjudged, without checking that the parts merged, and the integration worktree it then reads does not exist; the starting session read that code and did not run a reproduction. No pull request is open and origin's feat/meadow-engine-flutter-upgrade is still at d50fae40. The run summary is ~/.mitosis/fireplace/meadow-engine-flutter-upgrade/drive/summary.md.
 
 ## Next step
 
-The drive parked at lead for the owner: Validate cannot run because of a bug in the pipeline drive 0.35.0, not in the run. Two unjudged round-1 outside-run resolutions under the FEATURE unit, left by the 2026-12-24 logbook hand-off park, make judged_again (drive_steps.py:4234) switch the run to FEATURE scope before the parts have merged. Every state then looks only at the integration worktree, which does not exist yet, so validate's git rev-parse fails. A validate route, a validate retry and a review route all hit the same saved scope, and the lead may not change the drive's code or forge validator verdicts. The owner fixes judged_again so it switches to FEATURE scope only after the parts merge (or judges pre-build FEATURE proofs without the integration worktree), resets the run's drive state to MSP scope with no FEATURE phase, and resumes the drive at validate. The validator then judges flutter-upgrade's C1@6 on-main proof at efd3d34a.; it resumes on pipeline drive event --name resume.
+The owner fixes judged_again in the pipeline drive so it switches to FEATURE scope only after the parts merge (or judges pre-build FEATURE proofs without the integration worktree) and resets this run's drive state to MSP scope with no FEATURE phase; then the session runs Sync, resume_thread, pipeline drive event --name resume for slug meadow-engine-flutter-upgrade and one background pipeline drive wait, and the validator judges flutter-upgrade's C1@6 on-main proof at efd3d34a.
+
+Needs: D4.
 
 ## Decisions in force
 
