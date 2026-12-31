@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T05:42:10.904Z
+Updated: 2026-12-31T06:49:14.734Z
 Next ids: c7 D16 R9 S2
 
 ## Goal
@@ -18,11 +18,11 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-The owner stopped the pipeline run and chose fanout for the fixes. feat/meadow-engine-flutter-upgrade is at efd3d34a on origin with no pull request open. Five fanout agents are building the fixes for R4 to R8, the past-year dock that overflows at 320 dp as it does on main, and the bench app opening at a restored window size, each on a local branch cut from efd3d34a. The bench's onboarding stall is to be rechecked once the meadow draws on the Mac. The season checks on an Android tablet never finished.
+The owner stopped the pipeline run and chose fanout for the fixes. The fixes for R4 to R8, the past-year dock that overflowed at 320 dp as it does on main, and the bench window size are committed on the local branch feat/meadow-engine-flutter-upgrade at 133846bc, not pushed; origin still holds efd3d34a, and no pull request is open. None of the fixes has been seen in the running app. The bench's onboarding stall is unexplained, and the season checks on an Android tablet never finished.
 
 ## Next step
 
-When the fanout run in ~/.mitosis/fireplace/meadow-fixes ends, read result.json, bring its five branches onto feat/meadow-engine-flutter-upgrade in a worktree of its own, then run the bench on this Mac and the app in the Windows and Android lab machines.
+Run the bench from ~/.mitosis/fireplace/meadow-fixes/feature on this Mac, check the app in the Windows and Android lab machines, have the new commits reviewed, then push and open one pull request to main.
 
 ## Decisions in force
 
