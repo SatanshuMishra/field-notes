@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T05:27:58.163Z
-Next ids: c7 D15 R8 S2
+Updated: 2026-12-31T05:41:45.075Z
+Next ids: c7 D15 R9 S2
 
 ## Goal
 
@@ -22,7 +22,7 @@ The drive holds the run on pipeline 0.35.1, at integrate: review ended green, pa
 
 ## Next step
 
-Let the drive finish lighthouse run-1 and hand its failures to the run lead; when the background wait returns, read its next sentence, then run the bench app on a real Mac and look at the meadow, summer night included, before reporting it ready.
+When the fanout run in ~/.mitosis/fireplace/meadow-fixes ends, read result.json, bring its five branches onto feat/meadow-engine-flutter-upgrade in a worktree of its own, then run the bench on this Mac and the app in the Windows and Android lab machines.
 
 ## Decisions in force
 
@@ -35,6 +35,7 @@ Let the drive finish lighthouse run-1 and hand its failures to the run lead; whe
 - R3 The run's plan is fixed, so no Step's files hold test/features/day_detail/day_detail_header_test.dart, which the material_ui move breaks; the run lead must repair it on the branch, as the kept bundle does. Bears on c1.
 - R4 shaders/meadow_background.frag declares 67 separate uniforms and Metal allows 31 buffers, so on a real Mac the sky, mountains, ground colour and water are not drawn and Impeller recompiles the shader on every draw, about 2 frames a second. Shown by lighthouse's bench-shader-error.txt and by compiling the shader with the Mac's Metal driver; a scratch copy with the 53 plain vec4 uniforms packed into one array uses 15 buffers and compiles, not yet drawn. The locked checks missed it because flutter test uses software Vulkan. Before c2 or c3 is ticked, run the bench app on a real Mac and look at it. Bears on c2.
 - R5 The Android release APK does not build on the release workflow's Java 17: lintVitalAnalyzeRelease stops with NoSuchMethodError List.removeLast. It builds on Java 21, and main builds on 17. Bears on c1.
+- R8 Opening the Meadow on Windows crashes the app inside d3dcompiler_47.dll: impellerc turns each early return in meadow_background.frag into a nested do loop, which the Windows shader compiler cannot take. Three smaller single-exit shaders with packed uniforms compile there in about 0.4 s each and on the Mac's Metal driver; not yet drawn in the app. Bears on c2.
 - R6 On summer nights the firefly glows are clipped to hard-edged squares, where main draws soft round glows. Bears on c3.
 - R7 On Android the time and season popovers drawn from the shared glass copy differ from their own blur by a median of 11 of 255. Bears on c3.
 
