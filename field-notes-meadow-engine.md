@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T08:40:46.520Z
+Updated: 2026-12-31T17:50:19.998Z
 Next ids: c7 D16 R9 S2
 
 ## Goal
@@ -18,11 +18,11 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-The owner stopped the pipeline run and chose fanout for the fixes. The fixes for R4 to R8, the past-year dock that overflowed at 320 dp as it does on main, and the bench window size are committed on the local branch feat/meadow-engine-flutter-upgrade at 133846bc, not pushed; origin still holds efd3d34a, and no pull request is open. An independent review of the six commits found nothing to fix: 108 frames rendered before and after the shader split are byte-identical, and the garden, glass, onboarding and tooling tests pass. No fix has been seen working in the running app: the Mac's lid was closed, so the bench drew nothing and the Windows lab machine stalled before the Meadow opened. The bench's onboarding stall is unexplained, and the season checks on an Android tablet never finished.
+The owner stopped the pipeline run and chose fanout for the fixes. The fixes for R4 to R8, the past-year dock that overflowed at 320 dp as it does on main, and the bench window size are committed on the local branch feat/meadow-engine-flutter-upgrade, not pushed; origin still holds efd3d34a, and no pull request is open. An independent review of those six commits, up to 133846bc, found nothing to fix. A seventh commit, 3707d341, lightens the cloud and ridge outlines to the approved Style sync board, which they missed by three to five times; it is not independently reviewed. The Mac app draws the whole Meadow and matches the test renderer; at rest at 2560x1440 it showed 119.7 of 120 frames a second. The other sizes and scenarios, the Windows Meadow and Android are not checked, the bench's onboarding stall is unexplained, and the season checks on an Android tablet never finished.
 
 ## Next step
 
-Once the owner has opened and unlocked the Mac, run the bench from ~/.mitosis/fireplace/meadow-fixes/feature, open the Meadow in a Windows lab machine with the old build and then the fixed one, check Android, run the full test suite, then push and open one pull request to main.
+Rebuild and run the bench from ~/.mitosis/fireplace/meadow-fixes/feature at two sizes and in all five scenarios, open the Meadow in a Windows lab machine with the old build and then the fixed one, check Android, run the full test suite, then push and open one pull request to main.
 
 ## Decisions in force
 
@@ -34,7 +34,7 @@ Once the owner has opened and unlocked the Mac, run the bench from ~/.mitosis/fi
 
 - R2 The phone holds 310.2 MB against the new limit of 313 MB, a margin of 1%, and the hand-drawn build's figure at 4K and on the phone is not asserted by any check (C30.1 asserts 1080p only). Bears on c2.
 - R3 The run's plan is fixed, so no Step's files hold test/features/day_detail/day_detail_header_test.dart, which the material_ui move breaks; the run lead must repair it on the branch, as the kept bundle does. Bears on c1.
-- R4 On a real Mac the origin build draws no sky, mountains, ground colour or water, at about 2 frames a second, because its background shader has 67 uniforms and Metal allows 31 buffers. The local branch splits it into three shaders of at most 12 buffers that this Mac's Metal driver compiles; not yet seen drawn on a Mac. flutter test cannot catch this, since it uses software Vulkan; test/tooling/meadow_shader_limits_test.dart does. Before c2 or c3 is ticked, run the bench on a real Mac and look at it. Bears on c2.
+- R4 On a real Mac the origin build draws no sky, mountains, ground colour or water, at about 2 frames a second, because its background shader has 67 uniforms and Metal allows 31 buffers. The local branch splits it into three shaders of at most 12 buffers, and the Meadow is drawn whole on this Mac. flutter test cannot catch this, since it uses software Vulkan; test/tooling/meadow_shader_limits_test.dart does. Closed once the branch merges. Bears on c2.
 - R5 The Android release APK does not build on Java 17, because Android Gradle Plugin 9.3.1's lint calls List.removeLast; it builds on 21. The local branch moves the release workflow to 21, which only a release run proves. Bears on c1.
 - R8 Opening the Meadow on Windows crashes the origin build inside d3dcompiler_47.dll, which cannot take the nested do loops impellerc makes from early returns. The local branch's shaders hold no do loop, and a prototype of them compiled in the lab; the fixed app has started on Windows but its Meadow has not been opened. Bears on c2.
 - R6 On summer nights the origin build clips the firefly glows to squares. The local branch's test passes at three densities; not yet seen in the app. Bears on c3.
