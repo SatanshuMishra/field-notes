@@ -23,11 +23,11 @@ SkyScene meadowHour(int hour) =>
     skySceneAt(DateTime.utc(2026, 9, 28, hour), 53.55, -113.4667);
 
 class MeadowShot {
-  MeadowShot._(this.engine, this.year, this.viewport, this.box);
+  MeadowShot._(this.engine, this.terrain, this.year, this.viewport, this.box);
 
-  static Future<MeadowShot> open(Size box) async {
+  static Future<MeadowShot> open(Size box, {int key = 2028}) async {
     final MeadowYear year = meadowLeapYear();
-    final int seed = meadowSeed(meadowStageKey, 2028);
+    final int seed = meadowSeed(meadowStageKey, key);
     final MeadowTerrain terrain = buildMeadowTerrain(seed: seed, year: year);
     final MeadowEngine engine = MeadowEngine(
       terrain: terrain,
@@ -45,6 +45,7 @@ class MeadowShot {
     addTearDown(engine.dispose);
     return MeadowShot._(
       engine,
+      terrain,
       year,
       MeadowViewport.resolve(box: box, cover: true, focusX: terrain.sky.focusX),
       box,
@@ -52,6 +53,7 @@ class MeadowShot {
   }
 
   final MeadowEngine engine;
+  final MeadowTerrain terrain;
   final MeadowYear year;
   final MeadowViewport viewport;
   final Size box;

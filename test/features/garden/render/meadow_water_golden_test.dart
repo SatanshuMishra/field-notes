@@ -3,6 +3,7 @@ library;
 
 import 'dart:ui';
 
+import 'package:field_notes/features/garden/engine/meadow_background.dart';
 import 'package:field_notes/features/garden/engine/meadow_engine.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
@@ -14,6 +15,8 @@ import '../support/meadow_pixels.dart';
 import '../support/meadow_stage_harness.dart';
 
 void main() {
+  setUp(() => debugMeadowReflectionDetail = 1);
+
   testWidgets(
     'the lake and waterfall the engine draws match their references',
     (WidgetTester tester) async {

@@ -41,6 +41,10 @@ const double meadowStarRadiusMost = 2;
 const double meadowStarCoverReach = 0.75;
 
 const double _edge = 2;
+const int _ridgeColumns = 1440;
+const int _ridgeLevels = 65535;
+const Color _greenTree = Color(0x80FFFFFF);
+const Color _goldenTree = Color(0xFFFFFFFF);
 const double _shoreFoot = 320;
 const double _shoreGolden = 0.5;
 const double _slopeGolden = 0.1;
@@ -345,6 +349,7 @@ class MeadowMasks {
   bool _disposed = false;
 
   Image? _mountainBase;
+  Image? _ridgeLine;
   Image? _nearPack;
   Image? _farPack;
   Image? _fogPack;
@@ -379,6 +384,8 @@ class MeadowMasks {
   Rect get fogRect => _frames.fog.rect;
 
   Image get mountainBase => _mountainBase!;
+
+  Image get ridgeLine => _ridgeLine!;
 
   Image get nearPack => _nearPack!;
 
@@ -570,6 +577,52 @@ class MeadowMasks {
     _mountainBase = _record(_frames.mountain, (Canvas canvas) {
       _drawInkedRanges(canvas, tint, meadowInkOf);
     });
+    _ridgeLine = _recordRidgeLine(_terrain.mountains.massif.ridge);
+  }
+
+  Image _recordRidgeLine(List<Offset> ridge) {
+    final Rect rect = mountainRect;
+    final double column = rect.width / _ridgeColumns;
+    final List<double> tops = List<double>.filled(_ridgeColumns, rect.bottom);
+    for (int i = 1; i < ridge.length; i++) {
+      final Offset from = ridge[i - 1];
+      final Offset to = ridge[i];
+      final (Offset left, Offset right) = from.dx <= to.dx
+          ? (from, to)
+          : (to, from);
+      final int first = math.max(
+        0,
+        ((left.dx - rect.left) / column - 0.5).ceil(),
+      );
+      final int last = math.min(
+        _ridgeColumns - 1,
+        ((right.dx - rect.left) / column - 0.5).floor(),
+      );
+      for (int c = first; c <= last; c++) {
+        final double x = rect.left + (c + 0.5) * column;
+        final double across = right.dx - left.dx;
+        final double along = across == 0 ? 0 : (x - left.dx) / across;
+        tops[c] = math.min(tops[c], left.dy + (right.dy - left.dy) * along);
+      }
+    }
+    final PictureRecorder recorder = PictureRecorder();
+    final Canvas canvas = Canvas(recorder);
+    for (int c = 0; c < _ridgeColumns; c++) {
+      final int level = ((tops[c] - rect.top) / rect.height * _ridgeLevels)
+          .round()
+          .clamp(0, _ridgeLevels);
+      canvas.drawRect(
+        Rect.fromLTWH(c.toDouble(), 0, 1, 1),
+        Paint()
+          ..color = Color.fromARGB(255, level >> 8, level & 0xFF, 0)
+          ..blendMode = BlendMode.src
+          ..isAntiAlias = false,
+      );
+    }
+    final Picture picture = recorder.endRecording();
+    final Image image = picture.toImageSync(_ridgeColumns, 1);
+    picture.dispose();
+    return _keep(image);
   }
 
   void _drawInkedRanges(
@@ -613,7 +666,7 @@ class MeadowMasks {
       });
       _intoChannel(canvas, frame.rect, meadowHighRightChannel, () {
         _drawHighFacets(canvas, frame, facets, left: false);
-        _drawForestMask(canvas, frame, _drawGoldenTrees);
+        _drawForestMask(canvas, frame, _drawTurningTrees);
       });
     });
   }
@@ -651,34 +704,31 @@ class MeadowMasks {
     canvas.restore();
   }
 
-  void _drawGoldenTrees(Canvas canvas, MeadowShape trees) {
+  void _drawTurningTrees(Canvas canvas, MeadowShape trees) {
     switch ((trees.role, trees.geometry)) {
       case (MeadowRole.fo2, _):
         _drawShape(canvas, trees, _whiteTint);
       case (MeadowRole.fo3, MeadowOutline(:final List<MeadowSegment> segments)):
-        _drawTreeRows(canvas, segments, trees.opacity);
+        _drawTreeRows(canvas, segments);
       case _:
         break;
     }
   }
 
-  void _drawTreeRows(
-    Canvas canvas,
-    List<MeadowSegment> segments,
-    double opacity,
-  ) {
+  void _drawTreeRows(Canvas canvas, List<MeadowSegment> segments) {
     final MeadowRandom random = MeadowRandom(
       meadowItemSeed(_terrain.seed, meadowGoldenPart),
     );
-    final Paint golden = Paint()..color = const Color(0xFFFFFFFF);
-    final Paint green = Paint()
-      ..color = golden.color.withValues(alpha: opacity)
-      ..blendMode = BlendMode.dstOut;
     Path run = Path();
     bool? turning;
     void flush() {
       if (turning case final bool turns) {
-        canvas.drawPath(run, turns ? golden : green);
+        canvas.drawPath(
+          run,
+          Paint()
+            ..color = turns ? _goldenTree : _greenTree
+            ..blendMode = BlendMode.src,
+        );
       }
       run = Path();
     }

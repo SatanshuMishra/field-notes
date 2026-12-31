@@ -8,6 +8,7 @@ import 'package:field_notes/features/capture/core/capture_date.dart';
 import 'package:field_notes/features/garden/garden.dart';
 import 'package:field_notes/features/garden/model/meadow_key_provider.dart';
 import 'package:field_notes/features/garden/model/meadow_view_state.dart';
+import 'package:field_notes/features/garden/engine/meadow_background.dart';
 import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage.dart';
 import 'package:field_notes/features/garden/sky/sky_location.dart';
@@ -238,6 +239,8 @@ Future<void> _pumpReference(WidgetTester tester, _Reference reference) async {
 }
 
 void main() {
+  setUp(() => debugMeadowReflectionDetail = 1);
+
   testWidgets('the full-bleed meadow pages match their goldens', (
     WidgetTester tester,
   ) async {

@@ -10,6 +10,7 @@ uniform sampler2D uBase;
 uniform sampler2D uNear;
 uniform sampler2D uFar;
 uniform sampler2D uFogPack;
+uniform sampler2D uRidgeLine;
 
 #define MEADOW_RIDGES
 #define MEADOW_SEASONS

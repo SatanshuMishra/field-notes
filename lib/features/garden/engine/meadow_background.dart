@@ -27,6 +27,8 @@ const double _reflectionAcross = 1.25;
 const double _reflectionDown = 2.5;
 const int _bytesPerPixel = 4;
 
+double debugMeadowReflectionDetail = 1;
+
 enum MeadowBackgroundPart { sky, land }
 
 const Map<String, int> meadowValueSlots = <String, int>{
@@ -274,6 +276,7 @@ class MeadowBackground {
       masks.nearPack,
       masks.farPack,
       masks.fogPack,
+      masks.ridgeLine,
     ]);
     _sky
       ..rect('uStarsRect', masks.stars.rect)
@@ -362,8 +365,13 @@ class MeadowBackground {
     _ridges
       ..rect('uMountainRect', masks.mountainRect)
       ..vec4('uLake', masks.lakeFarY, masks.lakeNearY, 0, 0);
-    final int width = (strip.width * _reflectionAcross).ceil();
-    final int height = (strip.height * _reflectionDown).ceil();
+    double detail = 1;
+    assert(() {
+      detail = debugMeadowReflectionDetail;
+      return true;
+    }());
+    final int width = (strip.width * _reflectionAcross * detail).ceil();
+    final int height = (strip.height * _reflectionDown * detail).ceil();
     final PictureRecorder recorder = PictureRecorder();
     Canvas(recorder)
       ..scale(width / strip.width, height / strip.height)
