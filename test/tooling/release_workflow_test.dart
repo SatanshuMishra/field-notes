@@ -656,7 +656,7 @@ void main() {
 
     final String java = steps[_stepIndex(steps, 'uses: actions/setup-java@v6')];
     expect(java, contains('distribution: temurin\n'));
-    expect(java, endsWith("java-version: '17'"));
+    expect(java, endsWith("java-version: '21'"));
 
     final int signing = _stepIndex(steps, 'android/key.properties');
     final int build = _stepIndex(steps, '--build-name');
