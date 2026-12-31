@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T06:49:14.734Z
+Updated: 2026-12-31T08:40:26.401Z
 Next ids: c7 D16 R9 S2
 
 ## Goal
@@ -18,11 +18,11 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-The owner stopped the pipeline run and chose fanout for the fixes. The fixes for R4 to R8, the past-year dock that overflowed at 320 dp as it does on main, and the bench window size are committed on the local branch feat/meadow-engine-flutter-upgrade at 133846bc, not pushed; origin still holds efd3d34a, and no pull request is open. None of the fixes has been seen in the running app. The bench's onboarding stall is unexplained, and the season checks on an Android tablet never finished.
+The owner stopped the pipeline run and chose fanout for the fixes. The fixes for R4 to R8, the past-year dock that overflowed at 320 dp as it does on main, and the bench window size are committed on the local branch feat/meadow-engine-flutter-upgrade at 133846bc, not pushed; origin still holds efd3d34a, and no pull request is open. An independent review of the six commits found nothing to fix: 108 frames rendered before and after the shader split are byte-identical, and the garden, glass, onboarding and tooling tests pass. No fix has been seen working in the running app: the Mac's lid was closed, so the bench drew nothing and the Windows lab machine stalled before the Meadow opened. The bench's onboarding stall is unexplained, and the season checks on an Android tablet never finished.
 
 ## Next step
 
-Run the bench from ~/.mitosis/fireplace/meadow-fixes/feature on this Mac, check the app in the Windows and Android lab machines, have the new commits reviewed, then push and open one pull request to main.
+Once the owner has opened and unlocked the Mac, run the bench from ~/.mitosis/fireplace/meadow-fixes/feature, open the Meadow in a Windows lab machine with the old build and then the fixed one, check Android, run the full test suite, then push and open one pull request to main.
 
 ## Decisions in force
 
