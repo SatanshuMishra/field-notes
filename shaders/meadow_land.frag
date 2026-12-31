@@ -115,7 +115,8 @@ vec4 water(vec2 p) {
   }
   vec4 c = vec4(0.0);
   if (found > 0.0) {
-    vec2 uv = (source.xy + unitIn(p, rect) * source.zw) / uWaterInfo.yz;
+    vec2 pixel = clamp(unitIn(p, rect) * source.zw, vec2(0.5), source.zw - vec2(0.5));
+    vec2 uv = (source.xy + pixel) / uWaterInfo.yz;
     vec4 pack = texture(uWaterPacks, uv);
     float shape = pack.a;
     if (shape > 0.0) {
