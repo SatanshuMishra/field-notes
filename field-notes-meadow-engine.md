@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T05:41:45.075Z
+Updated: 2026-12-31T05:41:52.514Z
 Next ids: c7 D15 R9 S2
 
 ## Goal
@@ -18,7 +18,7 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-The drive holds the run on pipeline 0.35.1, at integrate: review ended green, part flutter-upgrade landed on feat/meadow-engine-flutter-upgrade at efd3d34a, and lighthouse run-1 is testing the built app. No pull request is open. Lighthouse's open failures are R4, R5, R6, R7, a full-screen button that overflows the past-year dock at 320 dp as it does on main, and the bench app opening at a restored window size and stalling on onboarding; none is fixed. Only the Windows and Android tablet season checks are still being driven. A background pipeline drive wait in the starting session watches the run.
+The owner stopped the pipeline run and chose fanout for the fixes. feat/meadow-engine-flutter-upgrade is at efd3d34a on origin with no pull request open. Five fanout agents are building the fixes for R4 to R8, the past-year dock that overflows at 320 dp as it does on main, and the bench app opening at a restored window size, each on a local branch cut from efd3d34a. The bench's onboarding stall is to be rechecked once the meadow draws on the Mac. The season checks on an Android tablet never finished.
 
 ## Next step
 
@@ -47,4 +47,5 @@ When the fanout run in ~/.mitosis/fireplace/meadow-fixes ends, read result.json,
 
 - Spec files: docs/specs/meadow-engine-flutter-upgrade.md, .decisions.md, .record.json and .items.json in this repository
 - Run home: ~/.mitosis/fireplace/meadow-engine-flutter-upgrade
+- Fanout fixes: ~/.mitosis/fireplace/meadow-fixes holds the work items, agent rules, shader prototypes, check-metal.sh, worktrees and results
 - Interview history: the thread of the same slug in the logbook of /Users/satanshumishra/Documents/DevLabs/pipeline, where the session that ran the interview was started, holds the interview's state, risks R1 to R3 and where the investigation and prototype files are
