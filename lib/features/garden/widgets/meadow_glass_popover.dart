@@ -97,6 +97,7 @@ class MeadowGlass extends StatelessWidget {
     this.edge = meadowGlassEdge,
     this.padding = EdgeInsets.zero,
     this.shadows = _popoverShadows,
+    this.layerBelow,
   });
 
   final BorderRadius borderRadius;
@@ -106,6 +107,7 @@ class MeadowGlass extends StatelessWidget {
   final Color edge;
   final EdgeInsetsGeometry padding;
   final List<BoxShadow> shadows;
+  final Color? layerBelow;
 
   @override
   Widget build(BuildContext context) {
@@ -122,6 +124,7 @@ class MeadowGlass extends StatelessWidget {
           saturation: _saturation,
           saturatesFirst: false,
         ),
+        layerBelow: layerBelow,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: fill,
@@ -424,6 +427,7 @@ class MeadowGlassPopover extends StatelessWidget {
         key: meadowPopoverKey,
         borderRadius: const BorderRadius.all(Radius.circular(22)),
         padding: const EdgeInsets.all(8),
+        layerBelow: meadowPopoverScrim,
         child: limit == null
             ? list
             : ConstrainedBox(

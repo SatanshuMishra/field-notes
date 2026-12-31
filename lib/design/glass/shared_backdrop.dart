@@ -41,6 +41,23 @@ final class SharedBackdropLook {
         : ui.ImageFilter.compose(outer: colour, inner: blur);
   }
 
+  Color flatColourThrough(Color flat) {
+    if (saturation == 1) {
+      return flat;
+    }
+    final List<double> matrix = glassSaturationMatrix(saturation);
+    double channel(int row) =>
+        (matrix[row * 5] * flat.r +
+                matrix[row * 5 + 1] * flat.g +
+                matrix[row * 5 + 2] * flat.b)
+            .clamp(0.0, 1.0);
+    return flat.withValues(
+      red: channel(0),
+      green: channel(1),
+      blue: channel(2),
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is SharedBackdropLook &&
@@ -270,11 +287,13 @@ class SharedBackdropPane extends StatefulWidget {
     required this.child,
     required this.look,
     this.borderRadius = BorderRadius.zero,
+    this.layerBelow,
   });
 
   final Widget child;
   final SharedBackdropLook look;
   final BorderRadius borderRadius;
+  final Color? layerBelow;
 
   @override
   State<SharedBackdropPane> createState() => _SharedBackdropPaneState();
@@ -317,7 +336,12 @@ class _SharedBackdropPaneState extends State<SharedBackdropPane> {
     return ClipRRect(
       borderRadius: widget.borderRadius,
       child: scope != null && scope.holds(widget.look)
-          ? SharedBackdropPaint(scope: scope, look: widget.look, child: content)
+          ? SharedBackdropPaint(
+              scope: scope,
+              look: widget.look,
+              layerBelow: widget.layerBelow,
+              child: content,
+            )
           : BackdropFilter(filter: widget.look.filter, child: content),
     );
   }
@@ -328,29 +352,37 @@ class SharedBackdropPaint extends SingleChildRenderObjectWidget {
     super.key,
     required this.scope,
     required this.look,
+    this.layerBelow,
     required Widget super.child,
   });
 
   final SharedBackdropState scope;
   final SharedBackdropLook look;
+  final Color? layerBelow;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderBackdropPaint(scope: scope, look: look);
+      _RenderBackdropPaint(scope: scope, look: look, layerBelow: layerBelow);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     (renderObject as _RenderBackdropPaint)
       ..scope = scope
-      ..look = look;
+      ..look = look
+      ..layerBelow = layerBelow;
   }
 }
 
 class _RenderBackdropPaint extends RenderProxyBox {
-  _RenderBackdropPaint({required this._scope, required this._look});
+  _RenderBackdropPaint({
+    required this._scope,
+    required this._look,
+    required this._layerBelow,
+  });
 
   SharedBackdropState _scope;
   SharedBackdropLook _look;
+  Color? _layerBelow;
 
   set scope(SharedBackdropState value) {
     if (identical(value, _scope)) {
@@ -369,6 +401,14 @@ class _RenderBackdropPaint extends RenderProxyBox {
       return;
     }
     _look = value;
+    markNeedsPaint();
+  }
+
+  set layerBelow(Color? value) {
+    if (value == _layerBelow) {
+      return;
+    }
+    _layerBelow = value;
     markNeedsPaint();
   }
 
@@ -410,6 +450,13 @@ class _RenderBackdropPaint extends RenderProxyBox {
         offset & size,
         Paint()..filterQuality = FilterQuality.medium,
       );
+      final Color? layerBelow = _layerBelow;
+      if (layerBelow != null) {
+        context.canvas.drawRect(
+          offset & size,
+          Paint()..color = _look.flatColourThrough(layerBelow),
+        );
+      }
     }
     super.paint(context, offset);
   }

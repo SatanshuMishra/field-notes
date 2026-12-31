@@ -601,6 +601,7 @@ class _DeskPictureMenu extends StatelessWidget {
                     key: meadowPopoverKey,
                     borderRadius: const BorderRadius.all(Radius.circular(16)),
                     padding: const EdgeInsets.all(7),
+                    layerBelow: meadowPopoverScrim,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
