@@ -625,6 +625,7 @@ class MainFlutterWindow: NSWindow {
 
   private func applyBenchWindow(_ environment: [String: String]) {
     if let size = MainFlutterWindow.benchContentSize(environment[benchSizeKey]) {
+      self.isRestorable = false
       self.setContentSize(size)
       self.center()
     }
