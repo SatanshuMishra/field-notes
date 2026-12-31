@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T00:44:26.983Z
+Updated: 2026-12-31T00:44:39.173Z
 Next ids: c7 D14 R4 S2
 
 ## Goal
@@ -18,11 +18,11 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-The run is parked at lead for the owner since 2026-12-30T04:38:19Z on a fault in the pipeline drive 0.35.0, not in the build. Under the D4 limits the build passed all 32 locked checks, as the run lead reported, and was committed on 2026-12-29; six review rounds followed on part flutter-upgrade, each fixing its confirmed findings on branch mitosis/flutter-upgrade (unpushed), and three findings reproduced on main d50fae40. The last open item is round 6's C1, resolved on-main at efd3d34a, which the validator must judge. Validate fails because judged_again (pipeline 0.35.0 pipeline_tool/drive_steps.py:4233) sets the run's scope to FEATURE whenever a FEATURE resolution is unjudged, without checking that the parts merged, and the integration worktree it then reads does not exist; the starting session read that code and did not run a reproduction. No pull request is open and origin's feat/meadow-engine-flutter-upgrade is still at d50fae40. The run summary is ~/.mitosis/fireplace/meadow-engine-flutter-upgrade/drive/summary.md.
+The drive holds the run again since 2026-12-31T00:44:26Z, on pipeline 0.35.1, which carries the fix for the fault that parked it on 2026-12-30 (SatanshuMishra/pipeline pull request 111, merged 2026-12-31T00:43:40Z). The starting session installed 0.35.1 and sent the resume event; the run is at lead, and it has not yet been seen to pass validate, where 0.35.0 stopped. Under the D4 limits the build passed all 32 locked checks, as the run lead reported, and was committed on 2026-12-29; six review rounds followed on part flutter-upgrade, each fixing its confirmed findings on branch mitosis/flutter-upgrade (unpushed), and three findings reproduced on main d50fae40. The last open item is round 6's C1, resolved on-main at efd3d34a, which the validator must judge. No pull request is open and origin's feat/meadow-engine-flutter-upgrade is still at d50fae40. The run summary is ~/.mitosis/fireplace/meadow-engine-flutter-upgrade/drive/summary.md. A background pipeline drive wait in the starting session watches the run.
 
 ## Next step
 
-The drive entered lead and runs it next.
+When the starting session's pipeline drive wait returns, tell the owner its next sentence and any pull request links, then park the thread. If a restart of Claude ended that wait, start one new wait; the drive itself keeps running.
 
 ## Decisions in force
 
