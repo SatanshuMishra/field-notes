@@ -15,6 +15,7 @@ import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/features/garden/model/meadow_year_replay.dart';
 import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/garden/widgets/garden_header.dart';
+import 'package:field_notes/features/garden/widgets/meadow_dock_fit.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
 import 'package:field_notes/features/today/today_date.dart';
 
@@ -46,6 +47,8 @@ const double _trackThickness = 4;
 const double _phoneHandleRadius = 8;
 const double _deskHandleRadius = 7;
 const BorderRadius _sliderFocusRadius = BorderRadius.all(Radius.circular(9));
+const List<int> _widestClockMinutes = <int>[600, 720, 1200, 1320];
+const List<int> _widestDayMonths = <int>[9, 11, 12];
 const Color _handleEdge = Color.fromRGBO(20, 14, 8, 0.35);
 
 String _growthLabel(int year, int daysInYear, int growthPoint) {
@@ -114,6 +117,7 @@ class MeadowStudyParts {
     required this.panel,
     required this.play,
     required this.replay,
+    required this.replayProbe,
     required this.playing,
     required this.planting,
   });
@@ -121,6 +125,7 @@ class MeadowStudyParts {
   final Widget panel;
   final Widget play;
   final Widget replay;
+  final Widget replayProbe;
   final bool playing;
   final bool planting;
 }
@@ -234,6 +239,12 @@ class _MeadowStudyControlsState extends State<MeadowStudyControls>
     TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
   );
 
+  List<String> _widestSliderValues() => <String>[
+    for (final int minutes in _widestClockMinutes) _describeMinutes(minutes),
+    for (final int month in _widestDayMonths)
+      shortMonthDayLabel(DateTime(widget.year, month, 30)),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final bool compact = widget.compact;
@@ -275,6 +286,27 @@ class _MeadowStudyControlsState extends State<MeadowStudyControls>
         ? meadowPlantingLabel
         : meadowReplayLabel;
     final double plantedShare = _planting ? widget.growthPoint / limit : 0;
+    Widget sliderRows({required bool stacked}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        _SliderRow(
+          compact: compact,
+          stacked: stacked,
+          label: 'Time of day',
+          slider: hourSlider,
+          value: clock,
+        ),
+        if (!compact) const SizedBox(height: 8),
+        _SliderRow(
+          compact: compact,
+          stacked: stacked,
+          label: 'Grown through',
+          slider: growthSlider,
+          value: grown,
+        ),
+      ],
+    );
     final Widget panel = GlassSurface(
       key: meadowStudyPanelKey,
       tone: GlassTone.scene,
@@ -282,25 +314,23 @@ class _MeadowStudyControlsState extends State<MeadowStudyControls>
       padding: compact
           ? const EdgeInsets.symmetric(horizontal: 12, vertical: 2)
           : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          _SliderRow(
-            compact: compact,
-            label: 'Time of day',
-            slider: hourSlider,
-            value: clock,
-          ),
-          if (!compact) const SizedBox(height: 8),
-          _SliderRow(
-            compact: compact,
-            label: 'Grown through',
-            slider: growthSlider,
-            value: grown,
-          ),
-        ],
-      ),
+      child: compact
+          ? MeadowDockFitBuilder(
+              items: <MeadowDockItem>[
+                MeadowDockItem(
+                  forms: <Widget>[
+                    _SliderRowProbe(values: _widestSliderValues()),
+                    const SizedBox.shrink(),
+                  ],
+                ),
+              ],
+              builder: (
+                BuildContext context,
+                BoxConstraints constraints,
+                MeadowDockFit fit,
+              ) => sliderRows(stacked: fit.formOf(0) != 0),
+            )
+          : sliderRows(stacked: false),
     );
     final Widget play = MeadowDockPill(
       key: meadowStudyPlayKey,
@@ -308,15 +338,16 @@ class _MeadowStudyControlsState extends State<MeadowStudyControls>
       glyph: playing ? MeadowPlayGlyph.pause : MeadowPlayGlyph.play,
       onPressed: _togglePlay,
     );
-    final Widget replay = compact
+    Widget replayButton({Key? key}) => compact
         ? _PhoneReplayButton(
+            pressableKey: key,
             label: replayText,
             planting: _planting,
             progress: plantedShare,
             onPressed: _startReplay,
           )
         : MeadowDockPill(
-            key: meadowReplayKey,
+            key: key,
             label: replayText,
             glyph: _planting
                 ? MeadowPlayGlyph.planting
@@ -330,7 +361,8 @@ class _MeadowStudyControlsState extends State<MeadowStudyControls>
       MeadowStudyParts(
         panel: MeadowChromeBlock(child: panel),
         play: play,
-        replay: replay,
+        replay: replayButton(key: meadowReplayKey),
+        replayProbe: replayButton(),
         playing: playing,
         planting: _planting,
       ),
@@ -341,50 +373,106 @@ class _MeadowStudyControlsState extends State<MeadowStudyControls>
 class _SliderRow extends StatelessWidget {
   const _SliderRow({
     required this.compact,
+    required this.stacked,
     required this.label,
     required this.slider,
     required this.value,
   });
 
   final bool compact;
+  final bool stacked;
   final String label;
   final Widget slider;
   final String value;
 
   @override
   Widget build(BuildContext context) {
-    final double gap = compact ? 10 : 12;
+    final SizedBox gap = SizedBox(width: _sliderRowGap(compact: compact));
+    final Widget name = ExcludeSemantics(
+      child: Text(label, style: meadowSans(compact ? 11 : 12, opacity: 0.85)),
+    );
+    final Widget reading = _SliderValue(compact: compact, value: value);
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(child: name),
+              gap,
+              reading,
+            ],
+          ),
+          slider,
+        ],
+      );
+    }
     return Row(
       children: <Widget>[
         SizedBox(
-          width: MediaQuery.textScalerOf(context)
-              .scale(compact ? _phoneLabelWidth : _deskLabelWidth),
-          child: ExcludeSemantics(
-            child: Text(
-              label,
-              style: meadowSans(compact ? 11 : 12, opacity: 0.85),
-            ),
-          ),
+          width: _sliderLabelWidth(context, compact: compact),
+          child: name,
         ),
-        SizedBox(width: gap),
+        gap,
         Expanded(child: slider),
-        SizedBox(width: gap),
-        ConstrainedBox(
-          constraints: BoxConstraints(minWidth: compact ? 54 : 64),
-          child: ExcludeSemantics(
-            child: Text(
-              value,
-              maxLines: 1,
-              softWrap: false,
-              textAlign: TextAlign.right,
-              style: meadowSans(compact ? 12 : 13),
-            ),
-          ),
-        ),
+        gap,
+        reading,
       ],
     );
   }
 }
+
+class _SliderRowProbe extends StatelessWidget {
+  const _SliderRowProbe({required this.values});
+
+  final List<String> values;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      SizedBox(
+        width:
+            _sliderLabelWidth(context, compact: true) +
+            2 * _sliderRowGap(compact: true),
+      ),
+      Stack(
+        children: <Widget>[
+          for (final String value in values)
+            _SliderValue(compact: true, value: value),
+        ],
+      ),
+    ],
+  );
+}
+
+class _SliderValue extends StatelessWidget {
+  const _SliderValue({required this.compact, required this.value});
+
+  final bool compact;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(minWidth: compact ? 54 : 64),
+    child: ExcludeSemantics(
+      child: Text(
+        value,
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.right,
+        style: meadowSans(compact ? 12 : 13),
+      ),
+    ),
+  );
+}
+
+double _sliderRowGap({required bool compact}) => compact ? 10 : 12;
+
+double _sliderLabelWidth(BuildContext context, {required bool compact}) =>
+    MediaQuery.textScalerOf(context)
+        .scale(compact ? _phoneLabelWidth : _deskLabelWidth);
 
 const double _phoneLabelWidth = 84;
 const double _deskLabelWidth = 96;
@@ -396,12 +484,14 @@ const BorderRadius _phoneReplayRadius = BorderRadius.all(
 
 class _PhoneReplayButton extends StatefulWidget {
   const _PhoneReplayButton({
+    required this.pressableKey,
     required this.label,
     required this.planting,
     required this.progress,
     required this.onPressed,
   });
 
+  final Key? pressableKey;
   final String label;
   final bool planting;
   final double progress;
@@ -444,7 +534,7 @@ class _PhoneReplayButtonState extends State<_PhoneReplayButton> {
         ? MeadowPlayGlyph.planting
         : MeadowPlayGlyph.replay;
     return Pressable(
-      key: meadowReplayKey,
+      key: widget.pressableKey,
       label: widget.label,
       iconOnly: true,
       onPressed: widget.onPressed,
