@@ -21,7 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../features/garden/support/meadow_stage_harness.dart';
 
 const Size _box = Size(1280, 720);
-const int _furthest = 2;
+const int _furthest = 3;
 
 typedef _Moment = ({
   String name,

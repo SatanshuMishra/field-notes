@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:field_notes/features/garden/engine/meadow_atlas.dart';
 import 'package:field_notes/features/garden/engine/meadow_frame.dart';
 import 'package:field_notes/features/garden/engine/meadow_light.dart';
+import 'package:field_notes/features/garden/engine/meadow_lit_plant.dart';
 import 'package:field_notes/features/garden/engine/meadow_masks.dart';
 import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/engine/meadow_sprites.dart';
@@ -96,6 +97,7 @@ void main() {
         plants: plants,
         masks: masks,
         atlas: atlas,
+        rims: MeadowPlantRims(plants, atlas),
         creatures: creatures,
         order: MeadowItemOrder(masks, plants),
         falls: programs.falls,

@@ -81,7 +81,7 @@ const Map<String, int> meadowValueSlots = <String, int>{
   'uSnowLine': 48,
   'uSnowLight': 49,
   'uSnowShade': 50,
-  'uIce': 51,
+  'uForest': 51,
   'uIceCrack': 52,
   'uReflectionRect': 53,
 };
@@ -178,6 +178,9 @@ class MeadowBackground {
   MeadowMasks? _bound;
   Image? _reflection;
   MeadowPalette? _reflected;
+  int _reflectionsMade = 0;
+
+  int get reflectionsMade => _reflectionsMade;
 
   int get heldBytes {
     final Image? reflection = _reflection;
@@ -243,7 +246,7 @@ class MeadowBackground {
         _lakePalette(uniforms, frame.palette);
         _reflect(masks, frame.palette);
     }
-    _season(uniforms, part, frame.season);
+    _season(uniforms, part, frame.season, meadowNightfall(frame.palette));
     uniforms.light(
       light,
       masks.mountainRect,
@@ -374,6 +377,7 @@ class MeadowBackground {
       );
     final Picture picture = recorder.endRecording();
     final Image drawn = picture.toImageSync(width, height);
+    _reflectionsMade++;
     picture.dispose();
     _bindLandSampler(1, drawn);
     _reflection?.dispose();
@@ -385,6 +389,7 @@ class MeadowBackground {
     MeadowShaderUniforms uniforms,
     MeadowBackgroundPart part,
     SeasonMoment moment,
+    double nightfall,
   ) {
     final MeadowSeasonTurn turn = MeadowSeasonTurn(moment);
     if (turn.isPlain) {
@@ -440,16 +445,15 @@ class MeadowBackground {
       )
       ..vec4('uSnowLine', from.rockSnowLine, to.rockSnowLine, from.ice, to.ice)
       ..colour('uSnowLight', meadowSnowLight)
-      ..colour('uSnowShade', meadowSnowShade);
+      ..colour('uSnowShade', meadowSnowShade)
+      ..vec4('uForest', from.forestGold, to.forestGold, nightfall, 0);
     if (part == MeadowBackgroundPart.land) {
       shift('uGroundFrom', from.ground);
       shift('uGroundTo', to.ground);
       shift('uLakeFrom', from.lake);
       shift('uLakeTo', to.lake);
       table('uTurnIce', SeasonChannel.ice);
-      uniforms
-        ..colour('uIce', meadowIce)
-        ..colour('uIceCrack', meadowIceCrack);
+      uniforms.colour('uIceCrack', meadowIceCrack);
     }
   }
 

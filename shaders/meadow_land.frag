@@ -14,9 +14,19 @@ uniform sampler2D uWaterPacks;
 #include "meadow_scene.glsl"
 
 const int kTiles = 8;
-const float kGroundCell = 22.0;
-const float kSnowCell = 17.0;
-const float kIceCell = 41.0;
+const float kGroundCell = 0.17;
+const float kSnowCell = 0.13;
+const float kIceCell = 0.2;
+const float kIceDepth = 0.5;
+const float kHorizon = 286.0;
+const float kFocal = 324.0;
+const float kSpread = 700.0;
+const float kIcePlate = 0.62;
+const float kIceChip = 0.2;
+const float kIceCrack = 0.0034;
+const float kIceFaintest = 0.55;
+const float kIceClose = 90.0;
+const float kIceTone = 0.07;
 
 uniform vec4 uWaterRect[kTiles];
 uniform vec4 uWaterSource[kTiles];
@@ -33,21 +43,51 @@ vec2 cellPoint(vec2 cell) {
   return fract(sin(q + uSeason.yz) * 43758.5453);
 }
 
-float crackGap(vec2 p, float size) {
-  vec2 g = floor(p / size);
-  vec2 f = p / size - g;
-  float first = 9.0;
-  float second = 9.0;
+vec2 icePlates(vec2 q, vec2 across, vec2 down) {
+  vec2 g = floor(q);
+  vec2 f = q - g;
+  vec2 one = vec2(9.0);
+  vec2 two = vec2(9.0);
+  vec2 home = g;
   for (int j = -1; j <= 1; j++) {
     for (int i = -1; i <= 1; i++) {
       vec2 o = vec2(float(i), float(j));
       vec2 r = o + cellPoint(g + o) - f;
-      float d = dot(r, r);
-      second = min(second, max(first, d));
-      first = min(first, d);
+      float nearest = step(dot(r, r), dot(one, one));
+      float next = (1.0 - nearest) * step(dot(r, r), dot(two, two));
+      two = mix(mix(two, r, next), one, nearest);
+      one = mix(one, r, nearest);
+      home = mix(home, g + o, nearest);
     }
   }
-  return sqrt(second) - sqrt(first);
+  vec2 n = normalize(two - one);
+  float rate = length(vec2(dot(n, across), dot(n, down)));
+  float gap = dot(one + two, n) * 0.5 / rate;
+  float thin = 0.5 * uFrame.x;
+  float wide = kIceCrack / rate;
+  float drawn = max(wide, thin);
+  float crack = (1.0 - smoothstep(drawn - thin, drawn + thin, gap)) * clamp(wide / thin, kIceFaintest, 1.0);
+  return vec2(crack, cellOrder(home));
+}
+
+vec2 lying(vec2 p) {
+  float z = kFocal / max(p.y - kHorizon, 1.0);
+  return vec2((p.x - kSpread) / kSpread * z, z);
+}
+
+vec3 iceSheet(vec3 rgb, vec2 p) {
+  vec2 q = lying(p);
+  float z = q.y;
+  float x = q.x / z;
+  float slope = -z * z / kFocal;
+  vec2 across = vec2(z / kSpread, 0.0);
+  vec2 down = vec2(x, 1.0) * slope;
+  vec2 plate = icePlates(q / kIcePlate, across / kIcePlate, down / kIcePlate);
+  vec2 chip = icePlates(q / kIceChip + 7.0, across / kIceChip, down / kIceChip);
+  float close = clamp((p.y - uLake.y) / kIceClose, 0.0, 1.0);
+  float crack = max(plate.x, chip.x * close * 0.6);
+  vec3 sheet = rgb + (plate.y - 0.5) * kIceTone;
+  return mix(sheet, uIceCrack.rgb, crack * uIceCrack.a);
 }
 
 float iceTurn(float order) {
@@ -67,30 +107,26 @@ vec4 seasonGround(vec4 c, vec2 p) {
     tinted = mix(
         tinted,
         shifted(rgb, uGroundTo[0], uGroundTo[1], uGroundTo[2]),
-        groundTurn(orderAt(p, kGroundCell)));
-    snowed = snowTurn(orderAt(p + vec2(31.0, 17.0), kSnowCell));
+        groundTurn(orderAt(lying(p), kGroundCell)));
+    snowed = snowTurn(orderAt(lying(p) + vec2(31.0, 17.0), kSnowCell));
   }
   float snow = mix(uSnow.x, uSnow.y, snowed);
   tinted = mix(tinted, snowOver(rgb), snow);
   return vec4(clamp(tinted, 0.0, 1.0) * c.a, c.a);
 }
 
-vec4 seasonLake(vec4 c, vec2 p, vec4 rect) {
+vec4 seasonLake(vec4 c, vec2 p, float depth) {
   if (c.a > 0.0) {
     vec3 rgb = c.rgb / c.a;
     vec3 tinted = shifted(rgb, uLakeFrom[0], uLakeFrom[1], uLakeFrom[2]);
     float frozen = 0.0;
     if (uSeason.w > 0.5) {
-      vec2 halves = rect.zw * 0.5;
-      float inward = 1.0 - clamp(length((p - rect.xy - halves) / halves), 0.0, 1.0);
-      frozen = iceTurn(clamp(inward + (orderAt(p, kIceCell) - 0.5) * 0.3, 0.0, 1.0));
+      frozen = iceTurn(mix(orderAt(lying(p), kIceCell), depth, kIceDepth));
       tinted = mix(tinted, shifted(rgb, uLakeTo[0], uLakeTo[1], uLakeTo[2]), frozen);
     }
     float ice = mix(uSnowLine.z, uSnowLine.w, frozen);
     if (ice > 0.0) {
-      float crack = 1.0 - smoothstep(0.0, 0.05, crackGap(p, kIceCell));
-      vec3 sheet = mix(uIce.rgb, uIceCrack.rgb, crack * 0.8);
-      tinted = mix(tinted, sheet, ice * 0.92);
+      tinted = mix(tinted, iceSheet(tinted, p), ice);
     }
     c = vec4(clamp(tinted, 0.0, 1.0) * c.a, c.a);
   }
@@ -141,7 +177,7 @@ vec4 water(vec2 p) {
       c = over(c, vec4(uLkHi.rgb, 1.0) * weights.b);
       c = over(c, texture(uWaterTops, uv));
       if (uSeason.x > 0.5) {
-        c = seasonLake(c, p, rect);
+        c = seasonLake(c, p, weights.r);
       }
       c *= shape;
     }

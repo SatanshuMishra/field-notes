@@ -18,6 +18,7 @@ const int meadowFallingPart = 20000;
 const double _lumaRed = 0.299;
 const double _lumaGreen = 0.587;
 const double _lumaBlue = 0.114;
+const double _fullNight = 0.66;
 
 @immutable
 class MeadowSeasonShift {
@@ -136,13 +137,6 @@ class MeadowSeasonShift {
     ]);
   }
 
-  static MeadowSeasonShift goldFromGreen(double amount) =>
-      MeadowSeasonShift(<double>[
-        1, 0.85 * amount, -0.85 * amount, 0, //
-        0, 1 - 0.16 * amount, 0, 0, //
-        0, 0, 1 - 0.45 * amount, 0, //
-      ]);
-
   @override
   bool operator ==(Object other) =>
       other is MeadowSeasonShift && listEquals(other.rows, rows);
@@ -165,10 +159,10 @@ class MeadowSeasonLook {
     this.groundSnow = 0,
     this.rockSnow = 0,
     this.rockSnowLine = 0,
-    this.bloomSnow = 0,
+    this.restingSnow = 0,
     this.ice = 0,
+    this.forestGold = 0,
     this.fog = 1,
-    this.nightLift = 0,
   });
 
   final MeadowSeasonShift ground;
@@ -182,18 +176,15 @@ class MeadowSeasonLook {
   final double groundSnow;
   final double rockSnow;
   final double rockSnowLine;
-  final double bloomSnow;
+  final double restingSnow;
   final double ice;
+  final double forestGold;
   final double fog;
-  final double nightLift;
 }
 
 const Color meadowSnowLight = Color.fromRGBO(244, 247, 252, 1);
 const Color meadowSnowShade = Color.fromRGBO(196, 208, 226, 1);
-const Color meadowIce = Color.fromRGBO(158, 196, 210, 1);
-const Color meadowIceCrack = Color.fromRGBO(118, 150, 168, 1);
-const double meadowGroundCell = 22;
-const double meadowRockCell = 34;
+const Color meadowIceCrack = Color.fromRGBO(250, 252, 255, 0.7);
 
 final MeadowSeasonLook _summer = MeadowSeasonLook(
   ground: MeadowSeasonShift.identity,
@@ -230,16 +221,30 @@ final MeadowSeasonLook _spring = MeadowSeasonLook(
 );
 
 final MeadowSeasonLook _autumn = MeadowSeasonLook(
-  ground: MeadowSeasonShift.toward(const Color.fromRGBO(200, 158, 82, 1), 0.7),
-  grass: MeadowSeasonShift.toward(const Color.fromRGBO(210, 182, 112, 1), 0.8),
-  foliage: MeadowSeasonShift.goldFromGreen(1),
+  ground: const MeadowSeasonShift(<double>[
+    -0.084, 1.266, -0.105, -0.041, //
+    -0.097, 0.931, 0.190, 0.021, //
+    -0.189, 0.523, 0.804, -0.092, //
+  ]),
+  grass: const MeadowSeasonShift(<double>[
+    -0.395, 1.331, 0.211, 0.001, //
+    -0.145, 0.978, 0.248, 0.015, //
+    -0.717, 0.658, 1.238, -0.009, //
+  ]),
+  foliage: const MeadowSeasonShift(<double>[
+    1.041, 0.451, -0.443, -0.039, //
+    -0.062, 0.393, 0.642, 0.032, //
+    -0.089, -0.755, 1.738, 0.067, //
+  ]),
   rock: MeadowSeasonShift.toward(const Color.fromRGBO(170, 150, 130, 1), 0.12),
-  lake: MeadowSeasonShift.toward(
-    const Color.fromRGBO(118, 136, 150, 1),
-    0.5,
-  ).then(MeadowSeasonShift.saturation(0.75)),
+  lake: const MeadowSeasonShift(<double>[
+    0.693, 0.099, 0.071, 0.062, //
+    0.087, 0.809, -0.018, 0.048, //
+    0.011, 0.162, 0.705, 0.030, //
+  ]),
   sky: MeadowSeasonShift.toward(const Color.fromRGBO(238, 206, 160, 1), 0.18),
   falls: MeadowSeasonShift.saturation(0.85),
+  forestGold: 0.95,
   fog: 1.45,
 );
 
@@ -247,27 +252,35 @@ final MeadowSeasonLook _winter = MeadowSeasonLook(
   ground: MeadowSeasonShift.saturation(
     0.45,
   ).then(MeadowSeasonShift.toward(const Color.fromRGBO(150, 140, 122, 1), 0.3)),
-  grass: MeadowSeasonShift.toward(
-    const Color.fromRGBO(186, 172, 136, 1),
-    0.7,
-  ).then(MeadowSeasonShift.saturation(0.55)),
-  foliage: MeadowSeasonShift.saturation(0.55)
-      .then(MeadowSeasonShift.channels(0.82, 0.9, 1.04))
-      .then(MeadowSeasonShift.gain(0.86)),
+  grass: const MeadowSeasonShift(<double>[
+    0.146, 0.426, -0.025, 0.394, //
+    0.045, 0.512, -0.024, 0.370, //
+    0.042, 0.386, 0.077, 0.266, //
+  ]),
+  foliage: const MeadowSeasonShift(<double>[
+    1.094, 0.901, -0.885, -0.075, //
+    0.250, 1.566, -0.735, -0.058, //
+    0.250, 1.791, -0.929, -0.118, //
+  ]),
   rock: MeadowSeasonShift.saturation(0.6),
-  lake: MeadowSeasonShift.saturation(0.5),
-  sky: MeadowSeasonShift.saturation(
-    0.45,
-  ).then(MeadowSeasonShift.toward(const Color.fromRGBO(178, 192, 208, 1), 0.3)),
+  lake: const MeadowSeasonShift(<double>[
+    0.075, 0.462, 0.005, 0.455, //
+    -0.043, 0.462, 0.004, 0.584, //
+    -0.031, 0.219, 0.139, 0.678, //
+  ]),
+  sky: const MeadowSeasonShift(<double>[
+    0.5, 0, 0, 0.384, //
+    0, 0.5, 0, 0.414, //
+    0, 0, 0.5, 0.447, //
+  ]),
   falls: MeadowSeasonShift.toward(const Color.fromRGBO(214, 232, 244, 1), 0.55),
   grassOpacity: 0.4,
   groundSnow: 1,
   rockSnow: 1,
   rockSnowLine: 1,
-  bloomSnow: 1,
+  restingSnow: 1,
   ice: 1,
   fog: 1.1,
-  nightLift: 0.4,
 );
 
 MeadowSeasonLook meadowSeasonLook(Season season) => switch (season) {
@@ -279,6 +292,9 @@ MeadowSeasonLook meadowSeasonLook(Season season) => switch (season) {
 
 bool meadowSeasonIsPlain(SeasonMoment moment) =>
     moment.isSettled && moment.season == Season.summer;
+
+double meadowNightfall(MeadowPalette palette) =>
+    (palette.overlayAlpha / _fullNight).clamp(0.0, 1.0);
 
 double _between(double from, double to, double t) => from + (to - from) * t;
 
@@ -317,9 +333,9 @@ class MeadowSeasonTurn {
   MeadowSeasonShift foliageAt(double order) =>
       from.foliage.lerp(to.foliage, progress(order, SeasonChannel.foliage));
 
-  double bloomSnowAt(double order) => _between(
-    from.bloomSnow,
-    to.bloomSnow,
+  double restingSnowAt(double order) => _between(
+    from.restingSnow,
+    to.restingSnow,
     progress(order, SeasonChannel.snow),
   );
 
@@ -328,10 +344,11 @@ class MeadowSeasonTurn {
       return palette;
     }
     final double t = air;
-    final MeadowSeasonShift sky = from.sky.lerp(to.sky, t);
+    final MeadowSeasonShift sky = from.sky
+        .lerp(to.sky, t)
+        .lerp(MeadowSeasonShift.identity, meadowNightfall(palette));
     final MeadowSeasonShift falls = from.falls.lerp(to.falls, t);
     final double fog = _between(from.fog, to.fog, t);
-    final double lift = 1 - _between(from.nightLift, to.nightLift, t);
     Color atmosphere(Color colour) => sky.apply(colour);
     return MeadowPalette(
       skyTop: atmosphere(palette.skyTop),
@@ -391,8 +408,8 @@ class MeadowSeasonTurn {
       cloudTop: atmosphere(palette.cloudTop),
       cloudBottom: atmosphere(palette.cloudBottom),
       overlayColour: palette.overlayColour,
-      overlayAlpha: palette.overlayAlpha * lift,
-      overlayCentreAlpha: palette.overlayCentreAlpha * lift,
+      overlayAlpha: palette.overlayAlpha,
+      overlayCentreAlpha: palette.overlayCentreAlpha,
       overlayCentre: palette.overlayCentre,
       dayLife: palette.dayLife,
       fireflies: palette.fireflies,

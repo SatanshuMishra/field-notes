@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:field_notes/features/garden/engine/meadow_ink.dart';
+import 'package:field_notes/features/garden/engine/meadow_snow_rim.dart';
 import 'package:field_notes/features/garden/scene/meadow_grass.dart';
 import 'package:field_notes/features/garden/scene/meadow_pacer.dart';
 import 'package:field_notes/features/garden/scene/meadow_palette.dart';
@@ -199,20 +200,31 @@ class MeadowSlabMasks {
     required this.sortKey,
     required this.bounds,
     required this.pieces,
+    required this.rims,
   });
 
   final double sortKey;
   final Rect bounds;
   final List<MeadowMask> pieces;
+  final List<MeadowSnowRim> rims;
+
+  double get snowDepth => meadowTreeSnowDepth(bounds.bottom);
 }
 
 class MeadowSpruceMask {
-  const MeadowSpruceMask({required this.spruce, required this.image});
+  const MeadowSpruceMask({
+    required this.spruce,
+    required this.image,
+    required this.rim,
+  });
 
   static const double swayRow = 0.96;
 
   final MeadowOldSpruce spruce;
   final MeadowMask image;
+  final MeadowSnowRim rim;
+
+  double get snowDepth => meadowTreeSnowDepth(swayOrigin.dy);
 
   double get sortKey => spruce.y;
 
@@ -589,12 +601,53 @@ class MeadowMasks {
         _drawInkedRanges(canvas, grey, meadowInkShareOf);
       });
       _intoChannel(canvas, frame.rect, meadowHighLeftChannel, () {
-        _drawOverlayMask(canvas, frame, facets, left: true);
+        _drawHighFacets(canvas, frame, facets, left: true);
+        _drawForestMask(canvas, frame, (MeadowShape tree) => true);
       });
       _intoChannel(canvas, frame.rect, meadowHighRightChannel, () {
-        _drawOverlayMask(canvas, frame, facets, left: false);
+        _drawHighFacets(canvas, frame, facets, left: false);
+        _drawForestMask(
+          canvas,
+          frame,
+          (MeadowShape tree) => tree.role != MeadowRole.fo1,
+        );
       });
     });
+  }
+
+  void _drawHighFacets(
+    Canvas canvas,
+    _Frame frame,
+    int index, {
+    required bool left,
+  }) {
+    final double foot = _terrain.mountains.highFacets.shadeBottom;
+    canvas
+      ..save()
+      ..clipRect(
+        Rect.fromLTRB(frame.rect.left, frame.rect.top, frame.rect.right, foot),
+      );
+    _drawOverlayMask(canvas, frame, index, left: left);
+    canvas.restore();
+  }
+
+  void _drawForestMask(
+    Canvas canvas,
+    _Frame frame,
+    bool Function(MeadowShape tree) shows,
+  ) {
+    final int index = _items.indexWhere(
+      (_Item item) =>
+          item is _Shapes && identical(item.shapes, _terrain.mountains.skirt),
+    );
+    canvas.saveLayer(frame.rect, Paint());
+    for (final MeadowShape tree in _terrain.mountains.skirt) {
+      if (shows(tree)) {
+        _drawShape(canvas, tree, _whiteTint);
+      }
+    }
+    _cutCovered(canvas, frame, index);
+    canvas.restore();
   }
 
   void _buildFarPack() {
@@ -651,6 +704,10 @@ class MeadowMasks {
       case _Range() || _Shapes():
         break;
     }
+    _cutCovered(canvas, frame, index);
+  }
+
+  void _cutCovered(Canvas canvas, _Frame frame, int index) {
     canvas.saveLayer(frame.rect, Paint()..blendMode = BlendMode.dstOut);
     final Set<MeadowRange> covered = <MeadowRange>{};
     for (final _Item item in _items.skip(index + 1)) {
@@ -1037,6 +1094,13 @@ class MeadowMasks {
         for (int i = 0; i < plan.clusters.length; i++)
           MeadowMask(image: _parts[i], rect: frames[i].rect),
       ]),
+      rims: List<MeadowSnowRim>.unmodifiable(<MeadowSnowRim>[
+        for (final _Cluster cluster in plan.clusters)
+          MeadowSnowRim.over(<MeadowSnowEdge>[
+            for (final MeadowTree tree in cluster.trees)
+              ...meadowTreeEdges(tree.art),
+          ], depth: meadowTreeSnowDepth(plan.bounds.bottom)),
+      ]),
     );
     _parts.clear();
   }
@@ -1052,6 +1116,10 @@ class MeadowMasks {
           _drawInkedShapes(canvas, spruce.artAtOrigin, _inkFor(_spruceSeed));
         }),
         rect: frame.rect,
+      ),
+      rim: MeadowSnowRim.over(
+        meadowTreeEdges(spruce.artAtOrigin, at: Offset(spruce.x, spruce.y)),
+        depth: meadowTreeSnowDepth(spruce.y),
       ),
     );
   }

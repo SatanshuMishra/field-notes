@@ -5,22 +5,38 @@ import 'dart:ui';
 import 'package:field_notes/features/garden/engine/meadow_light.dart';
 import 'package:field_notes/features/garden/engine/meadow_masks.dart';
 import 'package:field_notes/features/garden/engine/meadow_season_art.dart';
+import 'package:field_notes/features/garden/engine/meadow_snow_rim.dart';
 import 'package:flutter/foundation.dart';
 
 const double _litCell = 48;
 const BlendMode meadowTintMode = BlendMode.dstATop;
 
 class MeadowLitPiece {
-  MeadowLitPiece(this.piece, {required this.order})
-    : _columns = math.max(1, (piece.rect.width / _litCell).ceil()),
-      _rows = math.max(1, (piece.rect.height / _litCell).ceil());
+  MeadowLitPiece(
+    this.piece, {
+    required this.order,
+    this.turns = false,
+    this.rim,
+  }) : _columns = math.max(1, (piece.rect.width / _litCell).ceil()),
+       _rows = math.max(1, (piece.rect.height / _litCell).ceil());
 
   final MeadowMask piece;
   final double order;
+  final bool turns;
+  final MeadowSnowRim? rim;
   final int _columns;
   final int _rows;
-  late final _LitCells _cells = _LitCells(piece, _columns, _rows);
+  late final _LitCells _cells = _LitCells(
+    piece,
+    _columns,
+    _rows,
+    joins: !turns,
+  );
   late final _LitMesh _mesh = _LitMesh(piece, _columns, _rows);
+  late final _SnowMesh? _snow = switch (rim) {
+    final MeadowSnowRim rim when !rim.isEmpty => _SnowMesh(rim),
+    _ => null,
+  };
 
   void draw(
     Canvas canvas,
@@ -28,11 +44,15 @@ class MeadowLitPiece {
     required ImageShader Function(Image image) shaderOf,
     double opacity = 1,
     MeadowSeasonShift shift = MeadowSeasonShift.identity,
+    double snow = 0,
     Float64List? matrix,
   }) {
     canvas.save();
     if (matrix != null) {
       canvas.transform(matrix);
+    }
+    if (snow > 0) {
+      _snow?.draw(canvas, light, opacity, snow, piece.rect);
     }
     if (shift.isIdentity) {
       _mesh.draw(canvas, light, opacity, shaderOf(piece.image));
@@ -42,7 +62,10 @@ class MeadowLitPiece {
     canvas.restore();
   }
 
-  void dispose() => _mesh.dispose();
+  void dispose() {
+    _mesh.dispose();
+    _snow?.dispose();
+  }
 }
 
 class _LitSpan {
@@ -54,11 +77,12 @@ class _LitSpan {
 }
 
 class _LitCells {
-  _LitCells(this.piece, this.columns, this.rows);
+  _LitCells(this.piece, this.columns, this.rows, {required this.joins});
 
   final MeadowMask piece;
   final int columns;
   final int rows;
+  final bool joins;
   MeadowLight? _light;
   MeadowSeasonShift? _shift;
   double _opacity = 1;
@@ -135,7 +159,9 @@ class _LitCells {
       while (first < columns) {
         final MeadowTint tint = tints[row * columns + first];
         int end = first + 1;
-        while (end < columns && tints[row * columns + end].sameAs(tint)) {
+        while (joins &&
+            end < columns &&
+            tints[row * columns + end].sameAs(tint)) {
           end++;
         }
         spans.add(_span(first, end, row, row + 1, tint, opacity, shift));
@@ -252,6 +278,64 @@ class _LitMesh {
         origin.dy + size.height * row / rows,
       ],
   ]);
+}
+
+class _SnowMesh {
+  _SnowMesh(this.rim);
+
+  final MeadowSnowRim rim;
+  MeadowLight? _light;
+  double _depth = 0;
+  double _opacity = 1;
+  Vertices? _vertices;
+
+  void draw(
+    Canvas canvas,
+    MeadowLight light,
+    double opacity,
+    double depth,
+    Rect area,
+  ) {
+    final Vertices? held = _vertices;
+    if (held == null ||
+        depth != _depth ||
+        opacity != _opacity ||
+        _light?.shadesLike(light, area) != true) {
+      held?.dispose();
+      _vertices = _raised(light, opacity, depth);
+      _light = light;
+      _depth = depth;
+      _opacity = opacity;
+    }
+    canvas.drawVertices(_vertices!, BlendMode.dst, Paint());
+  }
+
+  void dispose() {
+    _vertices?.dispose();
+    _vertices = null;
+    _light = null;
+  }
+
+  Vertices _raised(MeadowLight light, double opacity, double depth) {
+    final Float32List places = Float32List.fromList(rim.places);
+    final Int32List colours = Int32List(rim.corners);
+    for (int i = 0; i < rim.corners; i += 2) {
+      final Color lit = light
+          .at(Offset(places[i * 2], places[i * 2 + 1]))
+          .onColour(meadowSnowLight);
+      colours[i] = lit
+          .withValues(alpha: lit.a * opacity.clamp(0.0, 1.0))
+          .toARGB32();
+      colours[i + 1] = colours[i];
+      places[i * 2 + 3] -= rim.lifts[i + 1] * depth;
+    }
+    return Vertices.raw(
+      VertexMode.triangles,
+      places,
+      colors: colours,
+      indices: rim.indices,
+    );
+  }
 }
 
 Uint16List meadowGridIndices(int columns, int rows, int grids) {

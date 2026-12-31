@@ -5,7 +5,7 @@ import 'dart:ui';
 import 'package:field_notes/features/garden/engine/meadow_light.dart';
 import 'package:field_notes/features/garden/engine/meadow_lit_piece.dart';
 import 'package:field_notes/features/garden/engine/meadow_season_art.dart';
-import 'package:field_notes/features/garden/engine/meadow_vertex_batch.dart';
+import 'package:field_notes/features/garden/engine/meadow_snow_rim.dart';
 import 'package:field_notes/features/garden/render/meadow_plant_atlas.dart';
 import 'package:field_notes/features/garden/scene/meadow_plants.dart';
 import 'package:flutter/foundation.dart';
@@ -13,12 +13,11 @@ import 'package:flutter/foundation.dart';
 const int meadowFleckSegments = 8;
 const int _cells = 2;
 const int _corners = (_cells + 1) * (_cells + 1);
-const int _cornerIndices = _cells * _cells * 6;
-const double _capWidth = 5.2;
-const double _capHeight = 2.3;
-const double _capLift = 2.6;
-const double _capAlpha = 0.95;
-const int _rgbMask = 0x00ffffff;
+const int _mostCorners = 65535;
+const int _firstCorners = 1024;
+const int _rimsPerStep = 24;
+
+final Uint16List _grid = meadowGridIndices(_cells, _cells, 1);
 
 @immutable
 class MeadowPlantPose {
@@ -27,12 +26,14 @@ class MeadowPlantPose {
     required this.placement,
     required this.grown,
     required this.opacity,
+    this.snow = 0,
   });
 
   final MeadowLitPlant look;
   final RSTransform placement;
   final double grown;
   final double opacity;
+  final double snow;
 }
 
 class MeadowLitPlant {
@@ -40,6 +41,7 @@ class MeadowLitPlant {
     this.plant,
     this.sprite, {
     required this._rest,
+    this.rim,
     required this.order,
   });
 
@@ -47,9 +49,10 @@ class MeadowLitPlant {
   final MeadowPlantSprite sprite;
   final double order;
   final RSTransform _rest;
+  final MeadowPlantRim? rim;
   MeadowLight? _light;
   Int32List _colours = Int32List(_corners);
-  Int32List _capColours = Int32List(0);
+  Int32List _snowColours = Int32List(_corners);
 
   late final Float32List _spots = Float32List.fromList(<double>[
     for (int row = 0; row <= _cells; row++)
@@ -64,12 +67,6 @@ class MeadowLitPlant {
       sprite.source.top + _spots[i + 1],
     ],
   ]);
-  late final Float64List _heads = Float64List.fromList(<double>[
-    for (final Offset head in plant.heads) ...<double>[
-      (head.dx - _rest.tx) / _rest.scos,
-      (head.dy - _rest.ty) / _rest.scos,
-    ],
-  ]);
   late final Rect _area = Rect.fromLTWH(
     _rest.tx,
     _rest.ty,
@@ -82,46 +79,9 @@ class MeadowLitPlant {
     return _colours;
   }
 
-  void writePlaces(Float32List places, int at, RSTransform placement) {
-    for (int i = 0; i < _spots.length; i += 2) {
-      final double x = _spots[i];
-      final double y = _spots[i + 1];
-      places
-        ..[at + i] = placement.scos * x - placement.ssin * y + placement.tx
-        ..[at + i + 1] = placement.ssin * x + placement.scos * y + placement.ty;
-    }
-  }
-
-  void snowOn(
-    MeadowVertexBatch batch,
-    MeadowPlantPose pose, {
-    required MeadowLight light,
-    required double snow,
-    required double feather,
-  }) {
+  Int32List snowIn(MeadowLight light) {
     _light = _litBy(light);
-    final RSTransform placement = pose.placement;
-    final double size = plant.scale * pose.grown;
-    final int alpha = (_capAlpha * snow * pose.opacity * 255).round() << 24;
-    final Size radii = Size(_capWidth * size, _capHeight * size);
-    for (int i = 0; i < _capColours.length; i++) {
-      final double x = _heads[i * 2];
-      final double y = _heads[i * 2 + 1];
-      batch.fleck(
-        centre: Offset(
-          placement.scos * x - placement.ssin * y + placement.tx,
-          placement.ssin * x +
-              placement.scos * y +
-              placement.ty -
-              _capLift * size,
-        ),
-        radii: radii,
-        angle: 0,
-        feather: feather,
-        argb: alpha | _capColours[i],
-        segments: meadowFleckSegments,
-      );
-    }
+    return _snowColours;
   }
 
   MeadowLight _litBy(MeadowLight light) {
@@ -129,35 +89,120 @@ class MeadowLitPlant {
     if (held != null && held.shadesLike(light, _area)) {
       return held;
     }
-    _colours = Int32List.fromList(<int>[
+    final List<MeadowTint> tints = <MeadowTint>[
       for (int i = 0; i < _spots.length; i += 2)
-        light
-            .at(
-              Offset(
-                _rest.tx + _rest.scos * _spots[i],
-                _rest.ty + _rest.scos * _spots[i + 1],
-              ),
-            )
-            .atop
-            .toARGB32(),
+        light.at(
+          Offset(
+            _rest.tx + _rest.scos * _spots[i],
+            _rest.ty + _rest.scos * _spots[i + 1],
+          ),
+        ),
+    ];
+    _colours = Int32List.fromList(<int>[
+      for (final MeadowTint tint in tints) tint.atop.toARGB32(),
     ]);
-    _capColours = Int32List.fromList(<int>[
-      for (final Offset head in plant.heads)
-        light
-                .at(head - Offset(0, _capLift * plant.scale))
-                .onColour(meadowSnowLight)
-                .toARGB32() &
-            _rgbMask,
+    _snowColours = Int32List.fromList(<int>[
+      for (final MeadowTint tint in tints)
+        tint.onColour(meadowSnowLight).toARGB32(),
     ]);
     return light;
   }
 }
 
+class MeadowPlantRim {
+  const MeadowPlantRim._({
+    required this.spots,
+    required this.lifts,
+    required this.corners,
+    required this.indices,
+    required this.tuck,
+    required this.texture,
+  });
+
+  static MeadowPlantRim? of(
+    MeadowPlant plant,
+    MeadowPlantSprite sprite,
+    double density,
+  ) {
+    final MeadowSnowRim rim = MeadowSnowRim.over(
+      meadowPlantEdges(plant.art),
+      depth: meadowBloomSnowDepth,
+    );
+    final Offset? inside = rim.inside;
+    if (rim.isEmpty || inside == null) {
+      return null;
+    }
+    final double scale = plant.scale * density;
+    final Offset solid = sprite.source.topLeft + sprite.anchor + inside * scale;
+    final Float32List spots = Float32List(rim.corners);
+    final Uint8List corners = Uint8List(rim.corners ~/ 2);
+    for (int i = 0; i < corners.length; i++) {
+      final double x = sprite.anchor.dx + rim.places[i * 4 + 2] * scale;
+      final double y = sprite.anchor.dy + rim.places[i * 4 + 3] * scale;
+      spots
+        ..[i * 2] = x
+        ..[i * 2 + 1] = y;
+      corners[i] =
+          _nearest(y / sprite.source.height) * (_cells + 1) +
+          _nearest(x / sprite.source.width);
+    }
+    return MeadowPlantRim._(
+      spots: spots,
+      lifts: rim.lifts,
+      corners: corners,
+      indices: rim.indices,
+      tuck: meadowSnowTuck * scale,
+      texture: Float32List.fromList(<double>[
+        for (int i = 0; i < rim.corners; i++) ...<double>[solid.dx, solid.dy],
+      ]),
+    );
+  }
+
+  final Float32List spots;
+  final Float32List lifts;
+  final Uint8List corners;
+  final Uint16List indices;
+  final double tuck;
+  final Float32List texture;
+}
+
+class MeadowPlantRims {
+  MeadowPlantRims(MeadowPlants plants, this._atlas)
+    : _waiting = List<MeadowPlant>.unmodifiable(plants.plants);
+
+  final MeadowPlantAtlas _atlas;
+  final List<MeadowPlant> _waiting;
+  final Map<int, MeadowPlantRim> _rims = <int, MeadowPlantRim>{};
+  int _next = 0;
+
+  bool get isBuilt => _next >= _waiting.length;
+
+  MeadowPlantRim? operator [](int dayIndex) => _rims[dayIndex];
+
+  void step() {
+    final int end = math.min(_waiting.length, _next + _rimsPerStep);
+    for (final MeadowPlant plant in _waiting.getRange(_next, end)) {
+      final MeadowPlantSprite? sprite = _atlas.spriteOf(plant.dayIndex);
+      final MeadowPlantRim? rim = sprite == null
+          ? null
+          : MeadowPlantRim.of(plant, sprite, _atlas.density);
+      if (rim != null) {
+        _rims[plant.dayIndex] = rim;
+      }
+    }
+    _next = end;
+  }
+}
+
+int _nearest(double share) => (share * _cells).round().clamp(0, _cells);
+
 class MeadowPlantMesh {
-  Float32List _places = Float32List(0);
-  Float32List _texture = Float32List(0);
-  Int32List _colours = Int32List(0);
-  Uint16List _indices = Uint16List(0);
+  Float32List _places = Float32List(_firstCorners * 2);
+  Float32List _texture = Float32List(_firstCorners * 2);
+  Int32List _colours = Int32List(_firstCorners);
+  Uint16List _indices = Uint16List(_firstCorners * 3);
+  int _cornerCount = 0;
+  int _indexCount = 0;
 
   void draw(
     Canvas canvas,
@@ -167,26 +212,100 @@ class MeadowPlantMesh {
     required MeadowLight light,
     required Paint paint,
   }) {
-    final int count = end - first;
-    _reserve(count);
-    for (int i = 0; i < count; i++) {
-      final MeadowPlantPose pose = shown[first + i];
-      final int corner = i * _corners;
-      pose.look.writePlaces(_places, corner * 2, pose.placement);
-      _texture.setAll(corner * 2, pose.look.texture);
-      _colours.setAll(corner, pose.look.coloursIn(light));
+    for (int i = first; i < end; i++) {
+      final MeadowPlantPose pose = shown[i];
+      final MeadowPlantRim? rim = pose.snow > 0 ? pose.look.rim : null;
+      final int corners = _corners + (rim?.lifts.length ?? 0);
+      if (_cornerCount + corners > _mostCorners) {
+        _flush(canvas, paint);
+      }
+      _reserve(corners, _grid.length + (rim?.indices.length ?? 0));
+      if (rim != null) {
+        _addSnow(pose, rim, pose.look.snowIn(light));
+      }
+      _addPlant(pose, pose.look.coloursIn(light));
+    }
+    _flush(canvas, paint);
+  }
+
+  void _addPlant(MeadowPlantPose pose, Int32List colours) {
+    final MeadowLitPlant look = pose.look;
+    final Float32List spots = look._spots;
+    _texture.setAll(_cornerCount * 2, look.texture);
+    _colours.setAll(_cornerCount, colours);
+    for (int i = 0; i < _corners; i++) {
+      _place(_cornerCount + i, pose.placement, spots[i * 2], spots[i * 2 + 1]);
+    }
+    _addIndices(_grid);
+    _cornerCount += _corners;
+  }
+
+  void _addSnow(MeadowPlantPose pose, MeadowPlantRim rim, Int32List colours) {
+    final int corners = rim.lifts.length;
+    final RSTransform placement = pose.placement;
+    final double cos = placement.scos;
+    final double sin = placement.ssin;
+    final double tuck = rim.tuck * cos;
+    final double snow = pose.snow;
+    final Float32List spots = rim.spots;
+    final Float32List lifts = rim.lifts;
+    final Uint8List nearest = rim.corners;
+    final Float32List places = _places;
+    final Int32List written = _colours;
+    for (int i = 0; i < corners; i += 2) {
+      final int at = _cornerCount + i;
+      final double x = spots[i];
+      final double y = spots[i + 1];
+      final double left = cos * x - sin * y + placement.tx;
+      final double top = sin * x + cos * y + placement.ty;
+      final int colour = colours[nearest[i >> 1]];
+      places
+        ..[at * 2] = left
+        ..[at * 2 + 1] = top + tuck
+        ..[at * 2 + 2] = left
+        ..[at * 2 + 3] = top - lifts[i + 1] * snow;
+      written
+        ..[at] = colour
+        ..[at + 1] = colour;
+    }
+    _texture.setAll(_cornerCount * 2, rim.texture);
+    _addIndices(rim.indices);
+    _cornerCount += corners;
+  }
+
+  void _place(int at, RSTransform placement, double x, double y) {
+    _places
+      ..[at * 2] = placement.scos * x - placement.ssin * y + placement.tx
+      ..[at * 2 + 1] = placement.ssin * x + placement.scos * y + placement.ty;
+  }
+
+  void _addIndices(Uint16List indices) {
+    final Uint16List written = _indices;
+    final int from = _indexCount;
+    final int corner = _cornerCount;
+    for (int i = 0; i < indices.length; i++) {
+      written[from + i] = corner + indices[i];
+    }
+    _indexCount += indices.length;
+  }
+
+  void _flush(Canvas canvas, Paint paint) {
+    if (_indexCount == 0) {
+      return;
     }
     final Vertices mesh = Vertices.raw(
       VertexMode.triangles,
-      Float32List.sublistView(_places, 0, count * _corners * 2),
+      Float32List.sublistView(_places, 0, _cornerCount * 2),
       textureCoordinates: Float32List.sublistView(
         _texture,
         0,
-        count * _corners * 2,
+        _cornerCount * 2,
       ),
-      colors: Int32List.sublistView(_colours, 0, count * _corners),
-      indices: Uint16List.sublistView(_indices, 0, count * _cornerIndices),
+      colors: Int32List.sublistView(_colours, 0, _cornerCount),
+      indices: Uint16List.sublistView(_indices, 0, _indexCount),
     );
+    _cornerCount = 0;
+    _indexCount = 0;
     try {
       canvas.drawVertices(mesh, meadowTintMode, paint);
     } finally {
@@ -194,14 +313,18 @@ class MeadowPlantMesh {
     }
   }
 
-  void _reserve(int count) {
-    if (count * _corners <= _colours.length) {
-      return;
+  void _reserve(int corners, int indices) {
+    final int cornerNeed = _cornerCount + corners;
+    if (cornerNeed > _colours.length) {
+      final int room = math.max(cornerNeed, _colours.length * 2);
+      _places = Float32List(room * 2)..setRange(0, _cornerCount * 2, _places);
+      _texture = Float32List(room * 2)..setRange(0, _cornerCount * 2, _texture);
+      _colours = Int32List(room)..setRange(0, _cornerCount, _colours);
     }
-    final int room = math.max(count, _colours.length ~/ _corners * 2);
-    _places = Float32List(room * _corners * 2);
-    _texture = Float32List(room * _corners * 2);
-    _colours = Int32List(room * _corners);
-    _indices = meadowGridIndices(_cells, _cells, room);
+    final int indexNeed = _indexCount + indices;
+    if (indexNeed > _indices.length) {
+      _indices = Uint16List(math.max(indexNeed, _indices.length * 2))
+        ..setRange(0, _indexCount, _indices);
+    }
   }
 }

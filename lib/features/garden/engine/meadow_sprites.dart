@@ -12,6 +12,7 @@ import 'package:field_notes/features/garden/engine/meadow_lit_plant.dart';
 import 'package:field_notes/features/garden/engine/meadow_masks.dart';
 import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/engine/meadow_season_art.dart';
+import 'package:field_notes/features/garden/engine/meadow_snow_rim.dart';
 import 'package:field_notes/features/garden/engine/meadow_vertex_batch.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
@@ -127,6 +128,7 @@ class MeadowSprites {
     required this.plants,
     required this.masks,
     required this.atlas,
+    required this.rims,
     required this.creatures,
     required this.order,
     required MeadowProgram falls,
@@ -138,6 +140,7 @@ class MeadowSprites {
   final MeadowPlants plants;
   final MeadowMasks masks;
   final MeadowPlantAtlas atlas;
+  final MeadowPlantRims rims;
   final MeadowCreatureArt creatures;
   final MeadowItemOrder order;
   final MeadowProgram _fallsProgram;
@@ -405,6 +408,7 @@ class MeadowSprites {
             final MeadowLitPiece piece = _lit(
               slab.pieces[i],
               meadowSlabPart + index * meadowSlabStride + i,
+              rim: slab.rims[i],
             );
             piece.draw(
               canvas,
@@ -413,6 +417,9 @@ class MeadowSprites {
               shift: turn.isPlain
                   ? MeadowSeasonShift.identity
                   : turn.foliageAt(piece.order),
+              snow: turn.isPlain
+                  ? 0
+                  : slab.snowDepth * turn.restingSnowAt(piece.order),
             );
           }
         case MeadowPlantRun(:final List<MeadowPlant> run):
@@ -721,8 +728,17 @@ class MeadowSprites {
     ]);
   }
 
-  MeadowLitPiece _lit(MeadowMask mask, int part) => _litPieces[mask] ??=
-      MeadowLitPiece(mask, order: seasonOrder(terrain.seed, part));
+  MeadowLitPiece _lit(
+    MeadowMask mask,
+    int part, {
+    bool turns = false,
+    MeadowSnowRim? rim,
+  }) => _litPieces[mask] ??= MeadowLitPiece(
+    mask,
+    order: seasonOrder(terrain.seed, part),
+    turns: turns,
+    rim: rim,
+  );
 
   void _paintSpruce(
     Canvas canvas,
@@ -743,12 +759,20 @@ class MeadowSprites {
     final double angle = meadowCrownAngle(frame.now);
     final double cos = math.cos(angle);
     final double sin = math.sin(angle);
-    final MeadowLitPiece piece = _lit(spruce.image, meadowSprucePart);
+    final MeadowLitPiece piece = _lit(
+      spruce.image,
+      meadowSprucePart,
+      turns: true,
+      rim: spruce.rim,
+    );
     piece.draw(
       canvas,
       light,
       shaderOf: _imageShader,
       opacity: opacity,
+      snow: turn.isPlain
+          ? 0
+          : spruce.snowDepth * turn.restingSnowAt(piece.order),
       matrix: Float64List.fromList(<double>[
         cos, sin, 0, 0, //
         -sin, cos, 0, 0, //
@@ -822,7 +846,7 @@ class MeadowSprites {
     MeadowSeasonTurn turn,
   ) {
     final List<MeadowPlantPose> shown = <MeadowPlantPose>[
-      for (final MeadowPlant plant in run) ?_poseOf(frame, plant),
+      for (final MeadowPlant plant in run) ?_poseOf(frame, plant, turn),
     ];
     int first = 0;
     while (first < shown.length) {
@@ -849,12 +873,13 @@ class MeadowSprites {
       }
       first = end;
     }
-    if (!turn.isPlain) {
-      _paintBloomSnow(canvas, frame, shown, light, turn);
-    }
   }
 
-  MeadowPlantPose? _poseOf(MeadowFrame frame, MeadowPlant plant) {
+  MeadowPlantPose? _poseOf(
+    MeadowFrame frame,
+    MeadowPlant plant,
+    MeadowSeasonTurn turn,
+  ) {
     final ({double scale, double opacity})? grown = meadowPlantShown(
       frame,
       plant,
@@ -863,13 +888,15 @@ class MeadowSprites {
     if (grown == null || sprite == null) {
       return null;
     }
+    final MeadowLitPlant look = _plantLooks[plant.dayIndex] ??= MeadowLitPlant(
+      plant,
+      sprite,
+      rest: atlas.placement(sprite),
+      rim: rims[plant.dayIndex],
+      order: seasonOrder(terrain.seed, meadowBloomPart + plant.dayIndex),
+    );
     return MeadowPlantPose(
-      look: _plantLooks[plant.dayIndex] ??= MeadowLitPlant(
-        plant,
-        sprite,
-        rest: atlas.placement(sprite),
-        order: seasonOrder(terrain.seed, meadowBloomPart + plant.dayIndex),
-      ),
+      look: look,
       placement: atlas.placement(
         sprite,
         rotation: _swayOf(frame, plant),
@@ -877,32 +904,13 @@ class MeadowSprites {
       ),
       grown: grown.scale,
       opacity: (grown.opacity.clamp(0.0, 1.0) * 255).roundToDouble() / 255,
+      snow: turn.isPlain
+          ? 0
+          : meadowBloomSnowDepth *
+                plant.scale *
+                grown.scale *
+                turn.restingSnowAt(look.order),
     );
-  }
-
-  void _paintBloomSnow(
-    Canvas canvas,
-    MeadowFrame frame,
-    List<MeadowPlantPose> shown,
-    MeadowLight light,
-    MeadowSeasonTurn turn,
-  ) {
-    final double feather = 1 / frame.viewport.scale;
-    _batch.start(canvas);
-    for (final MeadowPlantPose pose in shown) {
-      final double snow = turn.bloomSnowAt(pose.look.order);
-      if (snow * pose.opacity <= meadowLightFaint) {
-        continue;
-      }
-      pose.look.snowOn(
-        _batch,
-        pose,
-        light: light,
-        snow: snow,
-        feather: feather,
-      );
-    }
-    _batch.finish();
   }
 
   ({double scale, double opacity}) _growIn(

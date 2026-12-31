@@ -628,7 +628,9 @@ class MeadowStageState extends State<MeadowStage>
           steps++;
         }
       } while (advanced != _Advance.finished &&
-          (allowed == null ? pacer.snapshotRoom > 0 : steps < allowed) &&
+          (allowed == null
+              ? pacer.snapshotRoom > 0 && steps < MeadowPacer.snapshotsPerGap
+              : steps < allowed) &&
           running.nextWork == kind &&
           MeadowPacer.keepBuilding(
             spent: Duration(microseconds: pacer.nowMicros() - started),

@@ -5,6 +5,7 @@ import 'package:field_notes/features/garden/engine/meadow_atlas.dart';
 import 'package:field_notes/features/garden/engine/meadow_background.dart';
 import 'package:field_notes/features/garden/engine/meadow_frame.dart';
 import 'package:field_notes/features/garden/engine/meadow_light.dart';
+import 'package:field_notes/features/garden/engine/meadow_lit_plant.dart';
 import 'package:field_notes/features/garden/engine/meadow_masks.dart';
 import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/engine/meadow_season_art.dart';
@@ -20,6 +21,8 @@ const Rect _world = Rect.fromLTWH(0, 0, meadowWorldWidth, meadowWorldHeight);
 
 abstract interface class MeadowDrawingLayer {
   int get heldBytes;
+
+  int get reflectionsMade;
 
   void draw(Canvas canvas, MeadowFrame frame, MeadowLight light, Rect visible);
 
@@ -49,6 +52,7 @@ class MeadowEngine {
          density: density,
          maxBytes: _everyPlantByte,
        ) {
+    _rims = MeadowPlantRims(plants, _atlas);
     _land = Path();
     for (final List<Offset> outline in terrain.sky.nightClip) {
       _land.addPolygon(outline, true);
@@ -61,6 +65,7 @@ class MeadowEngine {
   final MeadowPrograms programs;
   final MeadowMasks _masks;
   final MeadowPlantAtlas _atlas;
+  late final MeadowPlantRims _rims;
   late final Path _land;
   MeadowCreatureArt? _creatures;
   MeadowDrawingLayer? _layer;
@@ -70,7 +75,11 @@ class MeadowEngine {
   bool get handDrawn => _masks.handDrawn;
 
   bool get ready =>
-      !_disposed && _masks.isBuilt && _atlas.isReady && _creatures != null;
+      !_disposed &&
+      _masks.isBuilt &&
+      _atlas.isReady &&
+      _rims.isBuilt &&
+      _creatures != null;
 
   int get heldBytes =>
       _masks.heldBytes +
@@ -80,6 +89,8 @@ class MeadowEngine {
 
   int get imagesMade =>
       _masks.imagesMade + _atlasImages + (_creatures == null ? 0 : 1);
+
+  int get reflectionsMade => _layer?.reflectionsMade ?? 0;
 
   bool step() {
     if (_disposed) {
@@ -92,6 +103,8 @@ class MeadowEngine {
     } else if (!_atlas.isReady) {
       _atlas.step();
       _atlasImages++;
+    } else if (!_rims.isBuilt) {
+      _rims.step();
     }
     return !ready;
   }
@@ -133,6 +146,7 @@ class MeadowEngine {
       plants: _plants,
       masks: _masks,
       atlas: _atlas,
+      rims: _rims,
       creatures: creatures,
       programs: programs,
     )).draw(canvas, frame, light, visible);
@@ -167,6 +181,7 @@ class _CanvasLayer implements MeadowDrawingLayer {
     required MeadowPlants plants,
     required MeadowMasks masks,
     required MeadowPlantAtlas atlas,
+    required MeadowPlantRims rims,
     required MeadowCreatureArt creatures,
     required MeadowPrograms programs,
   }) : _masks = masks,
@@ -181,6 +196,7 @@ class _CanvasLayer implements MeadowDrawingLayer {
          plants: plants,
          masks: masks,
          atlas: atlas,
+         rims: rims,
          creatures: creatures,
          order: MeadowItemOrder(masks, plants),
          falls: programs.falls,
@@ -193,6 +209,9 @@ class _CanvasLayer implements MeadowDrawingLayer {
 
   @override
   int get heldBytes => _background.heldBytes;
+
+  @override
+  int get reflectionsMade => _background.reflectionsMade;
 
   @override
   void draw(Canvas canvas, MeadowFrame frame, MeadowLight light, Rect visible) {
