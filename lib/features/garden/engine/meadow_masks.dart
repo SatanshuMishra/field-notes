@@ -299,6 +299,7 @@ class MeadowMasks {
     _cloudImages = List<Image?>.filled(terrain.sky.clouds.length, null);
     _steps = List<void Function()>.unmodifiable(<void Function()>[
       _buildMountainBase,
+      _buildRidgeLine,
       _buildNearPack,
       _buildFarPack,
       _buildFogPack,
@@ -577,10 +578,10 @@ class MeadowMasks {
     _mountainBase = _record(_frames.mountain, (Canvas canvas) {
       _drawInkedRanges(canvas, tint, meadowInkOf);
     });
-    _ridgeLine = _recordRidgeLine(_terrain.mountains.massif.ridge);
   }
 
-  Image _recordRidgeLine(List<Offset> ridge) {
+  void _buildRidgeLine() {
+    final List<Offset> ridge = _terrain.mountains.massif.ridge;
     final Rect rect = mountainRect;
     final double column = rect.width / _ridgeColumns;
     final List<double> tops = List<double>.filled(_ridgeColumns, rect.bottom);
@@ -620,9 +621,8 @@ class MeadowMasks {
       );
     }
     final Picture picture = recorder.endRecording();
-    final Image image = picture.toImageSync(_ridgeColumns, 1);
+    _ridgeLine = _keep(picture.toImageSync(_ridgeColumns, 1));
     picture.dispose();
-    return _keep(image);
   }
 
   void _drawInkedRanges(
