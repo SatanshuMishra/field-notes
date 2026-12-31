@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T05:41:52.514Z
-Next ids: c7 D15 R9 S2
+Updated: 2026-12-31T05:42:10.904Z
+Next ids: c7 D16 R9 S2
 
 ## Goal
 
@@ -28,6 +28,7 @@ When the fanout run in ~/.mitosis/fireplace/meadow-fixes ends, read result.json,
 
 - D1 hand-off: build the meadow engine and Flutter upgrade spec with the pipeline drive: Hand the whole spec to the pipeline drive as one run with slug meadow-engine-flutter-upgrade and run home ~/.mitosis/fireplace/meadow-engine-flutter-upgrade; the drive builds, reviews and opens the pull requests, and only the owner merges.
 - D4 owner: image memory limit is today's memory, not half: The memory limit of spec decision 5 and check 5.11 is now no more than today's meadow: 75 MB at 1920x1080, 129 MB at 2560x1440, 281 MB at 3840x2160 and 313 MB on the 1080x2400 phone. The spec, decisions file and record in docs/specs are amended to it; the locked tests of C11.1 and C30.1 keep their names and assert 75000000, 129000000, 281000000, 313000000 bytes (C30.1: 75000000). The fill limit and its look-wins fallback are unchanged.
+- D15 owner: build the remaining meadow fixes with fanout, not the pipeline drive: Fix with fanout. The drive stays stopped and is not started again unasked. The fixes land on feat/meadow-engine-flutter-upgrade, this session has them reviewed and tested in the real app, and opens one pull request to main that only the owner merges. This replaces the building, review and pull request part of D1.
 
 ## Open risks
 
