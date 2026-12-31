@@ -14,7 +14,7 @@ const double _rockBelow = 45;
 const double _darkest = 4;
 const Rect _wood = Rect.fromLTRB(120, 280, 330, 358);
 const double _rim = 25;
-const int _fewestRims = 800;
+const int _fewestRims = 650;
 
 double _luma(Uint8List pixels, int x, int y) {
   final int at = (y * _box.width.round() + x) * 4;

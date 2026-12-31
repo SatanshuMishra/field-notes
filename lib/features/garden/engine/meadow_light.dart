@@ -169,9 +169,14 @@ class MeadowLight {
 
   MeadowTint at(Offset point) => vignette(point, early(point));
 
-  MeadowTint early(Offset point) {
+  MeadowTint onLand(Offset point) => vignette(point, _shaded(point, 1));
+
+  MeadowTint early(Offset point) =>
+      _shaded(point, night && point.dy >= landTop ? land(point) : 0);
+
+  MeadowTint _shaded(Offset point, double land) {
     MeadowTint shade = MeadowTint.none;
-    if (night && point.dy >= landTop) {
+    if (night && land > 0) {
       final double t = math.min(
         1,
         math.sqrt(
@@ -183,8 +188,7 @@ class MeadowLight {
         ),
       );
       final double alpha =
-          (nightCentreAlpha + (nightAlpha - nightCentreAlpha) * t) *
-          land(point);
+          (nightCentreAlpha + (nightAlpha - nightCentreAlpha) * t) * land;
       shade = shade.then(nightColour, alpha);
     }
     if (rays > 0) {

@@ -134,7 +134,7 @@ class _LitCells {
     return List<MeadowTint>.unmodifiable(<MeadowTint>[
       for (int row = 0; row < rows; row++)
         for (int column = 0; column < columns; column++)
-          light.at(
+          light.onLand(
             Offset(
               rect.left + width * (column + 0.5),
               rect.top + height * (row + 0.5),
@@ -255,7 +255,7 @@ class _LitMesh {
     _light = light;
     final Int32List colours = Int32List.fromList(<int>[
       for (int i = 0; i < _positions.length; i += 2)
-        light.at(Offset(_positions[i], _positions[i + 1])).atop.toARGB32(),
+        light.onLand(Offset(_positions[i], _positions[i + 1])).atop.toARGB32(),
     ]);
     if (held != null && listEquals(colours, _colours)) {
       return held;
@@ -321,7 +321,7 @@ class _SnowMesh {
     final Int32List colours = Int32List(rim.corners);
     for (int i = 0; i < rim.corners; i += 2) {
       final Color lit = light
-          .at(Offset(places[i * 2], places[i * 2 + 1]))
+          .onLand(Offset(places[i * 2], places[i * 2 + 1]))
           .onColour(meadowSnowLight);
       colours[i] = lit
           .withValues(alpha: lit.a * opacity.clamp(0.0, 1.0))
