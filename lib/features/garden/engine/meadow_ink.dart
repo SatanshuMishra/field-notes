@@ -38,6 +38,13 @@ Color meadowInkOf(Color fill) {
   return lifted.withValues(alpha: fill.a);
 }
 
+Color meadowInkShareOf(Color share) => Color.from(
+  alpha: share.a,
+  red: share.r * _inkDarkening,
+  green: share.g * _inkDarkening,
+  blue: share.b * _inkDarkening,
+);
+
 Color _washOf(Color fill) {
   final HSLColor hsl = HSLColor.fromColor(fill.withValues(alpha: 1));
   return hsl
@@ -78,9 +85,9 @@ class MeadowInk {
     Color fill, {
     double weight = 1,
     double strength = 1,
+    Color Function(Color fill) inkOf = meadowInkOf,
   }) {
-    final Paint pen = Paint()
-      ..color = Color.lerp(fill, meadowInkOf(fill), strength)!;
+    final Paint pen = Paint()..color = Color.lerp(fill, inkOf(fill), strength)!;
     for (final _Contour contour in _contoursOf(shape)) {
       if (contour.tiny) {
         continue;

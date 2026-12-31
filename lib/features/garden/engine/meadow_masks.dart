@@ -86,6 +86,7 @@ const int _cloudSeed = 503;
 const int _treeSeed = 1009;
 const int _seedStride = 7919;
 const double _cloudInkWeight = 1.6;
+const double _cloudInkStrength = 0.4;
 const double _ridgeInkWeight = 0.9;
 const double _ridgeInkStrength = 0.45;
 
@@ -549,24 +550,33 @@ class MeadowMasks {
   );
   void _buildMountainBase() {
     final _Tint tint = _paletteTint(_horizonPalettes.black);
-    final MeadowInk? ink = _inkFor(_ridgeSeed);
     _mountainBase = _record(_frames.mountain, (Canvas canvas) {
-      for (final _Item item in _items) {
-        if (item is _Range || item is _Shapes) {
-          _drawFixed(canvas, item, tint);
-        }
-        if (ink != null && item is _Range) {
-          final MeadowRange range = item.range;
-          ink.outline(
-            canvas,
-            _paths.polygon(range, range.outline),
-            tint(range.topRole, null),
-            weight: _ridgeInkWeight,
-            strength: _ridgeInkStrength,
-          );
-        }
-      }
+      _drawInkedRanges(canvas, tint, meadowInkOf);
     });
+  }
+
+  void _drawInkedRanges(
+    Canvas canvas,
+    _Tint tint,
+    Color Function(Color fill) inkOf,
+  ) {
+    final MeadowInk? ink = _inkFor(_ridgeSeed);
+    for (final _Item item in _items) {
+      if (item is _Range || item is _Shapes) {
+        _drawFixed(canvas, item, tint);
+      }
+      if (ink != null && item is _Range) {
+        final MeadowRange range = item.range;
+        ink.outline(
+          canvas,
+          _paths.polygon(range, range.outline),
+          tint(range.topRole, null),
+          weight: _ridgeInkWeight,
+          strength: _ridgeInkStrength,
+          inkOf: inkOf,
+        );
+      }
+    }
   }
 
   void _buildNearPack() {
@@ -576,11 +586,7 @@ class MeadowMasks {
     _nearPack = _record(frame, (Canvas canvas) {
       _packBase(canvas, frame.rect);
       _intoChannel(canvas, frame.rect, meadowHorizonChannel, ratio: true, () {
-        for (final _Item item in _items) {
-          if (item is _Range || item is _Shapes) {
-            _drawFixed(canvas, item, grey);
-          }
-        }
+        _drawInkedRanges(canvas, grey, meadowInkShareOf);
       });
       _intoChannel(canvas, frame.rect, meadowHighLeftChannel, () {
         _drawOverlayMask(canvas, frame, facets, left: true);
@@ -1124,7 +1130,13 @@ class MeadowMasks {
         if (outline != null) {
           canvas.save();
           canvas.clipPath(outline);
-          ink.outline(canvas, outline, _white, weight: _cloudInkWeight);
+          ink.outline(
+            canvas,
+            outline,
+            _white,
+            weight: _cloudInkWeight,
+            strength: _cloudInkStrength,
+          );
           canvas.restore();
         }
       }
