@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:field_notes/features/garden/engine/meadow_frame.dart';
 import 'package:field_notes/features/garden/engine/meadow_light.dart';
 import 'package:field_notes/features/garden/engine/meadow_masks.dart';
+import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/engine/meadow_season_art.dart';
 import 'package:field_notes/features/garden/render/meadow_motion.dart';
 import 'package:field_notes/features/garden/scene/meadow_palette.dart';
@@ -162,13 +163,13 @@ void meadowBindSamplers(FragmentShader shader, List<Image> samplers) {
 
 class MeadowBackground {
   MeadowBackground({
-    required FragmentProgram sky,
-    required FragmentProgram land,
-    required FragmentProgram reflection,
+    required MeadowProgram sky,
+    required MeadowProgram land,
+    required MeadowProgram reflection,
     required this.terrain,
-  }) : _sky = MeadowPackedUniforms(sky.fragmentShader()),
-       _land = MeadowPackedUniforms(land.fragmentShader()),
-       _ridges = MeadowPackedUniforms(reflection.fragmentShader());
+  }) : _sky = MeadowPackedUniforms(sky.zeroedShader()),
+       _land = MeadowPackedUniforms(land.zeroedShader()),
+       _ridges = MeadowPackedUniforms(reflection.zeroedShader());
 
   final MeadowTerrain terrain;
   final MeadowShaderUniforms _sky;

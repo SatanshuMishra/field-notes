@@ -10,6 +10,7 @@ import 'package:field_notes/features/garden/engine/meadow_light.dart';
 import 'package:field_notes/features/garden/engine/meadow_lit_piece.dart';
 import 'package:field_notes/features/garden/engine/meadow_lit_plant.dart';
 import 'package:field_notes/features/garden/engine/meadow_masks.dart';
+import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/engine/meadow_season_art.dart';
 import 'package:field_notes/features/garden/engine/meadow_vertex_batch.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
@@ -128,8 +129,8 @@ class MeadowSprites {
     required this.atlas,
     required this.creatures,
     required this.order,
-    required ui.FragmentProgram falls,
-    required ui.FragmentProgram light,
+    required MeadowProgram falls,
+    required MeadowProgram light,
   }) : _fallsProgram = falls,
        _lightProgram = light;
 
@@ -139,8 +140,8 @@ class MeadowSprites {
   final MeadowPlantAtlas atlas;
   final MeadowCreatureArt creatures;
   final MeadowItemOrder order;
-  final ui.FragmentProgram _fallsProgram;
-  final ui.FragmentProgram _lightProgram;
+  final MeadowProgram _fallsProgram;
+  final MeadowProgram _lightProgram;
   final List<MeadowShaderUniforms> _fallShaders = <MeadowShaderUniforms>[];
   final List<MeadowShaderUniforms> _mistShaders = <MeadowShaderUniforms>[];
   final Map<ui.Image, ui.ImageShader> _imageShaders =
@@ -209,7 +210,7 @@ class MeadowSprites {
     final MeadowPalette palette = frame.palette;
     final List<MeadowFallMasks> falls = masks.falls;
     while (_fallShaders.length < falls.length) {
-      _fallShaders.add(MeadowPackedUniforms(_fallsProgram.fragmentShader()));
+      _fallShaders.add(MeadowPackedUniforms(_fallsProgram.zeroedShader()));
     }
     for (int i = 0; i < falls.length; i++) {
       final MeadowFallMasks fall = falls[i];
@@ -577,7 +578,7 @@ class MeadowSprites {
   }) {
     if (_mistUsed == _mistShaders.length) {
       final MeadowShaderUniforms uniforms = MeadowShaderUniforms(
-        _lightProgram.fragmentShader(),
+        _lightProgram.zeroedShader(),
       );
       _bindLightSampler(uniforms.shader, 0);
       _mistShaders.add(uniforms);

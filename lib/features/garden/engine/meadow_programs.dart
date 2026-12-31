@@ -6,8 +6,31 @@ const String meadowFallsAsset = 'shaders/meadow_falls.frag';
 const String meadowLightAsset = 'shaders/meadow_light.frag';
 const String meadowReflectionAsset = 'shaders/meadow_reflection.frag';
 
+const int meadowSkyVectors = 94;
+const int meadowLandVectors = 103;
+const int meadowFallsVectors = 54;
+const int meadowLightVectors = 12;
+const int meadowReflectionVectors = 54;
+
+class MeadowProgram {
+  const MeadowProgram(this._make, {required this.vectors});
+
+  final FragmentShader Function() _make;
+  final int vectors;
+
+  int get values => vectors * 4;
+
+  FragmentShader zeroedShader() {
+    final FragmentShader shader = _make();
+    for (int i = 0; i < values; i++) {
+      shader.setFloat(i, 0);
+    }
+    return shader;
+  }
+}
+
 class MeadowPrograms {
-  const MeadowPrograms._({
+  const MeadowPrograms({
     required this.sky,
     required this.land,
     required this.falls,
@@ -18,11 +41,11 @@ class MeadowPrograms {
   static Future<MeadowPrograms>? _loading;
   static MeadowPrograms? _loaded;
 
-  final FragmentProgram sky;
-  final FragmentProgram land;
-  final FragmentProgram falls;
-  final FragmentProgram light;
-  final FragmentProgram reflection;
+  final MeadowProgram sky;
+  final MeadowProgram land;
+  final MeadowProgram falls;
+  final MeadowProgram light;
+  final MeadowProgram reflection;
 
   static MeadowPrograms? get loaded => _loaded;
 
@@ -49,12 +72,15 @@ class MeadowPrograms {
         FragmentProgram.fromAsset(meadowLightAsset),
         FragmentProgram.fromAsset(meadowReflectionAsset),
       ]);
-      return _loaded = MeadowPrograms._(
-        sky: sky,
-        land: land,
-        falls: falls,
-        light: light,
-        reflection: reflection,
+      return _loaded = MeadowPrograms(
+        sky: MeadowProgram(sky.fragmentShader, vectors: meadowSkyVectors),
+        land: MeadowProgram(land.fragmentShader, vectors: meadowLandVectors),
+        falls: MeadowProgram(falls.fragmentShader, vectors: meadowFallsVectors),
+        light: MeadowProgram(light.fragmentShader, vectors: meadowLightVectors),
+        reflection: MeadowProgram(
+          reflection.fragmentShader,
+          vectors: meadowReflectionVectors,
+        ),
       );
     } catch (_) {
       _loading = null;
