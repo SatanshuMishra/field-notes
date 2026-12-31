@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T02:07:55.396Z
-Next ids: c7 D15 R5 S2
+Updated: 2026-12-31T02:08:16.035Z
+Next ids: c7 D15 R6 S2
 
 ## Goal
 
@@ -18,23 +18,25 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-The drive holds the run on pipeline 0.35.1, at integrate: review ended green, part flutter-upgrade landed on feat/meadow-engine-flutter-upgrade at efd3d34a, and lighthouse run-1 is testing the built app. No pull request is open. The real app on the M4 Mac is broken (R4), and lighthouse also found that the Android release APK does not build on the release workflow's Java 17 (it builds on Java 21, and main builds on 17). A background pipeline drive wait in the starting session watches the run.
+The drive holds the run on pipeline 0.35.1, at integrate: review ended green, part flutter-upgrade landed on feat/meadow-engine-flutter-upgrade at efd3d34a, and lighthouse run-1 is testing the built app. No pull request is open. Lighthouse has found two failures so far, R4 and R5, and neither is fixed. A background pipeline drive wait in the starting session watches the run.
 
 ## Next step
 
-The drive entered integrate and runs it next.
+Let the drive finish lighthouse run-1 and hand its failures to the run lead; when the background wait returns, read its next sentence, then run the bench app on a real Mac and look at the meadow before reporting it ready.
+
+Needs: R4.
 
 ## Decisions in force
 
 - D1 hand-off: build the meadow engine and Flutter upgrade spec with the pipeline drive: Hand the whole spec to the pipeline drive as one run with slug meadow-engine-flutter-upgrade and run home ~/.mitosis/fireplace/meadow-engine-flutter-upgrade; the drive builds, reviews and opens the pull requests, and only the owner merges.
 - D4 owner: image memory limit is today's memory, not half: The memory limit of spec decision 5 and check 5.11 is now no more than today's meadow: 75 MB at 1920x1080, 129 MB at 2560x1440, 281 MB at 3840x2160 and 313 MB on the 1080x2400 phone. The spec, decisions file and record in docs/specs are amended to it; the locked tests of C11.1 and C30.1 keep their names and assert 75000000, 129000000, 281000000, 313000000 bytes (C30.1: 75000000). The fill limit and its look-wins fallback are unchanged.
-- D14 lead: validate fail: validate: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
 - R2 The phone holds 310.2 MB against the new limit of 313 MB, a margin of 1%, and the hand-drawn build's figure at 4K and on the phone is not asserted by any check (C30.1 asserts 1080p only). Bears on c2.
 - R3 The run's plan is fixed, so no Step's files hold test/features/day_detail/day_detail_header_test.dart, which the material_ui move breaks; the run lead must repair it on the branch, as the kept bundle does. Bears on c1.
-- R4 shaders/meadow_background.frag declares 67 separate uniforms and Metal allows 31 buffers, so on a real Mac the sky, mountains, ground colour and water are not drawn and Impeller recompiles the shader on every draw, about 2 frames a second. Shown on 2026-12-30 by lighthouse's bench-shader-error.txt and by compiling the shader with the Mac's Metal driver; a scratch copy with the 53 plain vec4 uniforms packed into one array uses 15 buffers and compiles, not yet drawn. The locked checks missed it because flutter test uses software Vulkan. Before c2 or c3 is ticked, run the bench app on a real Mac and look at it. Bears on c2.
+- R4 shaders/meadow_background.frag declares 67 separate uniforms and Metal allows 31 buffers, so on a real Mac the sky, mountains, ground colour and water are not drawn and Impeller recompiles the shader on every draw, about 2 frames a second. Shown by lighthouse's bench-shader-error.txt and by compiling the shader with the Mac's Metal driver; a scratch copy with the 53 plain vec4 uniforms packed into one array uses 15 buffers and compiles, not yet drawn. The locked checks missed it because flutter test uses software Vulkan. Before c2 or c3 is ticked, run the bench app on a real Mac and look at it. Bears on c2.
+- R5 The Android release APK does not build on the release workflow's Java 17: lintVitalAnalyzeRelease stops with NoSuchMethodError List.removeLast. It builds on Java 21, and main builds on 17. Bears on c1.
 
 ## Settled, do not reopen
 
