@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T17:50:19.998Z
+Updated: 2026-12-31T18:00:25.147Z
 Next ids: c7 D16 R9 S2
 
 ## Goal
@@ -18,7 +18,7 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-The owner stopped the pipeline run and chose fanout for the fixes. The fixes for R4 to R8, the past-year dock that overflowed at 320 dp as it does on main, and the bench window size are committed on the local branch feat/meadow-engine-flutter-upgrade, not pushed; origin still holds efd3d34a, and no pull request is open. An independent review of those six commits, up to 133846bc, found nothing to fix. A seventh commit, 3707d341, lightens the cloud and ridge outlines to the approved Style sync board, which they missed by three to five times; it is not independently reviewed. The Mac app draws the whole Meadow and matches the test renderer; at rest at 2560x1440 it showed 119.7 of 120 frames a second. The other sizes and scenarios, the Windows Meadow and Android are not checked, the bench's onboarding stall is unexplained, and the season checks on an Android tablet never finished.
+The owner stopped the pipeline run and chose fanout for the fixes. The fixes for R4 to R8, the past-year dock that overflowed at 320 dp as it does on main, and the bench window size are committed on the local branch feat/meadow-engine-flutter-upgrade, not pushed; origin still holds efd3d34a, and no pull request is open. An independent review of those six commits, up to 133846bc, found nothing to fix. Two later commits are not independently reviewed: 3707d341 lightens the cloud and ridge outlines to the approved Style sync board, and dd46b5c6 keeps the bench's onboarding scene on the year page, which the app had reset to its first page. The Mac app draws the whole Meadow and matches the test renderer; at rest at 2560x1440 it showed 119.7 of 120 frames a second. The Windows Meadow and Android are not checked, and the season checks on an Android tablet never finished. The meadow pauses in an inactive window by design, on main too, so the bench measures onboarding only without --float.
 
 ## Next step
 
