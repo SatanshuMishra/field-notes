@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T18:01:02.005Z
+Updated: 2026-12-31T18:03:14.703Z
 Next ids: c7 D16 R9 S2
 
 ## Goal
@@ -18,11 +18,11 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-The owner stopped the pipeline run and chose fanout for the fixes. The fixes for R4 to R8, the past-year dock that overflowed at 320 dp as it does on main, and the bench window size are committed on the local branch feat/meadow-engine-flutter-upgrade, not pushed; origin still holds efd3d34a, and no pull request is open. An independent review of those six commits, up to 133846bc, found nothing to fix. Two later commits are not independently reviewed: 3707d341 lightens the cloud and ridge outlines to the approved Style sync board, and dd46b5c6 keeps the bench's onboarding scene on the year page, which the app had reset to its first page. The Mac app draws the whole Meadow and matches the test renderer; at 1920x1080 and 2560x1440 it showed 114 to 120 of 120 frames a second at rest, in the replay and in the day fast-forward. Every run breaks check 5.15's limit of 16.7 ms between frames: a few gaps of 22 to 34 ms in each, and single gaps of 147 to 269 ms that did not repeat and came while the window was being photographed; their cause is not proven. The Windows Meadow and Android are not checked, and the season checks on an Android tablet never finished. The meadow pauses in an inactive window by design, on main too, so the bench measures onboarding only without --float.
+The owner stopped the pipeline run and chose fanout for the fixes. The fixes for R4 to R8, the past-year dock that overflowed at 320 dp as it does on main, and the bench window size are committed on the local branch feat/meadow-engine-flutter-upgrade, not pushed; origin still holds efd3d34a, and no pull request is open. An independent review of those six commits, up to 133846bc, found nothing to fix. Two later commits are not independently reviewed: 3707d341 lightens the cloud and ridge outlines to the approved Style sync board, and dd46b5c6 keeps the bench's onboarding scene on the year page, which the app had reset to its first page. The Mac app draws the whole Meadow and matches the test renderer; at 1920x1080, 2560x1440 and 3580x2000 it showed 114 to 120 of 120 frames a second at rest, in the replay and in the day fast-forward, and 112 while switching full screen on and off, with gaps up to 122 ms. Every run breaks check 5.15's limit of 16.7 ms between frames: a few gaps of 22 to 34 ms in each, and single gaps of 147 to 269 ms that did not repeat and came while the window was being photographed; their cause is not proven. The Windows Meadow and Android are not checked, and the season checks on an Android tablet never finished. The meadow pauses in an inactive window by design, on main too, so the bench measures onboarding only without --float.
 
 ## Next step
 
-Read the running bench at 1790x1000 and full screen, repeat the bench at every size without touching the Mac and onboarding without --float, open the Meadow in a Windows lab machine with the old build and then the fixed one, check Android, run the full test suite, then push and open one pull request to main.
+Compare the old, new, old bench runs, measure full screen on main and onboarding without --float, open the Meadow in a Windows lab machine with the old build and then the fixed one, check Android, run the full test suite, then push and open one pull request to main.
 
 ## Decisions in force
 
@@ -48,5 +48,5 @@ Read the running bench at 1790x1000 and full screen, repeat the bench at every s
 
 - Spec files: docs/specs/meadow-engine-flutter-upgrade.md, .decisions.md, .record.json and .items.json in this repository
 - Run home: ~/.mitosis/fireplace/meadow-engine-flutter-upgrade
-- Fanout fixes: ~/.mitosis/fireplace/meadow-fixes holds the work items, agent rules, shader prototypes, check-metal.sh, worktrees and results
+- Fanout fixes: ~/.mitosis/fireplace/meadow-fixes holds the work items, agent rules, shader prototypes, check-metal.sh, worktrees and results; its base folder is main with the bench added, for before and after figures
 - Interview history: the thread of the same slug in the logbook of /Users/satanshumishra/Documents/DevLabs/pipeline, where the session that ran the interview was started, holds the interview's state, risks R1 to R3 and where the investigation and prototype files are
