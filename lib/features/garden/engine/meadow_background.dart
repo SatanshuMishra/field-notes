@@ -24,6 +24,62 @@ const double _seedScale = 61;
 
 enum MeadowBackgroundPart { sky, land }
 
+const Map<String, int> meadowValueSlots = <String, int>{
+  'uFrame': 0,
+  'uSkyTop': 1,
+  'uSkyMiddle': 2,
+  'uSkyHorizon': 3,
+  'uWarm': 4,
+  'uWarmGeometry': 5,
+  'uMilky': 6,
+  'uStarsRect': 7,
+  'uStarGrid': 8,
+  'uShooting': 9,
+  'uSun': 10,
+  'uSunColour': 11,
+  'uMoon': 12,
+  'uMoonGlow': 13,
+  'uMoonShade': 14,
+  'uCloudInfo': 15,
+  'uCloudTop': 16,
+  'uCloudBottom': 17,
+  'uMountainRect': 18,
+  'uFogRect': 19,
+  'uFog': 20,
+  'uFogOpacity': 21,
+  'uFogBand': 22,
+  'uFogStops': 23,
+  'uFogAlphas': 24,
+  'uLit': 25,
+  'uShade': 26,
+  'uSides': 27,
+  'uHighFade': 28,
+  'uMassifFade': 29,
+  'uLightInfo': 30,
+  'uNight': 31,
+  'uNightColour': 32,
+  'uRays': 33,
+  'uVignette': 34,
+  'uVignetteShade': 35,
+  'uVignetteGap': 36,
+  'uGroundRect': 37,
+  'uWaterInfo': 38,
+  'uLake': 39,
+  'uLk1': 40,
+  'uLk2': 41,
+  'uSt2': 42,
+  'uWDeep': 43,
+  'uWSh': 44,
+  'uLkHi': 45,
+  'uSeason': 46,
+  'uSnow': 47,
+  'uSnowLine': 48,
+  'uSnowLight': 49,
+  'uSnowShade': 50,
+  'uIce': 51,
+  'uIceCrack': 52,
+};
+
 class MeadowShaderUniforms {
   MeadowShaderUniforms(this.shader);
 
@@ -45,6 +101,9 @@ class MeadowShaderUniforms {
   void element(String name, int index, double x, double y, double z, double w) {
     (_arrays[name] ??= shader.getUniformVec4Array(name))[index].set(x, y, z, w);
   }
+
+  void rectElement(String name, int index, Rect rect) =>
+      element(name, index, rect.left, rect.top, rect.width, rect.height);
 
   void light(MeadowLight light, Rect landRect, {Rect gap = Rect.zero}) {
     rect('uMountainRect', landRect);
@@ -77,27 +136,32 @@ class MeadowShaderUniforms {
   }
 }
 
-void meadowBindMasks(FragmentShader shader, MeadowMasks masks) {
-  final List<Image> samplers = <Image>[
-    masks.stars.image,
-    masks.clouds,
-    masks.mountainBase,
-    masks.nearPack,
-    masks.farPack,
-    masks.fogPack,
-    masks.ground.image,
-    masks.waterTops,
-    masks.waterPacks,
-  ];
+class MeadowPackedUniforms extends MeadowShaderUniforms {
+  MeadowPackedUniforms(super.shader);
+
+  late final UniformArray<UniformVec4Slot> _values = shader.getUniformVec4Array(
+    'uValues',
+  );
+
+  @override
+  void vec4(String name, double x, double y, double z, double w) {
+    _values[meadowValueSlots[name]!].set(x, y, z, w);
+  }
+}
+
+void meadowBindSamplers(FragmentShader shader, List<Image> samplers) {
   for (int i = 0; i < samplers.length; i++) {
     shader.setImageSampler(i, samplers[i], filterQuality: FilterQuality.low);
   }
 }
 
 class MeadowBackground {
-  MeadowBackground({required FragmentProgram program, required this.terrain})
-    : _sky = MeadowShaderUniforms(program.fragmentShader()),
-      _land = MeadowShaderUniforms(program.fragmentShader());
+  MeadowBackground({
+    required FragmentProgram sky,
+    required FragmentProgram land,
+    required this.terrain,
+  }) : _sky = MeadowPackedUniforms(sky.fragmentShader()),
+       _land = MeadowPackedUniforms(land.fragmentShader());
 
   final MeadowTerrain terrain;
   final MeadowShaderUniforms _sky;
@@ -149,15 +213,15 @@ class MeadowBackground {
     if (area.isEmpty) {
       return;
     }
-    uniforms.vec4(
-      'uFrame',
-      pixel,
-      part == MeadowBackgroundPart.sky ? 0 : 1,
-      0,
-      0,
-    );
-    _palette(uniforms, masks, frame);
-    _season(uniforms, frame.season);
+    uniforms.vec4('uFrame', pixel, 0, 0, 0);
+    _mountainPalette(uniforms, masks, frame.palette);
+    switch (part) {
+      case MeadowBackgroundPart.sky:
+        _skyPalette(uniforms, masks, frame);
+      case MeadowBackgroundPart.land:
+        _lakePalette(uniforms, frame.palette);
+    }
+    _season(uniforms, part, frame.season);
     uniforms.light(
       light,
       masks.mountainRect,
@@ -173,74 +237,78 @@ class MeadowBackground {
 
   void _bind(MeadowMasks masks) {
     _bound = masks;
-    for (final MeadowShaderUniforms uniforms in <MeadowShaderUniforms>[
-      _sky,
-      _land,
-    ]) {
-      meadowBindMasks(uniforms.shader, masks);
-      uniforms
-        ..rect('uStarsRect', masks.stars.rect)
-        ..vec4(
-          'uStarGrid',
-          masks.stars.columns.toDouble(),
-          masks.stars.rows.toDouble(),
-          masks.stars.layers.toDouble(),
-          masks.stars.cell,
-        )
-        ..rect('uFogRect', masks.fogRect)
-        ..rect('uGroundRect', masks.ground.rect);
-      final List<MeadowAtlasSlot> tiles = masks.waterSlots;
-      uniforms.vec4(
+    _bindSky(masks);
+    _bindLand(masks);
+  }
+
+  void _bindSky(MeadowMasks masks) {
+    meadowBindSamplers(_sky.shader, <Image>[
+      masks.stars.image,
+      masks.clouds,
+      masks.mountainBase,
+      masks.nearPack,
+      masks.farPack,
+      masks.fogPack,
+    ]);
+    _sky
+      ..rect('uStarsRect', masks.stars.rect)
+      ..vec4(
+        'uStarGrid',
+        masks.stars.columns.toDouble(),
+        masks.stars.rows.toDouble(),
+        masks.stars.layers.toDouble(),
+        masks.stars.cell,
+      )
+      ..rect('uFogRect', masks.fogRect);
+    final List<MeadowAtlasSlot> clouds = masks.cloudSlots;
+    for (int i = 0; i < clouds.length; i++) {
+      final MeadowCloud cloud = terrain.sky.clouds[i];
+      _sky
+        ..rectElement('uCloudSource', i, clouds[i].source)
+        ..element(
+          'uCloudFade',
+          i,
+          cloud.gradientTop,
+          cloud.gradientBottom,
+          0,
+          0,
+        );
+    }
+  }
+
+  void _bindLand(MeadowMasks masks) {
+    meadowBindSamplers(_land.shader, <Image>[
+      masks.mountainBase,
+      masks.nearPack,
+      masks.farPack,
+      masks.fogPack,
+      masks.ground.image,
+      masks.waterTops,
+      masks.waterPacks,
+    ]);
+    final List<MeadowAtlasSlot> tiles = masks.waterSlots;
+    _land
+      ..rect('uFogRect', masks.fogRect)
+      ..rect('uGroundRect', masks.ground.rect)
+      ..vec4(
         'uWaterInfo',
         tiles.length.toDouble(),
         masks.waterTops.width.toDouble(),
         masks.waterTops.height.toDouble(),
         0,
       );
-      for (int i = 0; i < tiles.length; i++) {
-        uniforms
-          ..element(
-            'uWaterRect',
-            i,
-            tiles[i].rect.left,
-            tiles[i].rect.top,
-            tiles[i].rect.width,
-            tiles[i].rect.height,
-          )
-          ..element(
-            'uWaterSource',
-            i,
-            tiles[i].source.left,
-            tiles[i].source.top,
-            tiles[i].source.width,
-            tiles[i].source.height,
-          );
-      }
-      final List<MeadowAtlasSlot> clouds = masks.cloudSlots;
-      for (int i = 0; i < clouds.length; i++) {
-        final MeadowCloud cloud = terrain.sky.clouds[i];
-        uniforms
-          ..element(
-            'uCloudSource',
-            i,
-            clouds[i].source.left,
-            clouds[i].source.top,
-            clouds[i].source.width,
-            clouds[i].source.height,
-          )
-          ..element(
-            'uCloudFade',
-            i,
-            cloud.gradientTop,
-            cloud.gradientBottom,
-            0,
-            0,
-          );
-      }
+    for (int i = 0; i < tiles.length; i++) {
+      _land
+        ..rectElement('uWaterRect', i, tiles[i].rect)
+        ..rectElement('uWaterSource', i, tiles[i].source);
     }
   }
 
-  void _season(MeadowShaderUniforms uniforms, SeasonMoment moment) {
+  void _season(
+    MeadowShaderUniforms uniforms,
+    MeadowBackgroundPart part,
+    SeasonMoment moment,
+  ) {
     final MeadowSeasonTurn turn = MeadowSeasonTurn(moment);
     if (turn.isPlain) {
       uniforms.vec4('uSeason', 0, 0, 0, 0);
@@ -281,15 +349,10 @@ class MeadowBackground {
 
     final MeadowSeasonLook from = turn.from;
     final MeadowSeasonLook to = turn.to;
-    shift('uGroundFrom', from.ground);
-    shift('uGroundTo', to.ground);
     shift('uRockFrom', from.rock);
     shift('uRockTo', to.rock);
-    shift('uLakeFrom', from.lake);
-    shift('uLakeTo', to.lake);
     table('uTurnGround', SeasonChannel.ground);
     table('uTurnSnow', SeasonChannel.snow);
-    table('uTurnIce', SeasonChannel.ice);
     uniforms
       ..vec4(
         'uSnow',
@@ -300,12 +363,20 @@ class MeadowBackground {
       )
       ..vec4('uSnowLine', from.rockSnowLine, to.rockSnowLine, from.ice, to.ice)
       ..colour('uSnowLight', meadowSnowLight)
-      ..colour('uSnowShade', meadowSnowShade)
-      ..colour('uIce', meadowIce)
-      ..colour('uIceCrack', meadowIceCrack);
+      ..colour('uSnowShade', meadowSnowShade);
+    if (part == MeadowBackgroundPart.land) {
+      shift('uGroundFrom', from.ground);
+      shift('uGroundTo', to.ground);
+      shift('uLakeFrom', from.lake);
+      shift('uLakeTo', to.lake);
+      table('uTurnIce', SeasonChannel.ice);
+      uniforms
+        ..colour('uIce', meadowIce)
+        ..colour('uIceCrack', meadowIceCrack);
+    }
   }
 
-  void _palette(
+  void _skyPalette(
     MeadowShaderUniforms uniforms,
     MeadowMasks masks,
     MeadowFrame frame,
@@ -316,7 +387,6 @@ class MeadowBackground {
     uniforms
       ..colour('uSkyTop', palette.skyTop)
       ..colour('uSkyMiddle', palette.skyMiddle)
-      ..colour('uSkyHorizon', palette.skyHorizon)
       ..colour('uWarm', palette.warmGlowColour)
       ..vec4(
         'uWarmGeometry',
@@ -377,22 +447,22 @@ class MeadowBackground {
         phase: frame.phase(cloud.phase),
       );
       final Rect rect = clouds[i].rect.shift(Offset(drift, 0));
-      uniforms.element(
-        'uCloudRect',
-        i,
-        rect.left,
-        rect.top,
-        rect.width,
-        rect.height,
-      );
+      uniforms.rectElement('uCloudRect', i, rect);
     }
+  }
+
+  void _mountainPalette(
+    MeadowShaderUniforms uniforms,
+    MeadowMasks masks,
+    MeadowPalette palette,
+  ) {
     final List<MeadowFogBand> bands = terrain.mountains.fogBands;
     final MeadowFacets high = terrain.mountains.highFacets;
     final MeadowFacets massif = terrain.mountains.massifFacets;
     double fogOpacity(int band) =>
         palette.fog.a * palette.fogV * bands[band].strength;
     uniforms
-      ..rect('uMountainRect', masks.mountainRect)
+      ..colour('uSkyHorizon', palette.skyHorizon)
       ..colour('uFog', palette.fog)
       ..vec4(
         'uFogOpacity',
@@ -439,6 +509,9 @@ class MeadowBackground {
         massif.shadeTop,
         massif.shadeBottom,
       );
+  }
+
+  void _lakePalette(MeadowShaderUniforms uniforms, MeadowPalette palette) {
     final MeadowWater water = terrain.water;
     final double far = water.lakeFarY;
     final double near = water.lakeNearY;

@@ -150,8 +150,10 @@ flutter:
     - CHANGELOG.md
 
   shaders:
-    - shaders/meadow_background.frag
+    - shaders/meadow_falls.frag
+    - shaders/meadow_land.frag
     - shaders/meadow_light.frag
+    - shaders/meadow_sky.frag
 
   fonts:
     - family: Newsreader

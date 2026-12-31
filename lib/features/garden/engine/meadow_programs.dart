@@ -1,15 +1,24 @@
 import 'dart:ui';
 
-const String meadowBackgroundAsset = 'shaders/meadow_background.frag';
+const String meadowSkyAsset = 'shaders/meadow_sky.frag';
+const String meadowLandAsset = 'shaders/meadow_land.frag';
+const String meadowFallsAsset = 'shaders/meadow_falls.frag';
 const String meadowLightAsset = 'shaders/meadow_light.frag';
 
 class MeadowPrograms {
-  const MeadowPrograms._({required this.background, required this.light});
+  const MeadowPrograms._({
+    required this.sky,
+    required this.land,
+    required this.falls,
+    required this.light,
+  });
 
   static Future<MeadowPrograms>? _loading;
   static MeadowPrograms? _loaded;
 
-  final FragmentProgram background;
+  final FragmentProgram sky;
+  final FragmentProgram land;
+  final FragmentProgram falls;
   final FragmentProgram light;
 
   static MeadowPrograms? get loaded => _loaded;
@@ -24,15 +33,22 @@ class MeadowPrograms {
 
   static Future<MeadowPrograms> _compile() async {
     try {
-      final List<FragmentProgram> programs = await Future.wait(
-        <Future<FragmentProgram>>[
-          FragmentProgram.fromAsset(meadowBackgroundAsset),
-          FragmentProgram.fromAsset(meadowLightAsset),
-        ],
-      );
+      final [
+        FragmentProgram sky,
+        FragmentProgram land,
+        FragmentProgram falls,
+        FragmentProgram light,
+      ] = await Future.wait(<Future<FragmentProgram>>[
+        FragmentProgram.fromAsset(meadowSkyAsset),
+        FragmentProgram.fromAsset(meadowLandAsset),
+        FragmentProgram.fromAsset(meadowFallsAsset),
+        FragmentProgram.fromAsset(meadowLightAsset),
+      ]);
       return _loaded = MeadowPrograms._(
-        background: programs[0],
-        light: programs[1],
+        sky: sky,
+        land: land,
+        falls: falls,
+        light: light,
       );
     } catch (_) {
       _loading = null;

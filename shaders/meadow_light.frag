@@ -50,13 +50,11 @@ vec4 shadeOver(vec4 c, vec3 colour, float alpha) {
 
 float conic(float degrees, float from, vec4 at, vec4 alpha) {
   float local = mod(degrees - from, at.w);
-  if (local <= at.y) {
-    return mix(alpha.x, alpha.y, (local - at.x) / (at.y - at.x));
-  }
-  if (local <= at.z) {
-    return mix(alpha.y, alpha.z, (local - at.y) / (at.z - at.y));
-  }
-  return mix(alpha.z, alpha.w, (local - at.z) / (at.w - at.z));
+  return local <= at.y
+      ? mix(alpha.x, alpha.y, (local - at.x) / (at.y - at.x))
+      : local <= at.z
+      ? mix(alpha.y, alpha.z, (local - at.y) / (at.z - at.y))
+      : mix(alpha.z, alpha.w, (local - at.z) / (at.w - at.z));
 }
 
 float raysMask(float r) {
@@ -89,12 +87,12 @@ vec4 light(vec4 c, vec2 p) {
     }
   }
   vec2 g = (p - uVignetteGap.xy) / max(uVignetteGap.zw, vec2(1e-6));
-  if (g.x >= 0.0 && g.x <= 1.0 && g.y >= 0.0 && g.y <= 1.0) {
-    return c;
+  if (!(g.x >= 0.0 && g.x <= 1.0 && g.y >= 0.0 && g.y <= 1.0)) {
+    float v = length((p - uVignette.xy) / uVignette.zw);
+    float shade = v <= uLightInfo.w ? 0.0 : uVignetteShade.a * clamp((v - uLightInfo.w) / (1.0 - uLightInfo.w), 0.0, 1.0);
+    c = shadeOver(c, uVignetteShade.rgb, shade);
   }
-  float v = length((p - uVignette.xy) / uVignette.zw);
-  float shade = v <= uLightInfo.w ? 0.0 : uVignetteShade.a * clamp((v - uLightInfo.w) / (1.0 - uLightInfo.w), 0.0, 1.0);
-  return shadeOver(c, uVignetteShade.rgb, shade);
+  return c;
 }
 
 void main() {

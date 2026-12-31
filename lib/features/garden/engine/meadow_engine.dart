@@ -166,7 +166,8 @@ class _CanvasLayer implements MeadowDrawingLayer {
     required MeadowPrograms programs,
   }) : _masks = masks,
        _background = MeadowBackground(
-         program: programs.background,
+         sky: programs.sky,
+         land: programs.land,
          terrain: terrain,
        ),
        _sprites = MeadowSprites(
@@ -176,7 +177,7 @@ class _CanvasLayer implements MeadowDrawingLayer {
          atlas: atlas,
          creatures: creatures,
          order: MeadowItemOrder(masks, plants),
-         background: programs.background,
+         falls: programs.falls,
          light: programs.light,
        );
 

@@ -133,9 +133,9 @@ class MeadowSprites {
     required this.atlas,
     required this.creatures,
     required this.order,
-    required ui.FragmentProgram background,
+    required ui.FragmentProgram falls,
     required ui.FragmentProgram light,
-  }) : _backgroundProgram = background,
+  }) : _fallsProgram = falls,
        _lightProgram = light;
 
   final MeadowTerrain terrain;
@@ -144,7 +144,7 @@ class MeadowSprites {
   final MeadowPlantAtlas atlas;
   final MeadowCreatureArt creatures;
   final MeadowItemOrder order;
-  final ui.FragmentProgram _backgroundProgram;
+  final ui.FragmentProgram _fallsProgram;
   final ui.FragmentProgram _lightProgram;
   final List<MeadowShaderUniforms> _fallShaders = <MeadowShaderUniforms>[];
   final List<MeadowShaderUniforms> _mistShaders = <MeadowShaderUniforms>[];
@@ -205,30 +205,18 @@ class MeadowSprites {
     final MeadowPalette palette = frame.palette;
     final List<MeadowFallMasks> falls = masks.falls;
     while (_fallShaders.length < falls.length) {
-      final MeadowShaderUniforms uniforms = MeadowShaderUniforms(
-        _backgroundProgram.fragmentShader(),
-      );
-      meadowBindMasks(uniforms.shader, masks);
-      _fallShaders.add(uniforms);
+      _fallShaders.add(MeadowPackedUniforms(_fallsProgram.fragmentShader()));
     }
     for (int i = 0; i < falls.length; i++) {
       final MeadowFallMasks fall = falls[i];
       final MeadowShaderUniforms body = _fallShaders[i];
-      body.shader.setImageSampler(
-        6,
+      meadowBindSamplers(body.shader, <ui.Image>[
+        masks.farPack,
         fall.body.image,
-        filterQuality: FilterQuality.low,
-      );
+      ]);
       body
-        ..vec4('uFrame', pixel, 2, 0, 0)
+        ..vec4('uFrame', pixel, 0, 0, 0)
         ..rect('uGroundRect', fall.body.rect)
-        ..vec4(
-          'uWaterInfo',
-          0,
-          fall.body.image.width.toDouble(),
-          fall.body.image.height.toDouble(),
-          0,
-        )
         ..colour('uLk1', palette.wf)
         ..colour('uLk2', palette.wfHi)
         ..light(light, masks.mountainRect);
