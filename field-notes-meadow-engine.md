@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T01:23:09.898Z
-Next ids: c7 D15 R4 S2
+Updated: 2026-12-31T02:07:55.396Z
+Next ids: c7 D15 R5 S2
 
 ## Goal
 
@@ -18,7 +18,7 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-The drive holds the run on pipeline 0.35.1, at lead in round 6 of part flutter-upgrade. The build passes all 32 locked checks under the D4 limits, as the run lead reported, and the review fixes are on the unpushed local branch mitosis/flutter-upgrade. One finding is open: C1, a row overflow at narrow widths, resolved on-main at efd3d34a, which the validator must judge. Pipeline 0.35.0 stopped at that validate step; 0.35.1 carries the fix and has not yet been seen to pass it on this run. No pull request is open. A background pipeline drive wait in the starting session watches the run.
+The drive holds the run on pipeline 0.35.1, at integrate: review ended green, part flutter-upgrade landed on feat/meadow-engine-flutter-upgrade at efd3d34a, and lighthouse run-1 is testing the built app. No pull request is open. The real app on the M4 Mac is broken (R4), and lighthouse also found that the Android release APK does not build on the release workflow's Java 17 (it builds on Java 21, and main builds on 17). A background pipeline drive wait in the starting session watches the run.
 
 ## Next step
 
@@ -34,6 +34,7 @@ The drive entered integrate and runs it next.
 
 - R2 The phone holds 310.2 MB against the new limit of 313 MB, a margin of 1%, and the hand-drawn build's figure at 4K and on the phone is not asserted by any check (C30.1 asserts 1080p only). Bears on c2.
 - R3 The run's plan is fixed, so no Step's files hold test/features/day_detail/day_detail_header_test.dart, which the material_ui move breaks; the run lead must repair it on the branch, as the kept bundle does. Bears on c1.
+- R4 shaders/meadow_background.frag declares 67 separate uniforms and Metal allows 31 buffers, so on a real Mac the sky, mountains, ground colour and water are not drawn and Impeller recompiles the shader on every draw, about 2 frames a second. Shown on 2026-12-30 by lighthouse's bench-shader-error.txt and by compiling the shader with the Mac's Metal driver; a scratch copy with the 53 plain vec4 uniforms packed into one array uses 15 buffers and compiles, not yet drawn. The locked checks missed it because flutter test uses software Vulkan. Before c2 or c3 is ticked, run the bench app on a real Mac and look at it. Bears on c2.
 
 ## Settled, do not reopen
 
