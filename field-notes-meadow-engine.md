@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T00:44:39.173Z
+Updated: 2026-12-31T00:44:51.251Z
 Next ids: c7 D14 R4 S2
 
 ## Goal
@@ -18,7 +18,7 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-The drive holds the run again since 2026-12-31T00:44:26Z, on pipeline 0.35.1, which carries the fix for the fault that parked it on 2026-12-30 (SatanshuMishra/pipeline pull request 111, merged 2026-12-31T00:43:40Z). The starting session installed 0.35.1 and sent the resume event; the run is at lead, and it has not yet been seen to pass validate, where 0.35.0 stopped. Under the D4 limits the build passed all 32 locked checks, as the run lead reported, and was committed on 2026-12-29; six review rounds followed on part flutter-upgrade, each fixing its confirmed findings on branch mitosis/flutter-upgrade (unpushed), and three findings reproduced on main d50fae40. The last open item is round 6's C1, resolved on-main at efd3d34a, which the validator must judge. No pull request is open and origin's feat/meadow-engine-flutter-upgrade is still at d50fae40. The run summary is ~/.mitosis/fireplace/meadow-engine-flutter-upgrade/drive/summary.md. A background pipeline drive wait in the starting session watches the run.
+The drive holds the run on pipeline 0.35.1, at lead in round 6 of part flutter-upgrade. The build passes all 32 locked checks under the D4 limits, as the run lead reported, and the review fixes are on the unpushed local branch mitosis/flutter-upgrade. One finding is open: C1, a row overflow at narrow widths, resolved on-main at efd3d34a, which the validator must judge. Pipeline 0.35.0 stopped at that validate step; 0.35.1 carries the fix and has not yet been seen to pass it on this run. No pull request is open. A background pipeline drive wait in the starting session watches the run.
 
 ## Next step
 
@@ -27,17 +27,7 @@ When the starting session's pipeline drive wait returns, tell the owner its next
 ## Decisions in force
 
 - D1 hand-off: build the meadow engine and Flutter upgrade spec with the pipeline drive: Hand the whole spec to the pipeline drive as one run with slug meadow-engine-flutter-upgrade and run home ~/.mitosis/fireplace/meadow-engine-flutter-upgrade; the drive builds, reviews and opens the pull requests, and only the owner merges.
-- D2 lead: build fail: retry: The owner recorded the hand-off decision D1 in the field-notes logbook thread, and pipeline check-run on run.zsh now exits 0, so the build can start.
 - D4 owner: image memory limit is today's memory, not half: The memory limit of spec decision 5 and check 5.11 is now no more than today's meadow: 75 MB at 1920x1080, 129 MB at 2560x1440, 281 MB at 3840x2160 and 313 MB on the 1080x2400 phone. The spec, decisions file and record in docs/specs are amended to it; the locked tests of C11.1 and C30.1 keep their names and assert 75000000, 129000000, 281000000, 313000000 bytes (C30.1: 75000000). The fill limit and its look-wins fallback are unchanged.
-- D5 lead: build fail: retry: The owner raised the memory limit to today's figures, and the restored build fits it and passes all 32 checks. A resumed mitosis recuts the failed Lane from the MSP branch head, so the rebuild starts from this finished work. This run's worker rules now name the amended limits, so the retry note's 37.5 MB cannot undo them.
-- D6 lead: build fail: retry: mitosis 0.30.0, installed after the build, refused to resume the 0.28.0 run. The run's state now answers to the 0.30.0 plan, which differs only in the Worker reply sentence, so the build resumes from the finished work at 960bb0b1 with the lock kept.
-- D7 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
-- D8 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
-- D9 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
-- D10 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
-- D11 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
-- D12 lead: validate lead: validate: the lead reason stays in the run home for a review-loop failure
-- D13 lead: validate fail: park: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
