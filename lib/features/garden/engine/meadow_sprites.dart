@@ -52,7 +52,7 @@ const int _dropletSegments = 12;
 const double _captionLeft = 22;
 const double _captionBottom = 16;
 const double _captionSize = 19;
-const double _creatureReach = 1.5;
+const double _flyerReach = 1.5;
 const Color _spotLight = Color.fromRGBO(255, 246, 220, 0.45);
 const BlendMode meadowTintMode = BlendMode.dstATop;
 const int _grassStride = 50;
@@ -483,7 +483,7 @@ class MeadowSprites {
       final double size = bee ? meadowBeeSize : meadowButterflySize;
       final Rect bounds = Rect.fromCircle(
         center: pose.position,
-        radius: size * pose.scale * _creatureReach,
+        radius: size * pose.scale * _flyerReach,
       );
       canvas.saveLayer(
         bounds,
@@ -505,12 +505,8 @@ class MeadowSprites {
       if (firefly.opacity <= 0) {
         continue;
       }
-      final Rect bounds = Rect.fromCircle(
-        center: firefly.position,
-        radius: firefly.size * _creatureReach,
-      );
       canvas.saveLayer(
-        bounds,
+        creatures.fireflyBounds(firefly),
         Paint()..colorFilter = light.vignette(firefly.position).filter,
       );
       creatures.paintFireflies(canvas, <MeadowFireflyPose>[firefly]);

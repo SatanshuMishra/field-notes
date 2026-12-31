@@ -237,6 +237,15 @@ class MeadowCreatureArt {
     }
   }
 
+  double _fireflyScale(MeadowFireflyPose firefly) =>
+      firefly.size / _glowLargest / _glowSprite.scaleX;
+
+  Rect fireflyBounds(MeadowFireflyPose firefly) => Rect.fromCenter(
+    center: firefly.position,
+    width: _glowSprite.source.width * _fireflyScale(firefly),
+    height: _glowSprite.source.height * _fireflyScale(firefly),
+  );
+
   void paintFireflies(Canvas canvas, List<MeadowFireflyPose> fireflies) {
     final Rect source = _glowSprite.source;
     final List<RSTransform> transforms = <RSTransform>[];
@@ -249,7 +258,7 @@ class MeadowCreatureArt {
       transforms.add(
         RSTransform.fromComponents(
           rotation: 0,
-          scale: firefly.size / _glowLargest / _glowSprite.scaleX,
+          scale: _fireflyScale(firefly),
           anchorX: source.width / 2,
           anchorY: source.height / 2,
           translateX: firefly.position.dx,
