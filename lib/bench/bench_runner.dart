@@ -83,11 +83,7 @@ class _BenchJournal {
       database,
       JournalSettingsStore(database, ChangeRecorder(database)),
     );
-    await settings.setOnboardingStatus(
-      scenario == BenchScenario.onboarding
-          ? OnboardingStatus.pending
-          : OnboardingStatus.done,
-    );
+    await settings.setOnboardingStatus(OnboardingStatus.done);
     await settings.setMeadowPausesWhenInactive(false);
     await settings.setCheckForUpdatesAutomatically(false);
     await settings.setReminderEnabled(false);
