@@ -55,8 +55,9 @@ const float kRaysGlow = 294.0;
 #define uSnowShade uValues[50]
 #define uIce uValues[51]
 #define uIceCrack uValues[52]
+#define uReflectionRect uValues[53]
 
-uniform vec4 uValues[53];
+uniform vec4 uValues[54];
 
 vec4 over(vec4 dst, vec4 src) {
   return src + dst * (1.0 - src.a);
@@ -98,7 +99,51 @@ vec2 unitIn(vec2 p, vec4 rect) {
   return (p - rect.xy) / rect.zw;
 }
 
-#ifdef MEADOW_MOUNTAINS
+vec4 premul(vec4 c) {
+  return vec4(c.rgb * c.a, c.a);
+}
+
+vec4 ramp2(vec4 a, vec4 b, float t) {
+  return premul(mix(a, b, clamp(t, 0.0, 1.0)));
+}
+
+#ifdef MEADOW_RIDGES
+
+vec4 facet(float mask, vec4 colour, float opacity, float top, float bottom, float y) {
+  float fade = 1.0 - clamp((y - top) / (bottom - top), 0.0, 1.0);
+  return premul(vec4(colour.rgb, colour.a * fade * mask * max(opacity, 0.0)));
+}
+
+vec4 bareMountains(vec2 p) {
+  vec4 c = vec4(0.0);
+  if (within(p, uMountainRect) > 0.0) {
+    vec2 uv = unitIn(p, uMountainRect);
+    vec4 base = texture(uBase, uv);
+    vec4 near = texture(uNear, uv);
+    vec4 far = texture(uFar, uv);
+    vec3 lit = min(base.rgb + uSkyHorizon.rgb * near.r * base.a, vec3(base.a));
+    c = vec4(lit, base.a);
+    vec4 fogMask = vec4(0.0);
+    if (within(p, uFogRect) > 0.0) {
+      fogMask = texture(uFogPack, unitIn(p, uFogRect));
+    }
+    c = over(c, premul(vec4(uFog.rgb, uFogOpacity.x * fogMask.r)));
+    c = over(c, facet(near.g, uLit, uSides.x, uHighFade.x, uHighFade.y, p.y));
+    c = over(c, facet(near.g, uShade, uSides.z, uHighFade.z, uHighFade.w, p.y));
+    c = over(c, facet(near.b, uLit, uSides.y, uHighFade.x, uHighFade.y, p.y));
+    c = over(c, facet(near.b, uShade, uSides.w, uHighFade.z, uHighFade.w, p.y));
+    c = over(c, premul(vec4(uFog.rgb, uFogOpacity.y * fogMask.g)));
+    c = over(c, facet(far.r, uLit, uSides.x, uMassifFade.x, uMassifFade.y, p.y));
+    c = over(c, facet(far.r, uShade, uSides.z, uMassifFade.z, uMassifFade.w, p.y));
+    c = over(c, facet(far.g, uLit, uSides.y, uMassifFade.x, uMassifFade.y, p.y));
+    c = over(c, facet(far.g, uShade, uSides.w, uMassifFade.z, uMassifFade.w, p.y));
+  }
+  return c;
+}
+
+#endif
+
+#ifdef MEADOW_SEASONS
 
 const int kTurnSlots = 5;
 const float kTurnSteps = 16.0;
@@ -114,14 +159,6 @@ uniform vec4 uRockFrom[3];
 uniform vec4 uRockTo[3];
 uniform vec4 uTurnGround[kTurnSlots];
 uniform vec4 uTurnSnow[kTurnSlots];
-
-vec4 premul(vec4 c) {
-  return vec4(c.rgb * c.a, c.a);
-}
-
-vec4 ramp2(vec4 a, vec4 b, float t) {
-  return premul(mix(a, b, clamp(t, 0.0, 1.0)));
-}
 
 float cellOrder(vec2 cell) {
   return fract(sin(dot(cell, vec2(41.3, 289.1)) + uSeason.y * 1.7 + uSeason.z) * 24634.6345);
@@ -180,14 +217,18 @@ vec3 snowOver(vec3 rgb) {
 vec4 seasonRock(vec4 c, vec2 p, bool patches) {
   vec3 rgb = c.rgb / max(c.a, 1e-6);
   float height = clamp((p.y - uMountainRect.y) / uMountainRect.w, 0.0, 1.0);
-  float order = patches ? mix(orderAt(p, kRockCell), height, kRockFall) : height;
-  float turned = groundTurn(order);
-  vec3 tinted = mix(
-      shifted(rgb, uRockFrom[0], uRockFrom[1], uRockFrom[2]),
-      shifted(rgb, uRockTo[0], uRockTo[1], uRockTo[2]),
-      turned);
-  float snowOrder = patches ? mix(orderAt(p + vec2(53.0, 11.0), kRockCell), height, kRockFall) : height;
-  float snowed = snowTurn(snowOrder);
+  vec3 tinted = shifted(rgb, uRockFrom[0], uRockFrom[1], uRockFrom[2]);
+  float snowed = 0.0;
+  if (uSeason.w > 0.5) {
+    float order = height;
+    float snowOrder = height;
+    if (patches) {
+      order = mix(orderAt(p, kRockCell), height, kRockFall);
+      snowOrder = mix(orderAt(p + vec2(53.0, 11.0), kRockCell), height, kRockFall);
+    }
+    tinted = mix(tinted, shifted(rgb, uRockTo[0], uRockTo[1], uRockTo[2]), groundTurn(order));
+    snowed = snowTurn(snowOrder);
+  }
   float line = mix(uSnowLine.x, uSnowLine.y, snowed);
   float under = 1.0 - smoothstep(line - 0.18, line, height);
   float snow = mix(uSnow.z, uSnow.w, snowed) * under * kRockSnowShare;
@@ -204,34 +245,9 @@ vec4 fogBand(vec2 p) {
   return premul(vec4(uFog.rgb, uFog.a * a * max(uFogOpacity.z, 0.0) * inside));
 }
 
-vec4 facet(float mask, vec4 colour, float opacity, float top, float bottom, float y) {
-  float fade = 1.0 - clamp((y - top) / (bottom - top), 0.0, 1.0);
-  return premul(vec4(colour.rgb, colour.a * fade * mask * max(opacity, 0.0)));
-}
-
-vec4 mountains(vec2 p, bool patches) {
-  vec4 c = vec4(0.0);
+vec4 seasonedMountains(vec4 bare, vec2 p, bool patches) {
+  vec4 c = bare;
   if (within(p, uMountainRect) > 0.0) {
-    vec2 uv = unitIn(p, uMountainRect);
-    vec4 base = texture(uBase, uv);
-    vec4 near = texture(uNear, uv);
-    vec4 far = texture(uFar, uv);
-    vec3 lit = min(base.rgb + uSkyHorizon.rgb * near.r * base.a, vec3(base.a));
-    c = vec4(lit, base.a);
-    vec4 fogMask = vec4(0.0);
-    if (within(p, uFogRect) > 0.0) {
-      fogMask = texture(uFogPack, unitIn(p, uFogRect));
-    }
-    c = over(c, premul(vec4(uFog.rgb, uFogOpacity.x * fogMask.r)));
-    c = over(c, facet(near.g, uLit, uSides.x, uHighFade.x, uHighFade.y, p.y));
-    c = over(c, facet(near.g, uShade, uSides.z, uHighFade.z, uHighFade.w, p.y));
-    c = over(c, facet(near.b, uLit, uSides.y, uHighFade.x, uHighFade.y, p.y));
-    c = over(c, facet(near.b, uShade, uSides.w, uHighFade.z, uHighFade.w, p.y));
-    c = over(c, premul(vec4(uFog.rgb, uFogOpacity.y * fogMask.g)));
-    c = over(c, facet(far.r, uLit, uSides.x, uMassifFade.x, uMassifFade.y, p.y));
-    c = over(c, facet(far.r, uShade, uSides.z, uMassifFade.z, uMassifFade.w, p.y));
-    c = over(c, facet(far.g, uLit, uSides.y, uMassifFade.x, uMassifFade.y, p.y));
-    c = over(c, facet(far.g, uShade, uSides.w, uMassifFade.z, uMassifFade.w, p.y));
     if (uSeason.x > 0.5) {
       c = seasonRock(c, p, patches);
     }

@@ -11,7 +11,8 @@ uniform sampler2D uNear;
 uniform sampler2D uFar;
 uniform sampler2D uFogPack;
 
-#define MEADOW_MOUNTAINS
+#define MEADOW_RIDGES
+#define MEADOW_SEASONS
 #include "meadow_scene.glsl"
 
 const int kClouds = 8;
@@ -202,7 +203,9 @@ vec4 clouds(vec4 c, vec2 p) {
 
 void main() {
   vec2 p = FlutterFragCoord().xy;
-  vec4 c = clouds(sky(p), p);
-  c = over(c, mountains(p, true));
+  vec4 c = seasonedMountains(bareMountains(p), p, true);
+  if (c.a < 0.999) {
+    c = over(clouds(sky(p), p), c);
+  }
   fragColor = light(c, p);
 }

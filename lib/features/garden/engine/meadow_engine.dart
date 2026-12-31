@@ -19,6 +19,8 @@ import 'package:field_notes/features/garden/scene/meadow_world.dart';
 const Rect _world = Rect.fromLTWH(0, 0, meadowWorldWidth, meadowWorldHeight);
 
 abstract interface class MeadowDrawingLayer {
+  int get heldBytes;
+
   void draw(Canvas canvas, MeadowFrame frame, MeadowLight light, Rect visible);
 
   void dispose();
@@ -71,7 +73,10 @@ class MeadowEngine {
       !_disposed && _masks.isBuilt && _atlas.isReady && _creatures != null;
 
   int get heldBytes =>
-      _masks.heldBytes + _atlas.imageBytes + (_creatures?.imageBytes ?? 0);
+      _masks.heldBytes +
+      _atlas.imageBytes +
+      (_creatures?.imageBytes ?? 0) +
+      (_layer?.heldBytes ?? 0);
 
   int get imagesMade =>
       _masks.imagesMade + _atlasImages + (_creatures == null ? 0 : 1);
@@ -168,6 +173,7 @@ class _CanvasLayer implements MeadowDrawingLayer {
        _background = MeadowBackground(
          sky: programs.sky,
          land: programs.land,
+         reflection: programs.reflection,
          terrain: terrain,
        ),
        _sprites = MeadowSprites(
@@ -184,6 +190,9 @@ class _CanvasLayer implements MeadowDrawingLayer {
   final MeadowMasks _masks;
   final MeadowBackground _background;
   final MeadowSprites _sprites;
+
+  @override
+  int get heldBytes => _background.heldBytes;
 
   @override
   void draw(Canvas canvas, MeadowFrame frame, MeadowLight light, Rect visible) {

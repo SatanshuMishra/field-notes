@@ -7,8 +7,11 @@ import 'package:field_notes/features/garden/engine/meadow_atlas.dart';
 import 'package:field_notes/features/garden/engine/meadow_background.dart';
 import 'package:field_notes/features/garden/engine/meadow_frame.dart';
 import 'package:field_notes/features/garden/engine/meadow_light.dart';
+import 'package:field_notes/features/garden/engine/meadow_lit_piece.dart';
+import 'package:field_notes/features/garden/engine/meadow_lit_plant.dart';
 import 'package:field_notes/features/garden/engine/meadow_masks.dart';
 import 'package:field_notes/features/garden/engine/meadow_season_art.dart';
+import 'package:field_notes/features/garden/engine/meadow_vertex_batch.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
 import 'package:field_notes/features/garden/render/meadow_creature_art.dart';
@@ -28,8 +31,6 @@ const double meadowEngineDimmedOpacity = 0.2;
 const double meadowEngineSpotRadius = 26;
 
 const double _spotReach = meadowEngineSpotRadius * math.sqrt2;
-const double _meshStep = 48;
-const int _plantCells = 2;
 const double _pocketStop = 0.68;
 const double _fallStop = 0.7;
 const Offset _lakeMistCentre = Offset(0.5, 0.55);
@@ -54,19 +55,13 @@ const double _captionBottom = 16;
 const double _captionSize = 19;
 const double _flyerReach = 1.5;
 const Color _spotLight = Color.fromRGBO(255, 246, 220, 0.45);
-const BlendMode meadowTintMode = BlendMode.dstATop;
 const int _grassStride = 50;
 const int _snowflakes = 150;
 const int _petals = 36;
 const int _leaves = 40;
 const int _kindStride = 1000;
-const int _fleckSegments = 8;
 const double _fallingLoop = meadowWorldHeight + 24;
 const double _fallingTop = 12;
-const double _capWidth = 5.2;
-const double _capHeight = 2.3;
-const double _capLift = 2.6;
-const double _capAlpha = 0.95;
 const Color _petalColour = Color.fromRGBO(247, 196, 214, 0.95);
 const Color _leafGold = Color.fromRGBO(222, 156, 52, 0.95);
 const Color _leafRust = Color.fromRGBO(196, 98, 40, 0.95);
@@ -174,6 +169,11 @@ class MeadowSprites {
           ),
       ]),
   };
+  final MeadowVertexBatch _batch = MeadowVertexBatch();
+  final MeadowPlantMesh _plantMesh = MeadowPlantMesh();
+  final Map<int, MeadowLitPlant> _plantLooks = <int, MeadowLitPlant>{};
+  final Map<MeadowMask, MeadowLitPiece> _litPieces =
+      Map<MeadowMask, MeadowLitPiece>.identity();
   _Caption? _caption;
   int _mistUsed = 0;
 
@@ -190,6 +190,10 @@ class MeadowSprites {
       shader.dispose();
     }
     _imageShaders.clear();
+    for (final MeadowLitPiece piece in _litPieces.values) {
+      piece.dispose();
+    }
+    _litPieces.clear();
   }
 
   void beginFrame() {
@@ -397,20 +401,17 @@ class MeadowSprites {
         case MeadowSlabItem(:final MeadowSlabMasks slab):
           final int index = _slabIndex[slab] ?? 0;
           for (int i = 0; i < slab.pieces.length; i++) {
-            _drawLit(
-              canvas,
+            final MeadowLitPiece piece = _lit(
               slab.pieces[i],
+              meadowSlabPart + index * meadowSlabStride + i,
+            );
+            piece.draw(
+              canvas,
               light,
-              1,
-              _identity,
+              shaderOf: _imageShader,
               shift: turn.isPlain
                   ? MeadowSeasonShift.identity
-                  : turn.foliageAt(
-                      seasonOrder(
-                        terrain.seed,
-                        meadowSlabPart + index * meadowSlabStride + i,
-                      ),
-                    ),
+                  : turn.foliageAt(piece.order),
             );
           }
         case MeadowPlantRun(:final List<MeadowPlant> run):
@@ -428,7 +429,7 @@ class MeadowSprites {
       return;
     }
     final SeasonLife life = seasonLife(frame.season, night: light.night);
-    final _VertexBatch batch = _VertexBatch();
+    final MeadowVertexBatch batch = _batch..start(canvas);
     final double feather = 1 / frame.viewport.scale;
     final double now = frame.now;
     for (final _Falling kind in _Falling.values) {
@@ -455,7 +456,7 @@ class MeadowSprites {
               radius: fleck.size,
               feather: feather,
               colour: lit,
-              segments: _fleckSegments,
+              segments: meadowFleckSegments,
             );
           case _Falling.petal || _Falling.leaf:
             batch.fleck(
@@ -463,12 +464,13 @@ class MeadowSprites {
               radii: Size(fleck.size, fleck.size * 0.5),
               angle: fleck.phase + fleck.spin * now,
               feather: feather,
-              colour: lit,
+              argb: lit.toARGB32(),
+              segments: meadowFleckSegments,
             );
         }
       }
     }
-    batch.draw(canvas);
+    batch.finish();
   }
 
   void paintFlyers(Canvas canvas, MeadowFrame frame, MeadowLight light) {
@@ -600,7 +602,7 @@ class MeadowSprites {
     MeadowFall fall,
     MeadowTint shade,
   ) {
-    final _VertexBatch batch = _VertexBatch();
+    final MeadowVertexBatch batch = _batch..start(canvas);
     final Offset centre = Offset(fall.footX, fall.base + _ringLift);
     for (final MeadowFallRing ring in fall.rings) {
       final ({double scale, double opacity}) pose = meadowRingAt(
@@ -623,7 +625,7 @@ class MeadowSprites {
         segments: _ringSegments,
       );
     }
-    batch.draw(canvas);
+    batch.finish();
   }
 
   void _paintSpray(
@@ -632,7 +634,7 @@ class MeadowSprites {
     MeadowFall fall,
     MeadowLight light,
   ) {
-    final _VertexBatch batch = _VertexBatch();
+    final MeadowVertexBatch batch = _batch..start(canvas);
     final bool still = !frame.animate;
     final MeadowTint shade = light.at(Offset(fall.footX, fall.base));
     for (final MeadowPuff puff in fall.puffs) {
@@ -669,7 +671,7 @@ class MeadowSprites {
         segments: _dropletSegments,
       );
     }
-    batch.draw(canvas);
+    batch.finish();
   }
 
   Color _fallLight(MeadowPalette palette, MeadowTint shade, double alpha) {
@@ -685,52 +687,41 @@ class MeadowSprites {
     MeadowSeasonTurn turn,
   ) {
     final int index = _grassIndex[band] ?? 0;
-    void draw(
-      int piece,
-      Offset Function(Offset point) place, [
-      Float64List? matrix,
-    ]) {
-      if (turn.isPlain) {
-        _drawLit(canvas, band.pieces[piece], light, 1, place);
-        return;
-      }
-      final double order = seasonOrder(
-        terrain.seed,
-        meadowGrassPart + index * _grassStride + piece,
+    final Float64List? shear = band.band.animated
+        ? _shearOf(frame, band)
+        : null;
+    for (int i = 0; i < band.pieces.length; i++) {
+      final MeadowLitPiece piece = _lit(
+        band.pieces[i],
+        meadowGrassPart + index * _grassStride + i,
       );
-      _drawLit(
+      piece.draw(
         canvas,
-        band.pieces[piece],
         light,
-        turn.grassOpacityAt(order),
-        place,
-        shift: turn.grassAt(order),
-        matrix: matrix,
+        shaderOf: _imageShader,
+        opacity: turn.isPlain ? 1 : turn.grassOpacityAt(piece.order),
+        shift: turn.isPlain
+            ? MeadowSeasonShift.identity
+            : turn.grassAt(piece.order),
+        matrix: shear,
       );
     }
+  }
 
-    if (!band.band.animated) {
-      for (int piece = 0; piece < band.pieces.length; piece++) {
-        draw(piece, _identity);
-      }
-      return;
-    }
+  Float64List _shearOf(MeadowFrame frame, MeadowGrassMasks band) {
     final double skew = math.tan(
       meadowGrassSkew(frame.now - frame.phase(band.band.delay)),
     );
-    final double originY = band.base;
-    Offset skewed(Offset point) =>
-        Offset(point.dx + skew * (point.dy - originY), point.dy);
-    final Float64List shear = Float64List.fromList(<double>[
+    return Float64List.fromList(<double>[
       1, 0, 0, 0, //
       skew, 1, 0, 0, //
       0, 0, 1, 0, //
-      -skew * originY, 0, 0, 1, //
+      -skew * band.base, 0, 0, 1, //
     ]);
-    for (int piece = 0; piece < band.pieces.length; piece++) {
-      draw(piece, skewed, shear);
-    }
   }
+
+  MeadowLitPiece _lit(MeadowMask mask, int part) => _litPieces[mask] ??=
+      MeadowLitPiece(mask, order: seasonOrder(terrain.seed, part));
 
   void _paintSpruce(
     Canvas canvas,
@@ -751,17 +742,12 @@ class MeadowSprites {
     final double angle = meadowCrownAngle(frame.now);
     final double cos = math.cos(angle);
     final double sin = math.sin(angle);
-    Offset turned(Offset point) {
-      final Offset d = point - origin;
-      return origin + Offset(cos * d.dx - sin * d.dy, sin * d.dx + cos * d.dy);
-    }
-
-    _drawLit(
+    final MeadowLitPiece piece = _lit(spruce.image, meadowSprucePart);
+    piece.draw(
       canvas,
-      spruce.image,
       light,
-      opacity,
-      turned,
+      shaderOf: _imageShader,
+      opacity: opacity,
       matrix: Float64List.fromList(<double>[
         cos, sin, 0, 0, //
         -sin, cos, 0, 0, //
@@ -773,7 +759,7 @@ class MeadowSprites {
       ]),
       shift: turn.isPlain
           ? MeadowSeasonShift.identity
-          : turn.foliageAt(seasonOrder(terrain.seed, meadowSprucePart)),
+          : turn.foliageAt(piece.order),
     );
   }
 
@@ -818,157 +804,6 @@ class MeadowSprites {
     );
   }
 
-  void _drawLit(
-    Canvas canvas,
-    MeadowMask piece,
-    MeadowLight light,
-    double opacity,
-    Offset Function(Offset point) place, {
-    MeadowSeasonShift shift = MeadowSeasonShift.identity,
-    Float64List? matrix,
-  }) {
-    if (!shift.isIdentity) {
-      _drawShifted(canvas, piece, light, opacity, place, shift, matrix);
-      return;
-    }
-    final Rect rect = piece.rect;
-    final int columns = math.max(1, (rect.width / _meshStep).ceil());
-    final int rows = math.max(1, (rect.height / _meshStep).ceil());
-    final int count = (columns + 1) * (rows + 1);
-    final Float32List positions = Float32List(count * 2);
-    final Float32List texture = Float32List(count * 2);
-    final Int32List colours = Int32List(count);
-    final double sx = piece.image.width / rect.width;
-    final double sy = piece.image.height / rect.height;
-    for (int row = 0; row <= rows; row++) {
-      for (int column = 0; column <= columns; column++) {
-        final int i = row * (columns + 1) + column;
-        final Offset local = Offset(
-          rect.left + rect.width * column / columns,
-          rect.top + rect.height * row / rows,
-        );
-        final Offset world = place(local);
-        positions
-          ..[i * 2] = world.dx
-          ..[i * 2 + 1] = world.dy;
-        texture
-          ..[i * 2] = (local.dx - rect.left) * sx
-          ..[i * 2 + 1] = (local.dy - rect.top) * sy;
-        colours[i] = light.at(world).atop.toARGB32();
-      }
-    }
-    final Uint16List indices = Uint16List(columns * rows * 6);
-    int next = 0;
-    for (int row = 0; row < rows; row++) {
-      for (int column = 0; column < columns; column++) {
-        final int a = row * (columns + 1) + column;
-        final int b = a + 1;
-        final int c = a + columns + 1;
-        final int d = c + 1;
-        indices
-          ..[next++] = a
-          ..[next++] = b
-          ..[next++] = d
-          ..[next++] = a
-          ..[next++] = d
-          ..[next++] = c;
-      }
-    }
-    final ui.Vertices mesh = ui.Vertices.raw(
-      ui.VertexMode.triangles,
-      positions,
-      textureCoordinates: texture,
-      colors: colours,
-      indices: indices,
-    );
-    try {
-      canvas.drawVertices(
-        mesh,
-        meadowTintMode,
-        Paint()
-          ..shader = _imageShader(piece.image)
-          ..color = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0)),
-      );
-    } finally {
-      mesh.dispose();
-    }
-  }
-
-  void _drawShifted(
-    Canvas canvas,
-    MeadowMask piece,
-    MeadowLight light,
-    double opacity,
-    Offset Function(Offset point) place,
-    MeadowSeasonShift shift,
-    Float64List? matrix,
-  ) {
-    final Rect rect = piece.rect;
-    final int columns = math.max(1, (rect.width / _meshStep).ceil());
-    final int rows = math.max(1, (rect.height / _meshStep).ceil());
-    final double sx = piece.image.width / rect.width;
-    final double sy = piece.image.height / rect.height;
-    final double cellWidth = rect.width / columns;
-    final double cellHeight = rect.height / rows;
-    final List<MeadowTint> tints = <MeadowTint>[
-      for (int row = 0; row < rows; row++)
-        for (int column = 0; column < columns; column++)
-          light.at(
-            place(
-              Offset(
-                rect.left + cellWidth * (column + 0.5),
-                rect.top + cellHeight * (row + 0.5),
-              ),
-            ),
-          ),
-    ];
-    final Color alpha = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0));
-    Paint paintFor(MeadowTint tint) => Paint()
-      ..color = alpha
-      ..filterQuality = FilterQuality.low
-      ..isAntiAlias = false
-      ..colorFilter = meadowLitShift(shift, tint).filter;
-    canvas.save();
-    if (matrix != null) {
-      canvas.transform(matrix);
-    }
-    if (tints.every((MeadowTint tint) => tint.sameAs(tints.first))) {
-      canvas.drawImageRect(
-        piece.image,
-        Rect.fromLTWH(
-          0,
-          0,
-          piece.image.width.toDouble(),
-          piece.image.height.toDouble(),
-        ),
-        rect,
-        paintFor(tints.first),
-      );
-    } else {
-      for (int row = 0; row < rows; row++) {
-        for (int column = 0; column < columns; column++) {
-          canvas.drawImageRect(
-            piece.image,
-            Rect.fromLTWH(
-              cellWidth * column * sx,
-              cellHeight * row * sy,
-              cellWidth * sx,
-              cellHeight * sy,
-            ),
-            Rect.fromLTWH(
-              rect.left + cellWidth * column,
-              rect.top + cellHeight * row,
-              cellWidth,
-              cellHeight,
-            ),
-            paintFor(tints[row * columns + column]),
-          );
-        }
-      }
-    }
-    canvas.restore();
-  }
-
   ui.ImageShader _imageShader(ui.Image image) =>
       _imageShaders[image] ??= ui.ImageShader(
         image,
@@ -985,32 +820,32 @@ class MeadowSprites {
     MeadowLight light,
     MeadowSeasonTurn turn,
   ) {
-    final List<(MeadowPlant, MeadowPlantSprite)> shown =
-        <(MeadowPlant, MeadowPlantSprite)>[
-          for (final MeadowPlant plant in run)
-            if (meadowPlantShown(frame, plant) != null)
-              if (atlas.spriteOf(plant.dayIndex)
-                  case final MeadowPlantSprite sprite)
-                (plant, sprite),
-        ];
+    final List<MeadowPlantPose> shown = <MeadowPlantPose>[
+      for (final MeadowPlant plant in run) ?_poseOf(frame, plant),
+    ];
     int first = 0;
     while (first < shown.length) {
-      final int sheet = shown[first].$2.sheet;
-      final double opacity = _plantOpacity(frame, shown[first].$1);
+      final int sheet = shown[first].look.sprite.sheet;
+      final double opacity = shown[first].opacity;
       int end = first + 1;
       while (end < shown.length &&
-          shown[end].$2.sheet == sheet &&
-          _plantOpacity(frame, shown[end].$1) == opacity) {
+          shown[end].look.sprite.sheet == sheet &&
+          shown[end].opacity == opacity) {
         end++;
       }
-      _drawPlants(
-        canvas,
-        frame,
-        shown.sublist(first, end),
-        sheet,
-        opacity,
-        light,
-      );
+      final ui.Image? image = atlas.imageOf(sheet);
+      if (image != null && opacity > 0) {
+        _plantMesh.draw(
+          canvas,
+          shown,
+          first: first,
+          end: end,
+          light: light,
+          paint: Paint()
+            ..shader = _imageShader(image)
+            ..color = Color.fromRGBO(0, 0, 0, opacity),
+        );
+      }
       first = end;
     }
     if (!turn.isPlain) {
@@ -1018,140 +853,55 @@ class MeadowSprites {
     }
   }
 
+  MeadowPlantPose? _poseOf(MeadowFrame frame, MeadowPlant plant) {
+    final ({double scale, double opacity})? grown = meadowPlantShown(
+      frame,
+      plant,
+    );
+    final MeadowPlantSprite? sprite = atlas.spriteOf(plant.dayIndex);
+    if (grown == null || sprite == null) {
+      return null;
+    }
+    return MeadowPlantPose(
+      look: _plantLooks[plant.dayIndex] ??= MeadowLitPlant(
+        plant,
+        sprite,
+        rest: atlas.placement(sprite),
+        order: seasonOrder(terrain.seed, meadowBloomPart + plant.dayIndex),
+      ),
+      placement: atlas.placement(
+        sprite,
+        rotation: _swayOf(frame, plant),
+        scale: grown.scale,
+      ),
+      grown: grown.scale,
+      opacity: (grown.opacity.clamp(0.0, 1.0) * 255).roundToDouble() / 255,
+    );
+  }
+
   void _paintBloomSnow(
     Canvas canvas,
     MeadowFrame frame,
-    List<(MeadowPlant, MeadowPlantSprite)> shown,
+    List<MeadowPlantPose> shown,
     MeadowLight light,
     MeadowSeasonTurn turn,
   ) {
-    final _VertexBatch batch = _VertexBatch();
     final double feather = 1 / frame.viewport.scale;
-    for (final (MeadowPlant plant, MeadowPlantSprite sprite) in shown) {
-      final double snow = turn.bloomSnowAt(
-        seasonOrder(terrain.seed, meadowBloomPart + plant.dayIndex),
-      );
-      final double opacity = _plantOpacity(frame, plant);
-      if (snow * opacity <= meadowLightFaint) {
+    _batch.start(canvas);
+    for (final MeadowPlantPose pose in shown) {
+      final double snow = turn.bloomSnowAt(pose.look.order);
+      if (snow * pose.opacity <= meadowLightFaint) {
         continue;
       }
-      final double grown = _growIn(frame, plant).scale;
-      final RSTransform rest = atlas.placement(sprite);
-      final RSTransform swayed = atlas.placement(
-        sprite,
-        rotation: _swayOf(frame, plant),
-        scale: grown,
+      pose.look.snowOn(
+        _batch,
+        pose,
+        light: light,
+        snow: snow,
+        feather: feather,
       );
-      for (final Offset head in plant.heads) {
-        final double x = (head.dx - rest.tx) / rest.scos;
-        final double y = (head.dy - rest.ty) / rest.scos;
-        final Offset drawn = Offset(
-          swayed.scos * x - swayed.ssin * y + swayed.tx,
-          swayed.ssin * x + swayed.scos * y + swayed.ty,
-        );
-        final double size = plant.scale * grown;
-        final Offset centre = drawn - Offset(0, _capLift * size);
-        final Color colour = light
-            .at(centre)
-            .onColour(meadowSnowLight)
-            .withValues(alpha: _capAlpha * snow * opacity);
-        batch.fleck(
-          centre: centre,
-          radii: Size(_capWidth * size, _capHeight * size),
-          angle: 0,
-          feather: feather,
-          colour: colour,
-        );
-      }
     }
-    batch.draw(canvas);
-  }
-
-  double _plantOpacity(MeadowFrame frame, MeadowPlant plant) {
-    final double opacity = meadowPlantShown(frame, plant)?.opacity ?? 0;
-    return (opacity.clamp(0.0, 1.0) * 255).roundToDouble() / 255;
-  }
-
-  void _drawPlants(
-    Canvas canvas,
-    MeadowFrame frame,
-    List<(MeadowPlant, MeadowPlantSprite)> sprites,
-    int sheet,
-    double opacity,
-    MeadowLight light,
-  ) {
-    final ui.Image? image = atlas.imageOf(sheet);
-    if (image == null || opacity <= 0) {
-      return;
-    }
-    const int cells = _plantCells;
-    const int corners = (cells + 1) * (cells + 1);
-    final int count = sprites.length;
-    final Float32List positions = Float32List(count * corners * 2);
-    final Float32List texture = Float32List(count * corners * 2);
-    final Int32List colours = Int32List(count * corners);
-    final Uint16List indices = Uint16List(count * cells * cells * 6);
-    int next = 0;
-    for (int i = 0; i < count; i++) {
-      final (MeadowPlant plant, MeadowPlantSprite sprite) = sprites[i];
-      final RSTransform placement = atlas.placement(
-        sprite,
-        rotation: _swayOf(frame, plant),
-        scale: _growIn(frame, plant).scale,
-      );
-      final Rect source = sprite.source;
-      for (int row = 0; row <= cells; row++) {
-        for (int column = 0; column <= cells; column++) {
-          final int v = i * corners + row * (cells + 1) + column;
-          final double x = source.width * column / cells;
-          final double y = source.height * row / cells;
-          final Offset world = Offset(
-            placement.scos * x - placement.ssin * y + placement.tx,
-            placement.ssin * x + placement.scos * y + placement.ty,
-          );
-          positions
-            ..[v * 2] = world.dx
-            ..[v * 2 + 1] = world.dy;
-          texture
-            ..[v * 2] = source.left + x
-            ..[v * 2 + 1] = source.top + y;
-          colours[v] = light.at(world).atop.toARGB32();
-        }
-      }
-      for (int row = 0; row < cells; row++) {
-        for (int column = 0; column < cells; column++) {
-          final int a = i * corners + row * (cells + 1) + column;
-          final int b = a + 1;
-          final int c = a + cells + 1;
-          final int d = c + 1;
-          indices
-            ..[next++] = a
-            ..[next++] = b
-            ..[next++] = d
-            ..[next++] = a
-            ..[next++] = d
-            ..[next++] = c;
-        }
-      }
-    }
-    final ui.Vertices mesh = ui.Vertices.raw(
-      ui.VertexMode.triangles,
-      positions,
-      textureCoordinates: texture,
-      colors: colours,
-      indices: indices,
-    );
-    try {
-      canvas.drawVertices(
-        mesh,
-        meadowTintMode,
-        Paint()
-          ..shader = _imageShader(image)
-          ..color = Color.fromRGBO(0, 0, 0, opacity),
-      );
-    } finally {
-      mesh.dispose();
-    }
+    _batch.finish();
   }
 
   ({double scale, double opacity}) _growIn(
@@ -1214,8 +964,6 @@ class MeadowSprites {
     return meadowFade(frame.time - revealed, meadowRevealSeconds);
   }
 }
-
-Offset _identity(Offset point) => point;
 
 ({double scale, double opacity})? meadowPlantShown(
   MeadowFrame frame,
@@ -1326,200 +1074,6 @@ class _Caption {
   final String text;
   final Color colour;
   final ui.Paragraph paragraph;
-}
-
-final class _VertexBatch {
-  final List<Offset> _positions = <Offset>[];
-  final List<Color> _colours = <Color>[];
-
-  void _triangle(Offset a, Color ca, Offset b, Color cb, Offset c, Color cc) {
-    _positions
-      ..add(a)
-      ..add(b)
-      ..add(c);
-    _colours
-      ..add(ca)
-      ..add(cb)
-      ..add(cc);
-  }
-
-  void _band(
-    List<Offset> inner,
-    Color innerColour,
-    List<Offset> outer,
-    Color outerColour,
-  ) {
-    for (int i = 0; i < inner.length; i++) {
-      final int next = (i + 1) % inner.length;
-      _triangle(
-        inner[i],
-        innerColour,
-        outer[i],
-        outerColour,
-        outer[next],
-        outerColour,
-      );
-      _triangle(
-        inner[i],
-        innerColour,
-        outer[next],
-        outerColour,
-        inner[next],
-        innerColour,
-      );
-    }
-  }
-
-  void _fan(
-    Offset centre,
-    Color centreColour,
-    List<Offset> rim,
-    Color rimColour,
-  ) {
-    for (int i = 0; i < rim.length; i++) {
-      _triangle(
-        centre,
-        centreColour,
-        rim[i],
-        rimColour,
-        rim[(i + 1) % rim.length],
-        rimColour,
-      );
-    }
-  }
-
-  static List<Offset> _ellipse(
-    Offset centre,
-    Size radii,
-    int segments,
-  ) => <Offset>[
-    for (int i = 0; i < segments; i++)
-      centre +
-          Offset(
-            math.max(0.0, radii.width) * math.cos(i / segments * 2 * math.pi),
-            math.max(0.0, radii.height) * math.sin(i / segments * 2 * math.pi),
-          ),
-  ];
-
-  static Size _grown(Size radii, double by) =>
-      Size(radii.width + by, radii.height + by);
-
-  void ellipseBand({
-    required Offset centre,
-    required Size radii,
-    required double halfWidth,
-    required double feather,
-    required Color colour,
-    required int segments,
-  }) {
-    final double plateau = math.max(0.0, halfWidth - feather / 2);
-    final Color peak = colour.withValues(
-      alpha: colour.a * math.min(1.0, 2 * halfWidth / feather),
-    );
-    final Color clear = colour.withValues(alpha: 0);
-    final List<Offset> innerEdge = _ellipse(
-      centre,
-      _grown(radii, -plateau - feather),
-      segments,
-    );
-    final List<Offset> inner = _ellipse(
-      centre,
-      _grown(radii, -plateau),
-      segments,
-    );
-    final List<Offset> outer = _ellipse(
-      centre,
-      _grown(radii, plateau),
-      segments,
-    );
-    final List<Offset> outerEdge = _ellipse(
-      centre,
-      _grown(radii, plateau + feather),
-      segments,
-    );
-    _band(innerEdge, clear, inner, peak);
-    _band(inner, peak, outer, peak);
-    _band(outer, peak, outerEdge, clear);
-  }
-
-  void glow({
-    required Offset centre,
-    required Size radii,
-    required Color colour,
-    required int segments,
-  }) {
-    _fan(
-      centre,
-      colour,
-      _ellipse(centre, radii, segments),
-      colour.withValues(alpha: 0),
-    );
-  }
-
-  void fleck({
-    required Offset centre,
-    required Size radii,
-    required double angle,
-    required double feather,
-    required Color colour,
-  }) {
-    final double cos = math.cos(angle);
-    final double sin = math.sin(angle);
-    List<Offset> turned(Size size) => <Offset>[
-      for (final Offset point in _ellipse(Offset.zero, size, _fleckSegments))
-        centre +
-            Offset(
-              cos * point.dx - sin * point.dy,
-              sin * point.dx + cos * point.dy,
-            ),
-    ];
-    final Color clear = colour.withValues(alpha: 0);
-    final List<Offset> core = turned(_grown(radii, -feather / 2));
-    _fan(centre, colour, core, colour);
-    _band(core, colour, turned(_grown(radii, feather / 2)), clear);
-  }
-
-  void disc({
-    required Offset centre,
-    required double radius,
-    required double feather,
-    required Color colour,
-    required int segments,
-  }) {
-    final double plateau = math.max(0.0, radius - feather / 2);
-    final double cover = radius / feather;
-    final Color peak = colour.withValues(
-      alpha: colour.a * math.min(1.0, 3 * cover * cover),
-    );
-    final List<Offset> core = _ellipse(
-      centre,
-      Size(plateau, plateau),
-      segments,
-    );
-    _fan(centre, peak, core, peak);
-    _band(
-      core,
-      peak,
-      _ellipse(centre, Size(plateau + feather, plateau + feather), segments),
-      colour.withValues(alpha: 0),
-    );
-  }
-
-  void draw(Canvas canvas) {
-    if (_positions.isEmpty) {
-      return;
-    }
-    final ui.Vertices vertices = ui.Vertices(
-      ui.VertexMode.triangles,
-      _positions,
-      colors: _colours,
-    );
-    try {
-      canvas.drawVertices(vertices, BlendMode.dst, Paint());
-    } finally {
-      vertices.dispose();
-    }
-  }
 }
 
 int _fullNumber(_Falling kind) => switch (kind) {

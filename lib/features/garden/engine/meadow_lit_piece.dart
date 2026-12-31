@@ -1,0 +1,277 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui';
+
+import 'package:field_notes/features/garden/engine/meadow_light.dart';
+import 'package:field_notes/features/garden/engine/meadow_masks.dart';
+import 'package:field_notes/features/garden/engine/meadow_season_art.dart';
+import 'package:flutter/foundation.dart';
+
+const double _litCell = 48;
+const BlendMode meadowTintMode = BlendMode.dstATop;
+
+class MeadowLitPiece {
+  MeadowLitPiece(this.piece, {required this.order})
+    : _columns = math.max(1, (piece.rect.width / _litCell).ceil()),
+      _rows = math.max(1, (piece.rect.height / _litCell).ceil());
+
+  final MeadowMask piece;
+  final double order;
+  final int _columns;
+  final int _rows;
+  late final _LitCells _cells = _LitCells(piece, _columns, _rows);
+  late final _LitMesh _mesh = _LitMesh(piece, _columns, _rows);
+
+  void draw(
+    Canvas canvas,
+    MeadowLight light, {
+    required ImageShader Function(Image image) shaderOf,
+    double opacity = 1,
+    MeadowSeasonShift shift = MeadowSeasonShift.identity,
+    Float64List? matrix,
+  }) {
+    canvas.save();
+    if (matrix != null) {
+      canvas.transform(matrix);
+    }
+    if (shift.isIdentity) {
+      _mesh.draw(canvas, light, opacity, shaderOf(piece.image));
+    } else {
+      _cells.draw(canvas, light, opacity, shift);
+    }
+    canvas.restore();
+  }
+
+  void dispose() => _mesh.dispose();
+}
+
+class _LitSpan {
+  const _LitSpan(this.source, this.target, this.paint);
+
+  final Rect source;
+  final Rect target;
+  final Paint paint;
+}
+
+class _LitCells {
+  _LitCells(this.piece, this.columns, this.rows);
+
+  final MeadowMask piece;
+  final int columns;
+  final int rows;
+  MeadowLight? _light;
+  MeadowSeasonShift? _shift;
+  double _opacity = 1;
+  List<MeadowTint> _tints = const <MeadowTint>[];
+  List<_LitSpan> _spans = const <_LitSpan>[];
+
+  void draw(
+    Canvas canvas,
+    MeadowLight light,
+    double opacity,
+    MeadowSeasonShift shift,
+  ) {
+    final bool relit = _light?.shadesLike(light, piece.rect) != true;
+    final List<MeadowTint> tints = relit ? _tintsIn(light) : _tints;
+    final bool same =
+        opacity == _opacity &&
+        (identical(shift, _shift) || shift == _shift) &&
+        (!relit || _sameTints(tints));
+    if (!same) {
+      _spans = _spansOf(tints, opacity, shift);
+      _tints = tints;
+      _shift = shift;
+      _opacity = opacity;
+    }
+    if (relit) {
+      _light = light;
+    }
+    for (final _LitSpan span in _spans) {
+      canvas.drawImageRect(piece.image, span.source, span.target, span.paint);
+    }
+  }
+
+  bool _sameTints(List<MeadowTint> tints) {
+    if (tints.length != _tints.length) {
+      return false;
+    }
+    for (int i = 0; i < tints.length; i++) {
+      if (!tints[i].sameAs(_tints[i])) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  List<MeadowTint> _tintsIn(MeadowLight light) {
+    final Rect rect = piece.rect;
+    final double width = rect.width / columns;
+    final double height = rect.height / rows;
+    return List<MeadowTint>.unmodifiable(<MeadowTint>[
+      for (int row = 0; row < rows; row++)
+        for (int column = 0; column < columns; column++)
+          light.at(
+            Offset(
+              rect.left + width * (column + 0.5),
+              rect.top + height * (row + 0.5),
+            ),
+          ),
+    ]);
+  }
+
+  List<_LitSpan> _spansOf(
+    List<MeadowTint> tints,
+    double opacity,
+    MeadowSeasonShift shift,
+  ) {
+    if (tints.every((MeadowTint tint) => tint.sameAs(tints.first))) {
+      return <_LitSpan>[
+        _span(0, columns, 0, rows, tints.first, opacity, shift),
+      ];
+    }
+    final List<_LitSpan> spans = <_LitSpan>[];
+    for (int row = 0; row < rows; row++) {
+      int first = 0;
+      while (first < columns) {
+        final MeadowTint tint = tints[row * columns + first];
+        int end = first + 1;
+        while (end < columns && tints[row * columns + end].sameAs(tint)) {
+          end++;
+        }
+        spans.add(_span(first, end, row, row + 1, tint, opacity, shift));
+        first = end;
+      }
+    }
+    return List<_LitSpan>.unmodifiable(spans);
+  }
+
+  _LitSpan _span(
+    int left,
+    int right,
+    int top,
+    int bottom,
+    MeadowTint tint,
+    double opacity,
+    MeadowSeasonShift shift,
+  ) {
+    final Rect rect = piece.rect;
+    final double sourceWidth = piece.image.width / columns;
+    final double sourceHeight = piece.image.height / rows;
+    final double width = rect.width / columns;
+    final double height = rect.height / rows;
+    return _LitSpan(
+      Rect.fromLTRB(
+        sourceWidth * left,
+        sourceHeight * top,
+        sourceWidth * right,
+        sourceHeight * bottom,
+      ),
+      Rect.fromLTRB(
+        rect.left + width * left,
+        rect.top + height * top,
+        rect.left + width * right,
+        rect.top + height * bottom,
+      ),
+      Paint()
+        ..color = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0))
+        ..filterQuality = FilterQuality.low
+        ..isAntiAlias = false
+        ..colorFilter = meadowLitShift(shift, tint).filter,
+    );
+  }
+}
+
+class _LitMesh {
+  _LitMesh(this.piece, this.columns, this.rows);
+
+  final MeadowMask piece;
+  final int columns;
+  final int rows;
+  MeadowLight? _light;
+  Int32List? _colours;
+  Vertices? _vertices;
+  late final Float32List _positions = _grid(
+    piece.rect.topLeft,
+    piece.rect.size,
+  );
+  late final Float32List _texture = _grid(
+    Offset.zero,
+    Size(piece.image.width.toDouble(), piece.image.height.toDouble()),
+  );
+  late final Uint16List _indices = meadowGridIndices(columns, rows, 1);
+
+  void draw(
+    Canvas canvas,
+    MeadowLight light,
+    double opacity,
+    ImageShader shader,
+  ) {
+    canvas.drawVertices(
+      _verticesIn(light),
+      meadowTintMode,
+      Paint()
+        ..shader = shader
+        ..color = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0)),
+    );
+  }
+
+  void dispose() {
+    _vertices?.dispose();
+    _vertices = null;
+    _light = null;
+  }
+
+  Vertices _verticesIn(MeadowLight light) {
+    final Vertices? held = _vertices;
+    if (held != null && _light?.shadesLike(light, piece.rect) == true) {
+      return held;
+    }
+    _light = light;
+    final Int32List colours = Int32List.fromList(<int>[
+      for (int i = 0; i < _positions.length; i += 2)
+        light.at(Offset(_positions[i], _positions[i + 1])).atop.toARGB32(),
+    ]);
+    if (held != null && listEquals(colours, _colours)) {
+      return held;
+    }
+    held?.dispose();
+    _colours = colours;
+    return _vertices = Vertices.raw(
+      VertexMode.triangles,
+      _positions,
+      textureCoordinates: _texture,
+      colors: colours,
+      indices: _indices,
+    );
+  }
+
+  Float32List _grid(Offset origin, Size size) => Float32List.fromList(<double>[
+    for (int row = 0; row <= rows; row++)
+      for (int column = 0; column <= columns; column++) ...<double>[
+        origin.dx + size.width * column / columns,
+        origin.dy + size.height * row / rows,
+      ],
+  ]);
+}
+
+Uint16List meadowGridIndices(int columns, int rows, int grids) {
+  final int corners = (columns + 1) * (rows + 1);
+  return Uint16List.fromList(<int>[
+    for (int grid = 0; grid < grids; grid++)
+      for (int row = 0; row < rows; row++)
+        for (int column = 0; column < columns; column++)
+          ..._cellIndices(
+            grid * corners + row * (columns + 1) + column,
+            columns + 1,
+          ),
+  ]);
+}
+
+List<int> _cellIndices(int corner, int stride) => <int>[
+  corner,
+  corner + 1,
+  corner + stride + 1,
+  corner,
+  corner + stride + 1,
+  corner + stride,
+];

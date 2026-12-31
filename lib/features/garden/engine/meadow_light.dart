@@ -149,6 +149,24 @@ class MeadowLight {
   final double raysGlowAlpha;
   final double rays;
 
+  bool shadesLike(MeadowLight other, Rect area) =>
+      _shinesLike(other) &&
+      ((rays - other.rays).abs() < _tintTolerance || !_raysTouch(area));
+
+  bool _shinesLike(MeadowLight other) =>
+      night == other.night &&
+      nightCentre == other.nightCentre &&
+      nightColour == other.nightColour &&
+      nightCentreAlpha == other.nightCentreAlpha &&
+      nightAlpha == other.nightAlpha &&
+      sun == other.sun &&
+      sunColour == other.sunColour &&
+      raysGlowAlpha == other.raysGlowAlpha &&
+      landTop == other.landTop;
+
+  bool _raysTouch(Rect area) =>
+      area.overlaps(Rect.fromCircle(center: sun, radius: meadowRaysReach));
+
   MeadowTint at(Offset point) => vignette(point, early(point));
 
   MeadowTint early(Offset point) {

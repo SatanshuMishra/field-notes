@@ -21,6 +21,10 @@ const Offset _shootingLength = Offset(45, 1);
 const double _edge = 2;
 const int _seedSpread = 997;
 const double _seedScale = 61;
+const double _reflectionBelow = 80;
+const double _reflectionAcross = 1.25;
+const double _reflectionDown = 2.5;
+const int _bytesPerPixel = 4;
 
 enum MeadowBackgroundPart { sky, land }
 
@@ -78,6 +82,7 @@ const Map<String, int> meadowValueSlots = <String, int>{
   'uSnowShade': 50,
   'uIce': 51,
   'uIceCrack': 52,
+  'uReflectionRect': 53,
 };
 
 class MeadowShaderUniforms {
@@ -159,18 +164,33 @@ class MeadowBackground {
   MeadowBackground({
     required FragmentProgram sky,
     required FragmentProgram land,
+    required FragmentProgram reflection,
     required this.terrain,
   }) : _sky = MeadowPackedUniforms(sky.fragmentShader()),
-       _land = MeadowPackedUniforms(land.fragmentShader());
+       _land = MeadowPackedUniforms(land.fragmentShader()),
+       _ridges = MeadowPackedUniforms(reflection.fragmentShader());
 
   final MeadowTerrain terrain;
   final MeadowShaderUniforms _sky;
   final MeadowShaderUniforms _land;
+  final MeadowShaderUniforms _ridges;
   MeadowMasks? _bound;
+  Image? _reflection;
+  MeadowPalette? _reflected;
+
+  int get heldBytes {
+    final Image? reflection = _reflection;
+    return reflection == null
+        ? 0
+        : reflection.width * reflection.height * _bytesPerPixel;
+  }
 
   void dispose() {
     _sky.shader.dispose();
     _land.shader.dispose();
+    _ridges.shader.dispose();
+    _reflection?.dispose();
+    _reflection = null;
   }
 
   Rect skyRect(MeadowMasks masks) => Rect.fromLTRB(
@@ -220,6 +240,7 @@ class MeadowBackground {
         _skyPalette(uniforms, masks, frame);
       case MeadowBackgroundPart.land:
         _lakePalette(uniforms, frame.palette);
+        _reflect(masks, frame.palette);
     }
     _season(uniforms, part, frame.season);
     uniforms.light(
@@ -277,19 +298,24 @@ class MeadowBackground {
   }
 
   void _bindLand(MeadowMasks masks) {
-    meadowBindSamplers(_land.shader, <Image>[
+    _reflected = null;
+    meadowBindSamplers(_ridges.shader, <Image>[
       masks.mountainBase,
       masks.nearPack,
       masks.farPack,
       masks.fogPack,
-      masks.ground.image,
-      masks.waterTops,
-      masks.waterPacks,
     ]);
+    _ridges.rect('uFogRect', masks.fogRect);
+    <int, Image>{
+      0: masks.farPack,
+      2: masks.ground.image,
+      3: masks.waterTops,
+      4: masks.waterPacks,
+    }.forEach(_bindLandSampler);
     final List<MeadowAtlasSlot> tiles = masks.waterSlots;
     _land
-      ..rect('uFogRect', masks.fogRect)
       ..rect('uGroundRect', masks.ground.rect)
+      ..rect('uReflectionRect', _reflectionRect(masks))
       ..vec4(
         'uWaterInfo',
         tiles.length.toDouble(),
@@ -302,6 +328,56 @@ class MeadowBackground {
         ..rectElement('uWaterRect', i, tiles[i].rect)
         ..rectElement('uWaterSource', i, tiles[i].source);
     }
+  }
+
+  void _bindLandSampler(int index, Image image) => _land.shader.setImageSampler(
+    index,
+    image,
+    filterQuality: FilterQuality.low,
+  );
+
+  Rect _reflectionRect(MeadowMasks masks) {
+    final double bottom = masks.lakeNearY + _reflectionBelow;
+    final Iterable<Rect> lake = masks.waterSlots
+        .map((MeadowAtlasSlot slot) => slot.rect)
+        .where((Rect rect) => rect.top < bottom);
+    return Rect.fromLTRB(
+      lake.map((Rect rect) => rect.left).reduce(math.min),
+      masks.lakeFarY,
+      lake.map((Rect rect) => rect.right).reduce(math.max),
+      bottom,
+    );
+  }
+
+  void _reflect(MeadowMasks masks, MeadowPalette palette) {
+    if (_reflection != null && _reflected == palette) {
+      return;
+    }
+    final Rect strip = _reflectionRect(masks);
+    _mountainPalette(_ridges, masks, palette);
+    _ridges
+      ..rect('uMountainRect', masks.mountainRect)
+      ..vec4('uLake', masks.lakeFarY, masks.lakeNearY, 0, 0);
+    final int width = (strip.width * _reflectionAcross).ceil();
+    final int height = (strip.height * _reflectionDown).ceil();
+    final PictureRecorder recorder = PictureRecorder();
+    Canvas(recorder)
+      ..scale(width / strip.width, height / strip.height)
+      ..translate(-strip.left, -strip.top)
+      ..drawRect(
+        strip,
+        Paint()
+          ..shader = _ridges.shader
+          ..blendMode = BlendMode.src
+          ..isAntiAlias = false,
+      );
+    final Picture picture = recorder.endRecording();
+    final Image drawn = picture.toImageSync(width, height);
+    picture.dispose();
+    _bindLandSampler(1, drawn);
+    _reflection?.dispose();
+    _reflection = drawn;
+    _reflected = palette;
   }
 
   void _season(
@@ -320,7 +396,7 @@ class MeadowBackground {
       1,
       (seed % _seedSpread) / _seedScale,
       ((seed ~/ _seedSpread) % _seedSpread) / _seedScale,
-      0,
+      moment.isSettled ? 0 : 1,
     );
     void shift(String name, MeadowSeasonShift shift) {
       for (int row = 0; row < 3; row++) {

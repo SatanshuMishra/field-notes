@@ -4,15 +4,13 @@
 
 precision highp float;
 
-uniform sampler2D uBase;
-uniform sampler2D uNear;
 uniform sampler2D uFar;
-uniform sampler2D uFogPack;
+uniform sampler2D uReflection;
 uniform sampler2D uGround;
 uniform sampler2D uWaterTops;
 uniform sampler2D uWaterPacks;
 
-#define MEADOW_MOUNTAINS
+#define MEADOW_SEASONS
 #include "meadow_scene.glsl"
 
 const int kTiles = 8;
@@ -35,27 +33,21 @@ vec2 cellPoint(vec2 cell) {
   return fract(sin(q + uSeason.yz) * 43758.5453);
 }
 
-vec3 patchAt(vec2 p, float size) {
+float crackGap(vec2 p, float size) {
   vec2 g = floor(p / size);
   vec2 f = p / size - g;
   float first = 9.0;
   float second = 9.0;
-  vec2 nearest = g;
   for (int j = -1; j <= 1; j++) {
     for (int i = -1; i <= 1; i++) {
       vec2 o = vec2(float(i), float(j));
       vec2 r = o + cellPoint(g + o) - f;
       float d = dot(r, r);
-      if (d < first) {
-        second = first;
-        first = d;
-        nearest = g + o;
-      } else if (d < second) {
-        second = d;
-      }
+      second = min(second, max(first, d));
+      first = min(first, d);
     }
   }
-  return vec3(cellOrder(nearest), sqrt(second) - sqrt(first), 0.0);
+  return sqrt(second) - sqrt(first);
 }
 
 float iceTurn(float order) {
@@ -69,12 +61,15 @@ float iceTurn(float order) {
 
 vec4 seasonGround(vec4 c, vec2 p) {
   vec3 rgb = c.rgb / max(c.a, 1e-6);
-  float turned = groundTurn(orderAt(p, kGroundCell));
-  vec3 tinted = mix(
-      shifted(rgb, uGroundFrom[0], uGroundFrom[1], uGroundFrom[2]),
-      shifted(rgb, uGroundTo[0], uGroundTo[1], uGroundTo[2]),
-      turned);
-  float snowed = snowTurn(orderAt(p + vec2(31.0, 17.0), kSnowCell));
+  vec3 tinted = shifted(rgb, uGroundFrom[0], uGroundFrom[1], uGroundFrom[2]);
+  float snowed = 0.0;
+  if (uSeason.w > 0.5) {
+    tinted = mix(
+        tinted,
+        shifted(rgb, uGroundTo[0], uGroundTo[1], uGroundTo[2]),
+        groundTurn(orderAt(p, kGroundCell)));
+    snowed = snowTurn(orderAt(p + vec2(31.0, 17.0), kSnowCell));
+  }
   float snow = mix(uSnow.x, uSnow.y, snowed);
   tinted = mix(tinted, snowOver(rgb), snow);
   return vec4(clamp(tinted, 0.0, 1.0) * c.a, c.a);
@@ -83,38 +78,28 @@ vec4 seasonGround(vec4 c, vec2 p) {
 vec4 seasonLake(vec4 c, vec2 p, vec4 rect) {
   if (c.a > 0.0) {
     vec3 rgb = c.rgb / c.a;
-    vec2 halves = rect.zw * 0.5;
-    float inward = 1.0 - clamp(length((p - rect.xy - halves) / halves), 0.0, 1.0);
-    vec3 cells = patchAt(p, kIceCell);
-    float order = clamp(inward + (orderAt(p, kIceCell) - 0.5) * 0.3, 0.0, 1.0);
-    float frozen = iceTurn(order);
-    vec3 tinted = mix(
-        shifted(rgb, uLakeFrom[0], uLakeFrom[1], uLakeFrom[2]),
-        shifted(rgb, uLakeTo[0], uLakeTo[1], uLakeTo[2]),
-        frozen);
+    vec3 tinted = shifted(rgb, uLakeFrom[0], uLakeFrom[1], uLakeFrom[2]);
+    float frozen = 0.0;
+    if (uSeason.w > 0.5) {
+      vec2 halves = rect.zw * 0.5;
+      float inward = 1.0 - clamp(length((p - rect.xy - halves) / halves), 0.0, 1.0);
+      frozen = iceTurn(clamp(inward + (orderAt(p, kIceCell) - 0.5) * 0.3, 0.0, 1.0));
+      tinted = mix(tinted, shifted(rgb, uLakeTo[0], uLakeTo[1], uLakeTo[2]), frozen);
+    }
     float ice = mix(uSnowLine.z, uSnowLine.w, frozen);
-    float crack = 1.0 - smoothstep(0.0, 0.05, cells.y);
-    vec3 sheet = mix(uIce.rgb, uIceCrack.rgb, crack * 0.8);
-    tinted = mix(tinted, sheet, ice * 0.92);
+    if (ice > 0.0) {
+      float crack = 1.0 - smoothstep(0.0, 0.05, crackGap(p, kIceCell));
+      vec3 sheet = mix(uIce.rgb, uIceCrack.rgb, crack * 0.8);
+      tinted = mix(tinted, sheet, ice * 0.92);
+    }
     c = vec4(clamp(tinted, 0.0, 1.0) * c.a, c.a);
   }
   return c;
 }
 
 vec4 reflection(vec2 p) {
-  float mirrored = 2.0 * uLake.x - 3.0 - p.y;
-  vec2 sigma = vec2(1.8, 0.8);
-  vec4 sum = vec4(0.0);
-  float total = 0.0;
-  for (int i = -3; i <= 3; i++) {
-    for (int j = -2; j <= 2; j++) {
-      vec2 offset = vec2(float(i), float(j)) * sigma * 0.75;
-      float w = exp(-0.5 * (pow(offset.x / sigma.x, 2.0) + pow(offset.y / sigma.y, 2.0)));
-      sum += mountains(vec2(p.x, mirrored) + offset, false) * w;
-      total += w;
-    }
-  }
-  return sum / total;
+  vec4 ridges = texture(uReflection, unitIn(p, uReflectionRect));
+  return seasonedMountains(ridges, vec2(p.x, 2.0 * uLake.x - 3.0 - p.y), false);
 }
 
 vec4 water(vec2 p) {
@@ -165,13 +150,13 @@ vec4 water(vec2 p) {
 
 void main() {
   vec2 p = FlutterFragCoord().xy;
-  vec4 c = vec4(0.0);
-  if (within(p, uGroundRect) > 0.0) {
-    c = texture(uGround, unitIn(p, uGroundRect));
+  vec4 c = water(p);
+  if (c.a < 0.999 && within(p, uGroundRect) > 0.0) {
+    vec4 ground = texture(uGround, unitIn(p, uGroundRect));
     if (uSeason.x > 0.5) {
-      c = seasonGround(c, p);
+      ground = seasonGround(ground, p);
     }
+    c = over(ground, c);
   }
-  c = over(c, water(p));
   fragColor = light(c, p);
 }

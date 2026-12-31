@@ -153,6 +153,7 @@ flutter:
     - shaders/meadow_falls.frag
     - shaders/meadow_land.frag
     - shaders/meadow_light.frag
+    - shaders/meadow_reflection.frag
     - shaders/meadow_sky.frag
 
   fonts:
