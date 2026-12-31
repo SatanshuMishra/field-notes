@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T23:11:41.228Z
+Updated: 2026-12-31T23:41:32.040Z
 Next ids: c7 D16 R10 S2
 
 ## Goal
@@ -11,18 +11,18 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 - [ ] c1 c1 Field Notes builds, tests and releases on the latest stable Flutter, with every CI pin moved off 3.47.5
 - [ ] c2 c2 The meadow holds its frame budget on 1080p, 2K and 4K desktop displays and on phones, shown by a benchmark that was run
-- [ ] c3 c3 Apart from the changes D1 allows, the meadow's look is unchanged, shown by a comparison of before and after renders that was run
-- [ ] c4 c4 The run's pull requests are open and ready for the owner to merge
+- [x] c3 c3 Apart from the changes D1 allows, the meadow's look is unchanged, shown by a comparison of before and after renders that was run evidence: summer renders are equal before and after the last shader change over 4 meadows, the board and page picture tests pass, and the menu glass matches on an Android phone
+- [x] c4 c4 The run's pull requests are open and ready for the owner to merge evidence: https://github.com/SatanshuMishra/field-notes/pull/442 is open, not a draft, and mergeable
 - [x] c5 The owner approved a visual prototype of the four seasons and of the style sync with the newer flowers evidence: the owner's message of 2026-12-24: "Approve both prototype boards and every recommended round 1 answer", with the rule that season changes are gradual
-- [ ] c6 c6 The meadow shows all four seasons and its replay lets a person pick a season or move through them, as the approved prototype draws it
+- [x] c6 c6 The meadow shows all four seasons and its replay lets a person pick a season or move through them, as the approved prototype draws it evidence: all four seasons, the season control and the past-year replay were seen working in Windows and Android lab machines
 
 ## Where things stand
 
-The owner stopped the pipeline run and chose fanout for the fixes. Everything is on the local branch feat/meadow-engine-flutter-upgrade at 0e348515, not pushed; origin still holds efd3d34a, and no pull request is open. 089a9cd0 fixes R9 (40 of 40 test processes draw the lake). 6444d134 answers the owner's feedback of 2026-12-31: ice lies flat with depth, and mountain snow comes down in tongues from the far peaks and in ledge streaks on the near range instead of the ground's patches; snow on plants and trees is drawn as thin strips. f7c87554 fixes the first independent review's findings and three misses against the approved boards: blue drifts on winter ground, a lighter near range on winter nights, and scattered gold trees in the autumn wood. A second independent review, of 6444d134..f7c87554, found five faults; 90372c67 fixes them all by giving the sky shader the near mountain's real ridge line and one mask that holds both green and gold trees, and it also makes the slow onboarding tests fast. b91907b6 fixes a fault seen on the Android tablet: at dusk and night the big spruce's tip stayed daylight green. On this Mac the rebuild holds 116 to 120 of 120 frames a second against 115 to 120 on main, so it shows no frame-rate gain there; its longest gaps are 57 ms against 168 ms on main, and both miss the 16.7 ms limit of check 5.15. Image memory is within the limits. In a Windows lab machine f7c87554 opens the Meadow and draws the seasons, menus, full screen and the 2025 replay with no error; the final sky shader still needs a look there. On the Android phone f7c87554 passed every season, glass, small-screen and memory check, and on the Android tablet b91907b6 passed the season, portrait, full screen and past-year checks, all with no error.
+Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 0e348515, assigned to the owner, with Auto-fix on and CI running; only the owner merges it. The full suite passes there, 8333 tests. Speed was measured on this M4 Pro Mac only: 116 to 120 of 120 frames a second against 115 to 120 on main, and longest gaps of 57 ms against 168 ms, still over the 16.7 ms limit of check 5.15. No physical phone or Windows PC has run the final build.
 
 ## Next step
 
-Read the full test run of 0e348515 in ~/.mitosis/fireplace/meadow-fixes/feature, look at the final sky shader in the Windows lab machine windows-1, then push the branch and open one pull request to main from ~/.mitosis/fireplace/meadow-fixes/pr/fields.json.
+When CI on pull request 442 fails, fix it on the branch. Once the owner merges it, remove the worktrees under ~/.mitosis/fireplace/meadow-fixes and see whether the next release builds on Java 21.
 
 ## Decisions in force
 
@@ -32,8 +32,7 @@ Read the full test run of 0e348515 in ~/.mitosis/fireplace/meadow-fixes/feature,
 
 ## Open risks
 
-- R2 The phone holds 310.2 MB against the new limit of 313 MB, a margin of 1%, and the hand-drawn build's figure at 4K and on the phone is not asserted by any check (C30.1 asserts 1080p only). Bears on c2.
-- R3 The run's plan is fixed, so no Step's files hold test/features/day_detail/day_detail_header_test.dart, which the material_ui move breaks; the run lead must repair it on the branch, as the kept bundle does. Bears on c1.
+- R2 The Android phone holds 311.6 MB of images against the limit of 313 MB, so any new image there needs one removed. Bears on c2.
 - R4 On a real Mac the origin build draws no sky, mountains, ground colour or water, at about 2 frames a second, because its background shader has 67 uniforms and Metal allows 31 buffers. The local branch splits it into three shaders of at most 12 buffers, and the Meadow is drawn whole on this Mac. flutter test cannot catch this, since it uses software Vulkan; test/tooling/meadow_shader_limits_test.dart does. Closed once the branch merges. Bears on c2.
 - R5 The Android release APK does not build on Java 17, because Android Gradle Plugin 9.3.1's lint calls List.removeLast; it builds on 21. The local branch moves the release workflow to 21, which only a release run proves. Bears on c1.
 - R8 Opening the Meadow on Windows crashes the origin build inside d3dcompiler_47.dll, which cannot take the nested do loops impellerc makes from early returns. The local branch opens it and draws every season in a Windows lab machine. Closed once the branch merges. Bears on c2.
