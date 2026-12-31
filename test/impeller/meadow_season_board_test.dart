@@ -9,7 +9,7 @@ import 'support/meadow_shot.dart';
 const Size _box = Size(1280, 720);
 const int _noon = 18;
 const int _midnight = 7;
-const int _furthest = 45;
+const int _furthest = 30;
 
 enum _Place {
   sky(Rect.fromLTRB(560, 20, 760, 60)),
@@ -17,7 +17,7 @@ enum _Place {
   forest(Rect.fromLTRB(150, 300, 280, 330)),
   spruce(Rect.fromLTRB(1130, 380, 1230, 440)),
   ground(Rect.fromLTRB(800, 620, 1200, 700)),
-  lake(Rect.fromLTRB(740, 376, 900, 392));
+  lake(Rect.fromLTRB(240, 376, 400, 392));
 
   const _Place(this.area);
 

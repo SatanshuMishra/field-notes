@@ -161,12 +161,17 @@ const vec2 kLedge = vec2(105.0, 9.0);
 const vec2 kLedgeLean = vec2(0.9703, -0.2419);
 const vec2 kSnowEdge = vec2(0.48, 0.52);
 const vec3 kNightSnow = vec3(0.5, 0.55, 0.78);
+const vec3 kNearNightSnow = vec3(0.79, 0.76, 0.94);
 const float kRockDim = 0.48;
 const float kRockRange = 0.42;
 const float kForestLit = 0.75;
 const float kForestRim = 1.5;
+const float kFacetFoot = 4.0;
+const float kMirrorGold = 0.22;
+const float kMirrorGreen = 0.05;
 const float kForestSnowShare = 0.9;
-const vec3 kForestGold = vec3(2.22, 1.61, 0.57);
+const vec3 kForestGold = vec3(0.886, 0.643, 0.227);
+const float kNightGold = 0.62;
 
 uniform vec4 uRockFrom[3];
 uniform vec4 uRockTo[3];
@@ -244,8 +249,7 @@ float nearRange(vec2 p) {
 #endif
 }
 
-float slopeOrder(vec2 p, float height) {
-  float near = nearRange(p);
+float slopeOrder(vec2 p, float height, float near) {
   vec2 q = p + vec2(near * 517.0, 0.0);
   vec2 along = vec2(dot(p, kLedgeLean), dot(p, vec2(-kLedgeLean.y, kLedgeLean.x)));
   vec3 shares = mix(kFarShares, kNearShares, near);
@@ -254,15 +258,16 @@ float slopeOrder(vec2 p, float height) {
   return height * (1.0 - dot(shares, vec3(1.0))) + dot(shares, ragged);
 }
 
-vec3 forestAt(vec2 p) {
+vec3 forestAt(vec2 p, vec3 rgb) {
 #ifdef MEADOW_RIDGES
-  float low = step(uHighFade.w, p.y);
+  float low = step(uHighFade.w + kFacetFoot, p.y);
   vec2 here = texture(uNear, unitIn(p, uMountainRect)).gb * low;
   vec2 above = texture(uNear, unitIn(p - vec2(0.0, kForestRim), uMountainRect)).gb * low;
   vec2 top = clamp(here - above, 0.0, 1.0);
   return vec3(here, max(top.x, top.y));
 #else
-  return vec3(0.0);
+  float green = smoothstep(0.0, kMirrorGreen, rgb.g - max(rgb.r, rgb.b));
+  return vec3(green, green * kMirrorGold, 0.0);
 #endif
 }
 
@@ -270,11 +275,12 @@ vec4 seasonRock(vec4 c, vec2 p, bool patches) {
   vec3 rgb = c.rgb / max(c.a, 1e-6);
   float height = clamp((p.y - uMountainRect.y) / uMountainRect.w, 0.0, 1.0);
   vec3 tinted = shifted(rgb, uRockFrom[0], uRockFrom[1], uRockFrom[2]);
-  vec3 forest = forestAt(p);
+  vec3 forest = forestAt(p, rgb);
+  float near = nearRange(p) * (1.0 - forest.x);
   float golden = 0.0;
   float snowed = 0.0;
   if (uSeason.w > 0.5) {
-    float order = patches ? slopeOrder(p, height) : height;
+    float order = patches ? slopeOrder(p, height, near) : height;
     float grove = patches ? mix(orderAt(p, kRockCell), height, kRockFall) : height;
     float melting = step(uSnow.w * uSnowLine.y + 0.001, uSnow.z * uSnowLine.x);
     tinted = mix(tinted, shifted(rgb, uRockTo[0], uRockTo[1], uRockTo[2]), groundTurn(order));
@@ -285,10 +291,10 @@ vec4 seasonRock(vec4 c, vec2 p, bool patches) {
   float under = 1.0 - smoothstep(line - 0.18, line, height);
   float topped = smoothstep(0.5, 1.0, line) * forest.z * kForestSnowShare;
   float gold = mix(uForest.x, uForest.y, golden) * forest.y;
-  tinted = mix(tinted, kForestGold * dot(rgb, kLuma), gold);
+  tinted = mix(tinted, kForestGold * mix(1.0, kNightGold, uForest.z), gold);
   float snow = mix(uSnow.z, uSnow.w, snowed) * mix(under * kRockSnowShare, topped, forest.x);
   float lit = mix(clamp((dot(rgb, kLuma) - kRockDim) / kRockRange, 0.0, 1.0), kForestLit, forest.x);
-  vec3 cover = mix(uSnowShade.rgb, uSnowLight.rgb, lit) * mix(vec3(1.0), kNightSnow, uForest.z);
+  vec3 cover = mix(uSnowShade.rgb, uSnowLight.rgb, lit) * mix(vec3(1.0), mix(kNightSnow, kNearNightSnow, near), uForest.z);
   tinted = mix(tinted, cover, snow);
   return vec4(clamp(tinted, 0.0, 1.0) * c.a, c.a);
 }

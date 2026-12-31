@@ -14,6 +14,7 @@ const int meadowSlabPart = 2000;
 const int meadowSlabStride = 100;
 const int meadowBloomPart = 10000;
 const int meadowFallingPart = 20000;
+const int meadowGoldenPart = 30000;
 
 const double _lumaRed = 0.299;
 const double _lumaGreen = 0.587;

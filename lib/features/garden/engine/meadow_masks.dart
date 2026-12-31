@@ -3,7 +3,9 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:field_notes/features/garden/engine/meadow_ink.dart';
+import 'package:field_notes/features/garden/engine/meadow_season_art.dart';
 import 'package:field_notes/features/garden/engine/meadow_snow_rim.dart';
+import 'package:field_notes/features/garden/model/meadow_random.dart';
 import 'package:field_notes/features/garden/scene/meadow_grass.dart';
 import 'package:field_notes/features/garden/scene/meadow_pacer.dart';
 import 'package:field_notes/features/garden/scene/meadow_palette.dart';
@@ -39,6 +41,9 @@ const double meadowStarRadiusMost = 2;
 const double meadowStarCoverReach = 0.75;
 
 const double _edge = 2;
+const double _shoreFoot = 320;
+const double _shoreGolden = 0.5;
+const double _slopeGolden = 0.1;
 const double _grassGap = 40;
 const double _streamRows = 48;
 const double _treeGap = 16;
@@ -602,15 +607,13 @@ class MeadowMasks {
       });
       _intoChannel(canvas, frame.rect, meadowHighLeftChannel, () {
         _drawHighFacets(canvas, frame, facets, left: true);
-        _drawForestMask(canvas, frame, (MeadowShape tree) => true);
+        _drawForestMask(canvas, frame, (Canvas canvas, MeadowShape trees) {
+          _drawShape(canvas, trees, _whiteTint);
+        });
       });
       _intoChannel(canvas, frame.rect, meadowHighRightChannel, () {
         _drawHighFacets(canvas, frame, facets, left: false);
-        _drawForestMask(
-          canvas,
-          frame,
-          (MeadowShape tree) => tree.role != MeadowRole.fo1,
-        );
+        _drawForestMask(canvas, frame, _drawGoldenTrees);
       });
     });
   }
@@ -634,20 +637,79 @@ class MeadowMasks {
   void _drawForestMask(
     Canvas canvas,
     _Frame frame,
-    bool Function(MeadowShape tree) shows,
+    void Function(Canvas canvas, MeadowShape trees) draw,
   ) {
     final int index = _items.indexWhere(
       (_Item item) =>
           item is _Shapes && identical(item.shapes, _terrain.mountains.skirt),
     );
     canvas.saveLayer(frame.rect, Paint());
-    for (final MeadowShape tree in _terrain.mountains.skirt) {
-      if (shows(tree)) {
-        _drawShape(canvas, tree, _whiteTint);
-      }
+    for (final MeadowShape trees in _terrain.mountains.skirt) {
+      draw(canvas, trees);
     }
     _cutCovered(canvas, frame, index);
     canvas.restore();
+  }
+
+  void _drawGoldenTrees(Canvas canvas, MeadowShape trees) {
+    switch ((trees.role, trees.geometry)) {
+      case (MeadowRole.fo2, _):
+        _drawShape(canvas, trees, _whiteTint);
+      case (MeadowRole.fo3, MeadowOutline(:final List<MeadowSegment> segments)):
+        _drawTreeRows(canvas, segments, trees.opacity);
+      case _:
+        break;
+    }
+  }
+
+  void _drawTreeRows(
+    Canvas canvas,
+    List<MeadowSegment> segments,
+    double opacity,
+  ) {
+    final MeadowRandom random = MeadowRandom(
+      meadowItemSeed(_terrain.seed, meadowGoldenPart),
+    );
+    final Paint golden = Paint()..color = const Color(0xFFFFFFFF);
+    final Paint green = Paint()
+      ..color = golden.color.withValues(alpha: opacity)
+      ..blendMode = BlendMode.dstOut;
+    Path run = Path();
+    bool? turning;
+    void flush() {
+      if (turning case final bool turns) {
+        canvas.drawPath(run, turns ? golden : green);
+      }
+      run = Path();
+    }
+
+    for (final List<MeadowSegment> tree in _treesOf(segments)) {
+      final double foot = tree
+          .map((MeadowSegment segment) => segment.to.dy)
+          .reduce(math.max);
+      final double share = foot > _shoreFoot ? _shoreGolden : _slopeGolden;
+      final bool turns = random.next() < share;
+      if (turns != turning) {
+        flush();
+        turning = turns;
+      }
+      run.addPath(_geometryPath(MeadowOutline(tree)), Offset.zero);
+    }
+    flush();
+  }
+
+  Iterable<List<MeadowSegment>> _treesOf(List<MeadowSegment> segments) sync* {
+    List<MeadowSegment> tree = <MeadowSegment>[];
+    for (final MeadowSegment segment in segments) {
+      if (segment.verb == MeadowVerb.move && tree.isNotEmpty) {
+        yield tree;
+        tree = <MeadowSegment>[];
+      }
+      tree.add(segment);
+    }
+    if (tree.isNotEmpty) {
+      yield tree;
+    }
   }
 
   void _buildFarPack() {

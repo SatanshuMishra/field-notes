@@ -16,6 +16,10 @@ uniform sampler2D uWaterPacks;
 const int kTiles = 8;
 const float kGroundCell = 0.17;
 const float kSnowCell = 0.13;
+const vec2 kDrift = vec2(0.42, 0.11);
+const vec2 kDriftDepth = vec2(400.0, 660.0);
+const float kDriftNear = 0.85;
+const float kDriftRise = 0.55;
 const float kIceCell = 0.2;
 const float kIceDepth = 0.5;
 const float kHorizon = 286.0;
@@ -99,6 +103,12 @@ float iceTurn(float order) {
   return sum;
 }
 
+float driftShade(vec2 p) {
+  float near = smoothstep(kDriftDepth.x, kDriftDepth.y, p.y);
+  float crest = valueNoise(lying(p) / kDrift);
+  return clamp(near * kDriftNear + (crest - 0.5) * kDriftRise, 0.0, 1.0);
+}
+
 vec4 seasonGround(vec4 c, vec2 p) {
   vec3 rgb = c.rgb / max(c.a, 1e-6);
   vec3 tinted = shifted(rgb, uGroundFrom[0], uGroundFrom[1], uGroundFrom[2]);
@@ -111,7 +121,9 @@ vec4 seasonGround(vec4 c, vec2 p) {
     snowed = snowTurn(orderAt(lying(p) + vec2(31.0, 17.0), kSnowCell));
   }
   float snow = mix(uSnow.x, uSnow.y, snowed);
-  tinted = mix(tinted, snowOver(rgb), snow);
+  if (snow > 0.0) {
+    tinted = mix(tinted, mix(snowOver(rgb), uSnowShade.rgb, driftShade(p)), snow);
+  }
   return vec4(clamp(tinted, 0.0, 1.0) * c.a, c.a);
 }
 
