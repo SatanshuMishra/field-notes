@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2026-12-31T23:41:32.040Z
+Updated: 2027-01-01T00:15:06.750Z
 Next ids: c7 D16 R10 S2
 
 ## Goal
@@ -18,11 +18,11 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 0e348515, assigned to the owner, with Auto-fix on and CI running; only the owner merges it. The full suite passes there, 8333 tests. Speed was measured on this M4 Pro Mac only: 116 to 120 of 120 frames a second against 115 to 120 on main, and longest gaps of 57 ms against 168 ms, still over the 16.7 ms limit of check 5.15. No physical phone or Windows PC has run the final build.
+Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 3e668ea7, assigned to the owner, with Auto-fix on and CI running; only the owner merges it. The full suite passes except four text pictures that only CI's macOS 26 draws as recorded; they fail on this Mac on main too. Speed was measured on this M4 Pro Mac only: 116 to 120 of 120 frames a second against 115 to 120 on main, and longest gaps of 57 ms against 168 ms, still over the 16.7 ms limit of check 5.15. No physical phone or Windows PC has run the final build.
 
 ## Next step
 
-When CI on pull request 442 fails, fix it on the branch. Once the owner merges it, remove the worktrees under ~/.mitosis/fireplace/meadow-fixes and see whether the next release builds on Java 21.
+Read CI on pull request 442 at 3e668ea7 when Auto-fix reports a failure, and fix it on the branch. Once the owner merges it, tick c1, remove the worktrees under ~/.mitosis/fireplace/meadow-fixes, and time the meadow on the Note10+ if the owner connects it.
 
 ## Decisions in force
 
@@ -34,7 +34,6 @@ When CI on pull request 442 fails, fix it on the branch. Once the owner merges i
 
 - R2 The Android phone holds 311.6 MB of images against the limit of 313 MB, so any new image there needs one removed. Bears on c2.
 - R4 On a real Mac the origin build draws no sky, mountains, ground colour or water, at about 2 frames a second, because its background shader has 67 uniforms and Metal allows 31 buffers. The local branch splits it into three shaders of at most 12 buffers, and the Meadow is drawn whole on this Mac. flutter test cannot catch this, since it uses software Vulkan; test/tooling/meadow_shader_limits_test.dart does. Closed once the branch merges. Bears on c2.
-- R5 The Android release APK does not build on Java 17, because Android Gradle Plugin 9.3.1's lint calls List.removeLast; it builds on 21. The local branch moves the release workflow to 21, which only a release run proves. Bears on c1.
 - R8 Opening the Meadow on Windows crashes the origin build inside d3dcompiler_47.dll, which cannot take the nested do loops impellerc makes from early returns. The local branch opens it and draws every season in a Windows lab machine. Closed once the branch merges. Bears on c2.
 - R6 On summer nights the origin build clips the firefly glows to squares. The local branch draws them round in tests at three densities, in the Windows app and on the Android phone. Closed once the branch merges. Bears on c3.
 - R9 In about one test process in ten the second meadow opened drew no lake or river. 089a9cd0 fixes it by setting every shader value, 40 of 40 processes right. Closed once the branch merges. Bears on c3.
