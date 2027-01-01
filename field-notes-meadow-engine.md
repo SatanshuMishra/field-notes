@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2027-01-01T00:26:36.894Z
+Updated: 2027-01-01T03:12:06.194Z
 Next ids: c7 D16 R10 S3
 
 ## Goal
@@ -18,11 +18,11 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 3e668ea7, assigned to the owner, with Auto-fix on and CI running; only the owner merges it. The full suite passes on this Mac except the four text pictures S2 explains. Speed was measured on this M4 Pro Mac only: 116 to 120 of 120 frames a second against 115 to 120 on main, and longest gaps of 57 ms against 168 ms, still over the 16.7 ms limit of check 5.15. No physical phone or Windows PC has run the final build; the owner asked for a Note10+ test before merging, the phone is connected, and the test apps are being built from the worktrees phone-new and phone-main.
+Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 3e668ea7, assigned to the owner, with Auto-fix on and CI running; only the owner merges it. The full suite passes on this Mac except the four text pictures S2 explains. Speed was measured on this M4 Pro Mac only: 116 to 120 of 120 frames a second against 115 to 120 on main, and longest gaps of 57 ms against 168 ms, still over the 16.7 ms limit of check 5.15. On the Note10+ 3e668ea7 is much slower than main (35 against 60 frames a second in the year replay, 26 against 47 in onboarding), so the owner was told to hold the merge. An uncommitted fix in the feature worktree keeps the drawn background in strips and brings it to main's speed or better, with the seasons seen right on the phone, the Mac's speed unchanged and the Windows lab machine drawing day, night, winter and summer without errors.
 
 ## Next step
 
-Run the phone speed test on the Note10+ with run.py in the scratch phone folder, alternating phone-main and phone-new, then look at the seasons app on it, and tell the owner whether pull request 442 is good to merge.
+Read the code review of the uncommitted phone speed fix in ~/.mitosis/fireplace/meadow-fixes/feature, fix what it proves wrong, commit and push to pull request 442, update its description from ~/.mitosis/fireplace/meadow-fixes/pr/fields.json, and tell the owner whether it is good to merge.
 
 ## Decisions in force
 
@@ -32,7 +32,7 @@ Run the phone speed test on the Note10+ with run.py in the scratch phone folder,
 
 ## Open risks
 
-- R2 The Android phone holds 311.6 MB of images against the limit of 313 MB, so any new image there needs one removed. Bears on c2.
+- R2 The phone holds at most 305.7 MB of images against the limit of 313 MB, so any new image there needs one removed. Bears on c2.
 - R4 On a real Mac the origin build draws no sky, mountains, ground colour or water, at about 2 frames a second, because its background shader has 67 uniforms and Metal allows 31 buffers. The local branch splits it into three shaders of at most 12 buffers, and the Meadow is drawn whole on this Mac. flutter test cannot catch this, since it uses software Vulkan; test/tooling/meadow_shader_limits_test.dart does. Closed once the branch merges. Bears on c2.
 - R8 Opening the Meadow on Windows crashes the origin build inside d3dcompiler_47.dll, which cannot take the nested do loops impellerc makes from early returns. The local branch opens it and draws every season in a Windows lab machine. Closed once the branch merges. Bears on c2.
 - R6 On summer nights the origin build clips the firefly glows to squares. The local branch draws them round in tests at three densities, in the Windows app and on the Android phone. Closed once the branch merges. Bears on c3.
