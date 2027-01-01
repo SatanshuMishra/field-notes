@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2027-01-01T03:53:26.415Z
-Next ids: c7 D16 R10 S3
+Updated: 2027-01-01T03:54:03.557Z
+Next ids: c7 D16 R11 S3
 
 ## Goal
 
@@ -32,7 +32,8 @@ Once CI on 5af52287 passes the owner can merge pull request 442; after the merge
 
 ## Open risks
 
-- R2 The phone holds at most 305.7 MB of images against the limit of 313 MB, so any new image there needs one removed. Bears on c2.
+- R2 The phone's images stay under the limit of 313 MB by test, but with little room: 305.7 MB at most before the next background got its own lake reflection. Any new image there needs one removed. Bears on c2.
+- R10 accepted: while full screen opens, the page and full screen both hold a kept background for a moment, which can pass the image memory limit (84.3 MB against 75 MB at 1080p). The covered page lets go after 12 drawn frames. Bears on c2.
 - R4 On a real Mac the origin build draws no sky, mountains, ground colour or water, at about 2 frames a second, because its background shader has 67 uniforms and Metal allows 31 buffers. The local branch splits it into three shaders of at most 12 buffers, and the Meadow is drawn whole on this Mac. flutter test cannot catch this, since it uses software Vulkan; test/tooling/meadow_shader_limits_test.dart does. Closed once the branch merges. Bears on c2.
 - R8 Opening the Meadow on Windows crashes the origin build inside d3dcompiler_47.dll, which cannot take the nested do loops impellerc makes from early returns. The local branch opens it and draws every season in a Windows lab machine. Closed once the branch merges. Bears on c2.
 - R6 On summer nights the origin build clips the firefly glows to squares. The local branch draws them round in tests at three densities, in the Windows app and on the Android phone. Closed once the branch merges. Bears on c3.
