@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2027-01-01T08:05:30.271Z
+Updated: 2027-01-01T08:35:27.786Z
 Next ids: c7 D17 R11 S3
 
 ## Goal
@@ -18,11 +18,11 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-Pull request 442 is merged and main equals the tested commit. No release holds it yet: v1.17.0 is the last tag. The Mac pauses are being studied under D16: a plain moving square with no meadow pauses as long as the meadow does, while this Mac has almost no free memory and its swap is nearly full. c2 is open for two reasons. This M4 Pro Mac holds 117 to 120 of 120 frames a second at 1280x720 and 1790x1000 points (2560x1440 and 3580x2000 pixels), but single pauses of up to 128 ms remain, over the 16.7 ms limit of check 5.15, against 141 ms on the old main. No real Windows PC has been timed, and the owner's did not answer over SSH when last tried. The Note10+ matches or beats the old main: 59.7 against 59.9 frames a second in the year replay, 53 to 56 against 48 to 50 in onboarding, and 59.8 or more in every season by day and night.
+Pull request 442 is merged and main equals the tested commit. No release holds it yet: v1.17.0 is the last tag. The Mac pauses are being studied under D16. The glass header and menu copy the scene into two new images every frame (lib/design/glass/shared_backdrop.dart), and that causes most of the meadow's extra pauses of 17 to 40 ms: 49 slow raster stages with the copies against 2 with the glass held still, over the same seven runs. The app's Dart work, the kept background and the sprites are ruled out. The longest pauses also come to a plain square without the meadow, while this Mac has almost no free memory and its fseventsd service holds 42 GB; that the shortage causes them is not proven. c2 is open for two reasons. This M4 Pro Mac holds 117 to 120 of 120 frames a second at 1280x720 and 1790x1000 points (2560x1440 and 3580x2000 pixels), but single pauses of up to 128 ms remain, over the 16.7 ms limit of check 5.15, against 141 ms on the old main. No real Windows PC has been timed, and the owner's did not answer over SSH when last tried. The Note10+ matches or beats the old main: 59.7 against 59.9 frames a second in the year replay, 53 to 56 against 48 to 50 in onboarding, and 59.8 or more in every season by day and night.
 
 ## Next step
 
-Read the four reports in ~/.mitosis/fireplace/meadow-fixes/pause-study/reports once the fanout run ends, run their timed tests one at a time on this Mac, then fix or report as D16 says.
+Read the third timed round with read3.py in the session scratchpad's pauses folder (glass copied every 1, 2 or 4 frames or held still, a plain square, and an app without Flutter), then fix or report as D16 says.
 
 ## Decisions in force
 
