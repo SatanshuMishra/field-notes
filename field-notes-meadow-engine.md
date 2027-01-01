@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2027-01-01T07:31:35.372Z
-Next ids: c7 D16 R11 S3
+Updated: 2027-01-01T08:05:30.271Z
+Next ids: c7 D17 R11 S3
 
 ## Goal
 
@@ -18,17 +18,19 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-Pull request 442 is merged and main equals the tested commit. No release holds it yet: v1.17.0 is the last tag. c2 is open for two reasons. This M4 Pro Mac holds 117 to 120 of 120 frames a second at 1280x720 and 1790x1000 points (2560x1440 and 3580x2000 pixels), but single pauses of up to 128 ms remain, over the 16.7 ms limit of check 5.15, against 141 ms on the old main. No real Windows PC has been timed, and the owner's did not answer over SSH when last tried. The Note10+ matches or beats the old main: 59.7 against 59.9 frames a second in the year replay, 53 to 56 against 48 to 50 in onboarding, and 59.8 or more in every season by day and night.
+Pull request 442 is merged and main equals the tested commit. No release holds it yet: v1.17.0 is the last tag. The Mac pauses are being studied under D16: a plain moving square with no meadow pauses as long as the meadow does, while this Mac has almost no free memory and its swap is nearly full. c2 is open for two reasons. This M4 Pro Mac holds 117 to 120 of 120 frames a second at 1280x720 and 1790x1000 points (2560x1440 and 3580x2000 pixels), but single pauses of up to 128 ms remain, over the 16.7 ms limit of check 5.15, against 141 ms on the old main. No real Windows PC has been timed, and the owner's did not answer over SSH when last tried. The Note10+ matches or beats the old main: 59.7 against 59.9 frames a second in the year replay, 53 to 56 against 48 to 50 in onboarding, and 59.8 or more in every season by day and night.
 
 ## Next step
 
-Wait for the owner's pick: find and remove the single pauses on the Mac (recommended), time the meadow on the Windows PC once it is switched on, or write the release notes pull request. c2 closes only with the first two.
+Read the four reports in ~/.mitosis/fireplace/meadow-fixes/pause-study/reports once the fanout run ends, run their timed tests one at a time on this Mac, then fix or report as D16 says.
 
 ## Decisions in force
 
 - D1 hand-off: build the meadow engine and Flutter upgrade spec with the pipeline drive: Hand the whole spec to the pipeline drive as one run with slug meadow-engine-flutter-upgrade and run home ~/.mitosis/fireplace/meadow-engine-flutter-upgrade; the drive builds, reviews and opens the pull requests, and only the owner merges.
 - D4 owner: image memory limit is today's memory, not half: The memory limit of spec decision 5 and check 5.11 is now no more than today's meadow: 75 MB at 1920x1080, 129 MB at 2560x1440, 281 MB at 3840x2160 and 313 MB on the 1080x2400 phone. The spec, decisions file and record in docs/specs are amended to it; the locked tests of C11.1 and C30.1 keep their names and assert 75000000, 129000000, 281000000, 313000000 bytes (C30.1: 75000000). The fill limit and its look-wins fallback are unchanged.
 - D15 owner: build the remaining meadow fixes with fanout, not the pipeline drive: Fix with fanout. The drive stays stopped and is not started again unasked. The fixes land on feat/meadow-engine-flutter-upgrade, this session has them reviewed and tested in the real app, and opens one pull request to main that only the owner merges. This replaces the building, review and pull request part of D1.
+
+- D16 owner: investigate the Mac pauses with fanout, then fix or stop: Find the cause of the single pauses with fanout. Fix it only when the cause is clear, the fix is simple and the meadow of pull request 442 keeps its look and intent. Otherwise give the owner a report and stop, and the owner chooses between a tag and release or the fix anyway.
 
 ## Open risks
 
@@ -44,5 +46,6 @@ Wait for the owner's pick: find and remove the single pauses on the Mac (recomme
 
 - Spec files: docs/specs/meadow-engine-flutter-upgrade.md, .decisions.md, .record.json and .items.json in this repository
 - Run home: ~/.mitosis/fireplace/meadow-engine-flutter-upgrade
+- Pause study: ~/.mitosis/fireplace/meadow-fixes/pause-study holds the evidence of the Mac pauses, the test runner and reader, the fanout items and the reports; ~/.mitosis/fireplace/meadow-fixes/pauses is the throwaway worktree of main whose bench logs each stage of a frame and has a plain scene without the meadow
 - Speed tests: ~/.mitosis/fireplace/meadow-fixes/speed-tools holds the phone, Mac and Windows lab speed tests, their results, and a patch that adds the bench to main as it was before 442; ~/.mitosis/fireplace/meadow-fixes also holds check-metal.sh and the evidence pictures
 - Interview history: the thread of the same slug in the logbook of /Users/satanshumishra/Documents/DevLabs/pipeline, where the session that ran the interview was started, holds the interview's state, risks R1 to R3 and where the investigation and prototype files are
