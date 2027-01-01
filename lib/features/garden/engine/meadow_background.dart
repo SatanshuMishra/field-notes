@@ -19,12 +19,15 @@ const double _degrees = math.pi / 180;
 const double _moonRadius = 17;
 const double _moonShadeLift = 0.68;
 const Offset _shootingLength = Offset(45, 1);
+const double _shootingLean = -24 * _degrees;
+const double _trailReach = 47;
 const double _edge = 2;
 const int _seedSpread = 997;
 const double _seedScale = 61;
 const double _reflectionBelow = 80;
 const double _reflectionAcross = 1.25;
 const double _reflectionDown = 2.5;
+const double _reflectionMargin = 4;
 const int _bytesPerPixel = 4;
 
 double debugMeadowReflectionDetail = 1;
@@ -113,7 +116,12 @@ class MeadowShaderUniforms {
   void rectElement(String name, int index, Rect rect) =>
       element(name, index, rect.left, rect.top, rect.width, rect.height);
 
-  void light(MeadowLight light, Rect landRect, {Rect gap = Rect.zero}) {
+  void light(
+    MeadowLight light,
+    Rect landRect, {
+    Rect gap = Rect.zero,
+    double? rays,
+  }) {
     rect('uMountainRect', landRect);
     rect('uVignetteGap', gap);
     vec4(
@@ -131,8 +139,18 @@ class MeadowShaderUniforms {
       meadowOverlayRadii.height,
     );
     colour('uNightColour', light.nightColour);
-    vec4('uRays', light.sun.dx, light.sun.dy, light.rays, light.raysGlowAlpha);
+    vec4(
+      'uRays',
+      light.sun.dx,
+      light.sun.dy,
+      rays ?? light.rays,
+      light.raysGlowAlpha,
+    );
     colour('uSunColour', light.sunColour);
+    vignette();
+  }
+
+  void vignette() {
     vec4(
       'uVignette',
       meadowLightVignetteCentre.dx,
@@ -163,39 +181,74 @@ void meadowBindSamplers(FragmentShader shader, List<Image> samplers) {
   }
 }
 
+class _Reflection {
+  const _Reflection({
+    required this.image,
+    required this.palette,
+    required this.area,
+  });
+
+  final Image image;
+  final MeadowPalette palette;
+  final Rect area;
+
+  int get bytes => image.width * image.height * _bytesPerPixel;
+}
+
 class MeadowBackground {
   MeadowBackground({
     required MeadowProgram sky,
     required MeadowProgram land,
     required MeadowProgram reflection,
+    required MeadowProgram clouds,
     required this.terrain,
   }) : _sky = MeadowPackedUniforms(sky.zeroedShader()),
        _land = MeadowPackedUniforms(land.zeroedShader()),
-       _ridges = MeadowPackedUniforms(reflection.zeroedShader());
+       _ridges = MeadowPackedUniforms(reflection.zeroedShader()),
+       _clouds = MeadowShaderUniforms(clouds.zeroedShader());
 
   final MeadowTerrain terrain;
   final MeadowShaderUniforms _sky;
   final MeadowShaderUniforms _land;
   final MeadowShaderUniforms _ridges;
+  final MeadowShaderUniforms _clouds;
   MeadowMasks? _bound;
-  Image? _reflection;
-  MeadowPalette? _reflected;
+  _Reflection? _reflection;
+  _Reflection? _comingReflection;
+  _Reflection? _mirrored;
   int _reflectionsMade = 0;
 
   int get reflectionsMade => _reflectionsMade;
 
-  int get heldBytes {
-    final Image? reflection = _reflection;
-    return reflection == null
-        ? 0
-        : reflection.width * reflection.height * _bytesPerPixel;
-  }
+  int get heldBytes =>
+      (_reflection?.bytes ?? 0) + (_comingReflection?.bytes ?? 0);
 
   void dispose() {
     _sky.shader.dispose();
     _land.shader.dispose();
     _ridges.shader.dispose();
-    _reflection?.dispose();
+    _clouds.shader.dispose();
+    _dropReflections();
+  }
+
+  void showComing() {
+    final _Reflection? coming = _comingReflection;
+    if (coming == null) {
+      return;
+    }
+    _reflection?.image.dispose();
+    _reflection = coming;
+    _comingReflection = null;
+  }
+
+  void dropComing() {
+    _comingReflection?.image.dispose();
+    _comingReflection = null;
+  }
+
+  void _dropReflections() {
+    dropComing();
+    _reflection?.image.dispose();
     _reflection = null;
   }
 
@@ -216,49 +269,172 @@ class MeadowBackground {
     meadowWorldHeight,
   );
 
-  void paint(
-    Canvas canvas, {
-    required MeadowBackgroundPart part,
+  void prepare({
     required MeadowMasks masks,
     required MeadowFrame frame,
     required MeadowLight light,
     required double pixel,
     required Rect visible,
+    Set<MeadowBackgroundPart> parts = const <MeadowBackgroundPart>{
+      MeadowBackgroundPart.sky,
+      MeadowBackgroundPart.land,
+    },
+    bool live = true,
+    bool coming = false,
   }) {
     if (!identical(_bound, masks)) {
       _bind(masks);
     }
-    final MeadowShaderUniforms uniforms = switch (part) {
-      MeadowBackgroundPart.sky => _sky,
-      MeadowBackgroundPart.land => _land,
-    };
-    final Rect area = switch (part) {
-      MeadowBackgroundPart.sky => skyRect(masks),
-      MeadowBackgroundPart.land => landRect(masks),
-    }.intersect(visible);
-    if (area.isEmpty) {
+    final double nightfall = meadowNightfall(frame.palette);
+    final MeadowSeasonTurn turn = MeadowSeasonTurn(frame.season);
+    for (final MeadowBackgroundPart part in parts) {
+      final MeadowShaderUniforms uniforms = _uniformsOf(part)
+        ..vec4('uFrame', pixel, 0, 0, 0);
+      _mountainPalette(uniforms, masks, frame.palette);
+      switch (part) {
+        case MeadowBackgroundPart.sky:
+          _skyPalette(uniforms, masks, frame, live: live);
+        case MeadowBackgroundPart.land:
+          _lakePalette(uniforms, frame.palette);
+          _reflect(masks, frame.palette, visible, coming: coming);
+      }
+      _season(uniforms, part, turn, nightfall);
+      uniforms.light(
+        light,
+        masks.mountainRect,
+        gap: meadowLightVignetteGap(visible),
+        rays: live ? light.rays : 0,
+      );
+    }
+  }
+
+  void draw(Canvas canvas, MeadowMasks masks, Rect area) {
+    for (final MeadowBackgroundPart part in MeadowBackgroundPart.values) {
+      drawPart(canvas, part, masks, area);
+    }
+  }
+
+  Rect areaOf(MeadowBackgroundPart part, MeadowMasks masks) => switch (part) {
+    MeadowBackgroundPart.sky => skyRect(masks),
+    MeadowBackgroundPart.land => landRect(masks),
+  };
+
+  void drawPart(
+    Canvas canvas,
+    MeadowBackgroundPart part,
+    MeadowMasks masks,
+    Rect area,
+  ) {
+    final Rect drawn = areaOf(part, masks).intersect(area);
+    if (drawn.isEmpty) {
       return;
     }
-    uniforms.vec4('uFrame', pixel, 0, 0, 0);
-    _mountainPalette(uniforms, masks, frame.palette);
-    switch (part) {
-      case MeadowBackgroundPart.sky:
-        _skyPalette(uniforms, masks, frame);
-      case MeadowBackgroundPart.land:
-        _lakePalette(uniforms, frame.palette);
-        _reflect(masks, frame.palette);
-    }
-    _season(uniforms, part, frame.season, meadowNightfall(frame.palette));
-    uniforms.light(
-      light,
-      masks.mountainRect,
-      gap: meadowLightVignetteGap(visible),
-    );
     canvas.drawRect(
-      area,
+      drawn,
       Paint()
-        ..shader = uniforms.shader
+        ..shader = _uniformsOf(part).shader
         ..isAntiAlias = false,
+    );
+  }
+
+  void paintClouds(
+    Canvas canvas, {
+    required MeadowMasks masks,
+    required MeadowFrame frame,
+    required Rect visible,
+  }) {
+    final MeadowPalette palette = frame.palette;
+    final List<MeadowAtlasSlot> slots = masks.cloudSlots;
+    meadowBindSamplers(_clouds.shader, <Image>[
+      masks.clouds,
+      masks.mountainBase,
+    ]);
+    _clouds
+      ..colour('uTop', palette.cloudTop)
+      ..colour('uBottom', palette.cloudBottom)
+      ..rect('uMountainRect', masks.mountainRect)
+      ..rect('uVignetteGap', meadowLightVignetteGap(visible))
+      ..vignette();
+    for (int i = 0; i < slots.length; i++) {
+      final Rect rect = _cloudRect(masks, frame, i);
+      final Rect area = rect.intersect(visible);
+      if (area.isEmpty) {
+        continue;
+      }
+      final MeadowCloud cloud = terrain.sky.clouds[i];
+      _clouds
+        ..rect('uRect', rect)
+        ..rect('uSource', slots[i].source)
+        ..vec4(
+          'uSheet',
+          masks.clouds.width.toDouble(),
+          masks.clouds.height.toDouble(),
+          cloud.gradientTop,
+          cloud.gradientBottom,
+        );
+      canvas.drawRect(
+        area,
+        Paint()
+          ..shader = _clouds.shader
+          ..isAntiAlias = false,
+      );
+    }
+  }
+
+  Rect? shootingArea(MeadowFrame frame) {
+    final ({double shift, double opacity}) shooting = _shooting(frame);
+    if (shooting.opacity <= meadowLightFaint) {
+      return null;
+    }
+    final Offset at = terrain.sky.shootingStar + _shootingLength;
+    final double cos = math.cos(_shootingLean);
+    final double sin = math.sin(_shootingLean);
+    final List<Offset> corners = <Offset>[
+      for (final double along in <double>[-_trailReach, _trailReach])
+        for (final double across in <double>[-_edge, _edge])
+          at +
+              Offset(
+                cos * (along + shooting.shift) - sin * across,
+                sin * (along + shooting.shift) + cos * across,
+              ),
+    ];
+    return Rect.fromLTRB(
+      corners.map((Offset corner) => corner.dx).reduce(math.min),
+      corners.map((Offset corner) => corner.dy).reduce(math.min),
+      corners.map((Offset corner) => corner.dx).reduce(math.max),
+      corners.map((Offset corner) => corner.dy).reduce(math.max),
+    );
+  }
+
+  MeadowShaderUniforms _uniformsOf(MeadowBackgroundPart part) => switch (part) {
+    MeadowBackgroundPart.sky => _sky,
+    MeadowBackgroundPart.land => _land,
+  };
+
+  double _starlight(MeadowPalette palette) =>
+      palette.starsOpacity > meadowLightFaint ? palette.starsOpacity : 0;
+
+  ({double shift, double opacity}) _shooting(MeadowFrame frame) {
+    final ({double shift, double opacity}) shooting = meadowShootingStar(
+      frame.animate ? frame.time : -meadowShootingDelay,
+    );
+    return (
+      shift: shooting.shift,
+      opacity: shooting.opacity * _starlight(frame.palette),
+    );
+  }
+
+  Rect _cloudRect(MeadowMasks masks, MeadowFrame frame, int index) {
+    final MeadowCloud cloud = terrain.sky.clouds[index];
+    return masks.cloudSlots[index].rect.shift(
+      Offset(
+        meadowCloudDrift(
+          frame.now,
+          period: cloud.period,
+          phase: frame.phase(cloud.phase),
+        ),
+        0,
+      ),
     );
   }
 
@@ -305,7 +481,7 @@ class MeadowBackground {
   }
 
   void _bindLand(MeadowMasks masks) {
-    _reflected = null;
+    _dropReflections();
     meadowBindSamplers(_ridges.shader, <Image>[
       masks.mountainBase,
       masks.nearPack,
@@ -322,7 +498,6 @@ class MeadowBackground {
     final List<MeadowAtlasSlot> tiles = masks.waterSlots;
     _land
       ..rect('uGroundRect', masks.ground.rect)
-      ..rect('uReflectionRect', _reflectionRect(masks))
       ..vec4(
         'uWaterInfo',
         tiles.length.toDouble(),
@@ -356,11 +531,47 @@ class MeadowBackground {
     );
   }
 
-  void _reflect(MeadowMasks masks, MeadowPalette palette) {
-    if (_reflection != null && _reflected == palette) {
-      return;
+  void _reflect(
+    MeadowMasks masks,
+    MeadowPalette palette,
+    Rect visible, {
+    required bool coming,
+  }) {
+    final Rect lake = _reflectionRect(masks);
+    final Rect seen = Rect.fromLTRB(
+      math.max(lake.left, visible.left - _reflectionMargin),
+      lake.top,
+      math.min(lake.right, visible.right + _reflectionMargin),
+      lake.bottom,
+    );
+    final _Reflection? held = coming ? _comingReflection : _reflection;
+    final bool same = held != null && held.palette == palette;
+    final bool serves =
+        held != null && seen.width <= 0 ||
+        same && held.area.left <= seen.left && held.area.right >= seen.right;
+    final _Reflection reflection = serves
+        ? held
+        : _reflectionOf(masks, palette, same || seen.width <= 0 ? lake : seen);
+    if (!serves) {
+      held?.image.dispose();
+      if (coming) {
+        _comingReflection = reflection;
+      } else {
+        _reflection = reflection;
+      }
     }
-    final Rect strip = _reflectionRect(masks);
+    if (!identical(_mirrored, reflection)) {
+      _bindLandSampler(1, reflection.image);
+      _land.rect('uReflectionRect', reflection.area);
+      _mirrored = reflection;
+    }
+  }
+
+  _Reflection _reflectionOf(
+    MeadowMasks masks,
+    MeadowPalette palette,
+    Rect strip,
+  ) {
     _mountainPalette(_ridges, masks, palette);
     _ridges
       ..rect('uMountainRect', masks.mountainRect)
@@ -387,19 +598,15 @@ class MeadowBackground {
     final Image drawn = picture.toImageSync(width, height);
     _reflectionsMade++;
     picture.dispose();
-    _bindLandSampler(1, drawn);
-    _reflection?.dispose();
-    _reflection = drawn;
-    _reflected = palette;
+    return _Reflection(image: drawn, palette: palette, area: strip);
   }
 
   void _season(
     MeadowShaderUniforms uniforms,
     MeadowBackgroundPart part,
-    SeasonMoment moment,
+    MeadowSeasonTurn turn,
     double nightfall,
   ) {
-    final MeadowSeasonTurn turn = MeadowSeasonTurn(moment);
     if (turn.isPlain) {
       uniforms.vec4('uSeason', 0, 0, 0, 0);
       return;
@@ -410,7 +617,7 @@ class MeadowBackground {
       1,
       (seed % _seedSpread) / _seedScale,
       ((seed ~/ _seedSpread) % _seedSpread) / _seedScale,
-      moment.isSettled ? 0 : 1,
+      turn.moment.isSettled ? 0 : 1,
     );
     void shift(String name, MeadowSeasonShift shift) {
       for (int row = 0; row < 3; row++) {
@@ -468,10 +675,10 @@ class MeadowBackground {
   void _skyPalette(
     MeadowShaderUniforms uniforms,
     MeadowMasks masks,
-    MeadowFrame frame,
-  ) {
+    MeadowFrame frame, {
+    required bool live,
+  }) {
     final MeadowPalette palette = frame.palette;
-    final double now = frame.now;
     final MeadowSkyDressing sky = terrain.sky;
     uniforms
       ..colour('uSkyTop', palette.skyTop)
@@ -484,20 +691,14 @@ class MeadowBackground {
         meadowWarmGlowRadii.width,
         meadowWarmGlowRadii.height,
       );
-    final double stars = palette.starsOpacity > meadowLightFaint
-        ? palette.starsOpacity
-        : 0;
     uniforms.vec4(
       'uMilky',
       sky.milkyWayAngle * _degrees,
       palette.milkyOpacity > meadowLightFaint ? palette.milkyOpacity : 0,
-      stars,
+      _starlight(palette),
       0,
     );
-    final ({double shift, double opacity}) shooting = meadowShootingStar(
-      frame.animate ? frame.time : -meadowShootingDelay,
-    );
-    final double trail = shooting.opacity * stars;
+    final ({double shift, double opacity}) shooting = _shooting(frame);
     final Offset at = sky.shootingStar + _shootingLength;
     uniforms
       ..vec4(
@@ -505,7 +706,7 @@ class MeadowBackground {
         at.dx,
         at.dy,
         shooting.shift,
-        trail > meadowLightFaint ? trail : 0,
+        live && shooting.opacity > meadowLightFaint ? shooting.opacity : 0,
       )
       ..vec4('uSun', palette.sunPosition.dx, palette.sunPosition.dy, 0, 0)
       ..colour('uSunColour', palette.sunColour)
@@ -523,20 +724,13 @@ class MeadowBackground {
     final List<MeadowAtlasSlot> clouds = masks.cloudSlots;
     uniforms.vec4(
       'uCloudInfo',
-      clouds.length.toDouble(),
+      live ? clouds.length.toDouble() : 0,
       masks.clouds.width.toDouble(),
       masks.clouds.height.toDouble(),
       0,
     );
     for (int i = 0; i < clouds.length; i++) {
-      final MeadowCloud cloud = sky.clouds[i];
-      final double drift = meadowCloudDrift(
-        now,
-        period: cloud.period,
-        phase: frame.phase(cloud.phase),
-      );
-      final Rect rect = clouds[i].rect.shift(Offset(drift, 0));
-      uniforms.rectElement('uCloudRect', i, rect);
+      uniforms.rectElement('uCloudRect', i, _cloudRect(masks, frame, i));
     }
   }
 

@@ -62,26 +62,27 @@ class MeadowFrame {
   final String? caption;
   final SeasonMoment season;
 
-  MeadowFrame withPalette(MeadowPalette palette) => MeadowFrame(
-    palette: palette,
-    viewport: viewport,
-    time: time,
-    animate: animate,
-    growthPoint: growthPoint,
-    mode: mode,
-    heaviest: heaviest,
-    bees: bees,
-    butterflies: butterflies,
-    fireflies: fireflies,
-    growAnimated: growAnimated,
-    reveals: reveals,
-    highlight: highlight,
-    previousHighlight: previousHighlight,
-    highlightSince: highlightSince,
-    spot: spot,
-    caption: caption,
-    season: season,
-  );
+  MeadowFrame withPalette(MeadowPalette palette, {SeasonMoment? season}) =>
+      MeadowFrame(
+        palette: palette,
+        viewport: viewport,
+        time: time,
+        animate: animate,
+        growthPoint: growthPoint,
+        mode: mode,
+        heaviest: heaviest,
+        bees: bees,
+        butterflies: butterflies,
+        fireflies: fireflies,
+        growAnimated: growAnimated,
+        reveals: reveals,
+        highlight: highlight,
+        previousHighlight: previousHighlight,
+        highlightSince: highlightSince,
+        spot: spot,
+        caption: caption,
+        season: season ?? this.season,
+      );
 
   double get now => animate ? time : 0;
 

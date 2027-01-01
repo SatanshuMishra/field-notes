@@ -16,6 +16,8 @@ const int _corners = (_cells + 1) * (_cells + 1);
 const int _mostCorners = 65535;
 const int _firstCorners = 1024;
 const int _rimsPerStep = 24;
+const double _reachMargin = 8;
+const double _reachShare = 0.3;
 
 final Uint16List _grid = meadowGridIndices(_cells, _cells, 1);
 
@@ -23,6 +25,7 @@ final Uint16List _grid = meadowGridIndices(_cells, _cells, 1);
 class MeadowPlantPose {
   const MeadowPlantPose({
     required this.look,
+    required this.light,
     required this.placement,
     required this.grown,
     required this.opacity,
@@ -30,6 +33,7 @@ class MeadowPlantPose {
   });
 
   final MeadowLitPlant look;
+  final MeadowLight light;
   final RSTransform placement;
   final double grown;
   final double opacity;
@@ -73,6 +77,12 @@ class MeadowLitPlant {
     sprite.source.width * _rest.scos,
     sprite.source.height * _rest.scos,
   );
+
+  late final Rect _reach = _area.inflate(
+    _reachMargin + _area.longestSide * _reachShare,
+  );
+
+  bool isIn(Rect visible) => _reach.overlaps(visible);
 
   Int32List coloursIn(MeadowLight light) {
     _light = _litBy(light);
@@ -209,7 +219,6 @@ class MeadowPlantMesh {
     List<MeadowPlantPose> shown, {
     required int first,
     required int end,
-    required MeadowLight light,
     required Paint paint,
   }) {
     for (int i = first; i < end; i++) {
@@ -221,9 +230,9 @@ class MeadowPlantMesh {
       }
       _reserve(corners, _grid.length + (rim?.indices.length ?? 0));
       if (rim != null) {
-        _addSnow(pose, rim, pose.look.snowIn(light));
+        _addSnow(pose, rim, pose.look.snowIn(pose.light));
       }
-      _addPlant(pose, pose.look.coloursIn(light));
+      _addPlant(pose, pose.look.coloursIn(pose.light));
     }
     _flush(canvas, paint);
   }

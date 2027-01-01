@@ -118,7 +118,9 @@ vec4 seasonGround(vec4 c, vec2 p) {
         tinted,
         shifted(rgb, uGroundTo[0], uGroundTo[1], uGroundTo[2]),
         groundTurn(orderAt(lying(p), kGroundCell)));
-    snowed = snowTurn(orderAt(lying(p) + vec2(31.0, 17.0), kSnowCell));
+    if (uSnow.x + uSnow.y > 0.0) {
+      snowed = snowTurn(orderAt(lying(p) + vec2(31.0, 17.0), kSnowCell));
+    }
   }
   float snow = mix(uSnow.x, uSnow.y, snowed);
   if (snow > 0.0) {
@@ -202,7 +204,7 @@ void main() {
   vec4 c = water(p);
   if (c.a < 0.999 && within(p, uGroundRect) > 0.0) {
     vec4 ground = texture(uGround, unitIn(p, uGroundRect));
-    if (uSeason.x > 0.5) {
+    if (uSeason.x > 0.5 && ground.a > 0.0) {
       ground = seasonGround(ground, p);
     }
     c = over(ground, c);

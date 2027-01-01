@@ -12,6 +12,7 @@ import 'package:field_notes/features/garden/engine/meadow_lit_plant.dart';
 import 'package:field_notes/features/garden/engine/meadow_masks.dart';
 import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/engine/meadow_season_art.dart';
+import 'package:field_notes/features/garden/engine/meadow_item_lights.dart';
 import 'package:field_notes/features/garden/engine/meadow_snow_rim.dart';
 import 'package:field_notes/features/garden/engine/meadow_vertex_batch.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
@@ -44,6 +45,8 @@ const double _ringRadiusX = 3.1;
 const double _ringRadiusY = 0.72;
 const double _ringLift = 1.2;
 const double _ringStroke = 0.7;
+const double _ringReach = 2;
+const double _markEdge = 1;
 const double _ringAlpha = 0.75;
 const double _dropletAlpha = 0.9;
 const double _puffAlpha = 0.55;
@@ -200,9 +203,25 @@ class MeadowSprites {
     _litPieces.clear();
   }
 
-  void beginFrame() {
+  void beginFrame(Rect visible) {
     _mistUsed = 0;
+    _visible = visible;
   }
+
+  Rect _visible = Rect.zero;
+
+  Rect _feetOf(MeadowFallMasks fall) => Rect.fromCenter(
+    center: Offset(fall.fall.footX, fall.fall.base + _ringLift),
+    width: fall.fall.footWidth * _ringRadiusX * 2 * _ringReach,
+    height: fall.fall.footWidth * _ringRadiusY * 2 * _ringReach,
+  ).expandToInclude(fall.pool.rect).expandToInclude(fall.body.rect);
+
+  late final Rect fallFeet = masks.falls
+      .map(_feetOf)
+      .fold(
+        Rect.zero,
+        (Rect all, Rect foot) => all.isEmpty ? foot : all.expandToInclude(foot),
+      );
 
   void paintFalls(
     Canvas canvas,
@@ -217,6 +236,9 @@ class MeadowSprites {
     }
     for (int i = 0; i < falls.length; i++) {
       final MeadowFallMasks fall = falls[i];
+      if (!_feetOf(fall).overlaps(_visible)) {
+        continue;
+      }
       final MeadowShaderUniforms body = _fallShaders[i];
       meadowBindSamplers(body.shader, <ui.Image>[
         masks.farPack,
@@ -344,6 +366,9 @@ class MeadowSprites {
       ..clipPath(_water);
     for (final _Mark mark in marks) {
       final double? stroke = mark.stroke;
+      if (!mark.oval.inflate((stroke ?? 0) + _markEdge).overlaps(_visible)) {
+        continue;
+      }
       final Color colour = light
           .at(mark.oval.center)
           .onColour(mark.colour)
@@ -396,12 +421,16 @@ class MeadowSprites {
     }
   }
 
-  void paintItems(Canvas canvas, MeadowFrame frame, MeadowLight light) {
-    final MeadowSeasonTurn turn = MeadowSeasonTurn(frame.season);
+  void paintItems(
+    Canvas canvas,
+    MeadowFrame frame,
+    MeadowLight light,
+    MeadowItemLights lights,
+  ) {
     for (final MeadowItem item in order.itemsFor(frame.heaviest)) {
       switch (item) {
         case MeadowGrassItem(:final MeadowGrassMasks band):
-          _paintGrass(canvas, frame, band, light, turn);
+          _paintGrass(canvas, frame, band, lights);
         case MeadowSlabItem(:final MeadowSlabMasks slab):
           final int index = _slabIndex[slab] ?? 0;
           for (int i = 0; i < slab.pieces.length; i++) {
@@ -410,10 +439,13 @@ class MeadowSprites {
               meadowSlabPart + index * meadowSlabStride + i,
               rim: slab.rims[i],
             );
+            final MeadowItemLight lit = lights.of(index + i);
+            final MeadowSeasonTurn turn = lit.turn;
             piece.draw(
               canvas,
-              light,
+              lit.light,
               shaderOf: _imageShader,
+              visible: _visible,
               shift: turn.isPlain
                   ? MeadowSeasonShift.identity
                   : turn.foliageAt(piece.order),
@@ -423,11 +455,11 @@ class MeadowSprites {
             );
           }
         case MeadowPlantRun(:final List<MeadowPlant> run):
-          _paintPlants(canvas, frame, run, light, turn);
+          _paintPlants(canvas, frame, run, lights);
         case MeadowPocketItem(:final MeadowMistPocket pocket):
           _paintPocket(canvas, frame, pocket, light);
         case MeadowSpruceItem(:final MeadowSpruceMask spruce):
-          _paintSpruce(canvas, frame, spruce, light, turn);
+          _paintSpruce(canvas, frame, spruce, lights);
       }
     }
   }
@@ -583,6 +615,9 @@ class MeadowSprites {
     required double stop,
     required double opacity,
   }) {
+    if (!box.overlaps(_visible)) {
+      return;
+    }
     if (_mistUsed == _mistShaders.length) {
       final MeadowShaderUniforms uniforms = MeadowShaderUniforms(
         _lightProgram.zeroedShader(),
@@ -691,8 +726,7 @@ class MeadowSprites {
     Canvas canvas,
     MeadowFrame frame,
     MeadowGrassMasks band,
-    MeadowLight light,
-    MeadowSeasonTurn turn,
+    MeadowItemLights lights,
   ) {
     final int index = _grassIndex[band] ?? 0;
     final Float64List? shear = band.band.animated
@@ -703,10 +737,13 @@ class MeadowSprites {
         band.pieces[i],
         meadowGrassPart + index * _grassStride + i,
       );
+      final MeadowItemLight lit = lights.of(index + i);
+      final MeadowSeasonTurn turn = lit.turn;
       piece.draw(
         canvas,
-        light,
+        lit.light,
         shaderOf: _imageShader,
+        visible: _visible,
         opacity: turn.isPlain ? 1 : turn.grassOpacityAt(piece.order),
         shift: turn.isPlain
             ? MeadowSeasonShift.identity
@@ -744,9 +781,10 @@ class MeadowSprites {
     Canvas canvas,
     MeadowFrame frame,
     MeadowSpruceMask spruce,
-    MeadowLight light,
-    MeadowSeasonTurn turn,
+    MeadowItemLights lights,
   ) {
+    final MeadowItemLight lit = lights.of(meadowSprucePart);
+    final MeadowSeasonTurn turn = lit.turn;
     final int day = spruce.spruce.day;
     if (frame.growthPoint <= day) {
       return;
@@ -767,8 +805,9 @@ class MeadowSprites {
     );
     piece.draw(
       canvas,
-      light,
+      lit.light,
       shaderOf: _imageShader,
+      visible: _visible,
       opacity: opacity,
       snow: turn.isPlain
           ? 0
@@ -842,11 +881,10 @@ class MeadowSprites {
     Canvas canvas,
     MeadowFrame frame,
     List<MeadowPlant> run,
-    MeadowLight light,
-    MeadowSeasonTurn turn,
+    MeadowItemLights lights,
   ) {
     final List<MeadowPlantPose> shown = <MeadowPlantPose>[
-      for (final MeadowPlant plant in run) ?_poseOf(frame, plant, turn),
+      for (final MeadowPlant plant in run) ?_poseOf(frame, plant, lights),
     ];
     int first = 0;
     while (first < shown.length) {
@@ -865,7 +903,6 @@ class MeadowSprites {
           shown,
           first: first,
           end: end,
-          light: light,
           paint: Paint()
             ..shader = _imageShader(image)
             ..color = Color.fromRGBO(0, 0, 0, opacity),
@@ -878,7 +915,7 @@ class MeadowSprites {
   MeadowPlantPose? _poseOf(
     MeadowFrame frame,
     MeadowPlant plant,
-    MeadowSeasonTurn turn,
+    MeadowItemLights lights,
   ) {
     final ({double scale, double opacity})? grown = meadowPlantShown(
       frame,
@@ -895,8 +932,13 @@ class MeadowSprites {
       rim: rims[plant.dayIndex],
       order: seasonOrder(terrain.seed, meadowBloomPart + plant.dayIndex),
     );
+    if (!look.isIn(_visible)) {
+      return null;
+    }
+    final MeadowItemLight lit = lights.of(plant.dayIndex);
     return MeadowPlantPose(
       look: look,
+      light: lit.light,
       placement: atlas.placement(
         sprite,
         rotation: _swayOf(frame, plant),
@@ -904,12 +946,12 @@ class MeadowSprites {
       ),
       grown: grown.scale,
       opacity: (grown.opacity.clamp(0.0, 1.0) * 255).roundToDouble() / 255,
-      snow: turn.isPlain
+      snow: lit.turn.isPlain
           ? 0
           : meadowBloomSnowDepth *
                 plant.scale *
                 grown.scale *
-                turn.restingSnowAt(look.order),
+                lit.turn.restingSnowAt(look.order),
     );
   }
 

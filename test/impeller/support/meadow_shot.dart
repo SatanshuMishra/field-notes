@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:field_notes/features/garden/engine/meadow_engine.dart';
 import 'package:field_notes/features/garden/engine/meadow_frame.dart';
+import 'package:field_notes/features/garden/engine/meadow_kept_background.dart';
 import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
@@ -63,10 +64,13 @@ class MeadowShot {
     double time = 0,
     int growthPoint = 0,
     SeasonMoment season = const SeasonMoment.settled(Season.summer),
+    MeadowScreen? screen,
+    Offset origin = Offset.zero,
+    double shift = 0,
   }) async {
     final PictureRecorder recorder = PictureRecorder();
     engine.paint(
-      Canvas(recorder),
+      Canvas(recorder)..translate(origin.dx, origin.dy),
       box,
       MeadowFrame(
         palette: MeadowPalette.from(
@@ -74,13 +78,18 @@ class MeadowShot {
           morning: false,
           heavyShare: year.heavyShare,
         ),
-        viewport: viewport,
+        viewport: MeadowViewport(
+          scale: viewport.scale,
+          offset: viewport.offset + Offset(shift, 0),
+          pan: viewport.pan - shift / viewport.scale,
+        ),
         time: time,
         animate: time > 0,
         growthPoint: growthPoint,
         mode: MeadowSceneMode.full,
         season: season,
       ),
+      screen: screen,
     );
     final Picture picture = recorder.endRecording();
     final Image image = picture.toImageSync(

@@ -471,7 +471,7 @@ class MeadowMasks {
 
   void _packWaterTops() {
     final List<_Frame> frames = _frames.water;
-    final List<Rect> sources = _stacked(frames);
+    final List<Rect> sources = _shelved(frames);
     _waterSlots = List<MeadowAtlasSlot>.unmodifiable(<MeadowAtlasSlot>[
       for (int i = 0; i < frames.length; i++)
         MeadowAtlasSlot(rect: frames[i].rect, source: sources[i]),
@@ -1384,6 +1384,34 @@ List<Rect> _stacked(List<_Frame> frames) {
       ),
     );
     top += frame.height + meadowAtlasPad;
+  }
+  return List<Rect>.unmodifiable(sources);
+}
+
+List<Rect> _shelved(List<_Frame> frames) {
+  final int widest = frames
+      .map((_Frame frame) => frame.width)
+      .fold(0, math.max);
+  final List<Rect> sources = <Rect>[];
+  int left = meadowAtlasPad;
+  int top = meadowAtlasPad;
+  int shelf = 0;
+  for (final _Frame frame in frames) {
+    if (left + frame.width > meadowAtlasPad + widest) {
+      left = meadowAtlasPad;
+      top += shelf + meadowAtlasPad;
+      shelf = 0;
+    }
+    sources.add(
+      Rect.fromLTWH(
+        left.toDouble(),
+        top.toDouble(),
+        frame.width.toDouble(),
+        frame.height.toDouble(),
+      ),
+    );
+    left += frame.width + meadowAtlasPad;
+    shelf = math.max(shelf, frame.height);
   }
   return List<Rect>.unmodifiable(sources);
 }

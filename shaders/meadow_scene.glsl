@@ -291,7 +291,10 @@ vec4 seasonRock(vec4 c, vec2 p, bool patches) {
   float snowed = 0.0;
   if (uSeason.w > 0.5) {
     float order = patches ? slopeOrder(p, height, step(0.5, near)) : height;
-    float grove = patches ? mix(orderAt(p, kRockCell), height, kRockFall) : height;
+    float grove = height;
+    if (patches && forest.y * (uForest.x + uForest.y) > 0.0) {
+      grove = mix(orderAt(p, kRockCell), height, kRockFall);
+    }
     float melting = step(uSnow.w * uSnowLine.y + 0.001, uSnow.z * uSnowLine.x);
     tinted = mix(tinted, shifted(rgb, uRockTo[0], uRockTo[1], uRockTo[2]), groundTurn(order));
     golden = groundTurn(grove);
@@ -321,7 +324,7 @@ vec4 fogBand(vec2 p) {
 vec4 seasonedMountains(vec4 bare, vec2 p, bool patches) {
   vec4 c = bare;
   if (within(p, uMountainRect) > 0.0) {
-    if (uSeason.x > 0.5) {
+    if (uSeason.x > 0.5 && c.a > 0.0) {
       c = seasonRock(c, p, patches);
     }
     c = over(c, fogBand(p));

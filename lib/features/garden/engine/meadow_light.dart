@@ -153,6 +153,11 @@ class MeadowLight {
       _shinesLike(other) &&
       ((rays - other.rays).abs() < _tintTolerance || !_raysTouch(area));
 
+  bool castsLike(MeadowLight other) =>
+      sun == other.sun &&
+      sunColour == other.sunColour &&
+      raysGlowAlpha == other.raysGlowAlpha;
+
   bool _shinesLike(MeadowLight other) =>
       night == other.night &&
       nightCentre == other.nightCentre &&

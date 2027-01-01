@@ -55,6 +55,8 @@ void main() {
           meadowReflectionAsset,
           meadowReflectionVectors,
         ),
+        clouds: await _withLeftovers(meadowCloudsAsset, meadowCloudsVectors),
+        rays: await _withLeftovers(meadowRaysAsset, meadowRaysVectors),
       );
       final MeadowYear year = meadowLeapYear();
       final int seed = meadowSeed(meadowStageKey, 2028);

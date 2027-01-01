@@ -150,9 +150,11 @@ flutter:
     - CHANGELOG.md
 
   shaders:
+    - shaders/meadow_clouds.frag
     - shaders/meadow_falls.frag
     - shaders/meadow_land.frag
     - shaders/meadow_light.frag
+    - shaders/meadow_rays.frag
     - shaders/meadow_reflection.frag
     - shaders/meadow_sky.frag
 

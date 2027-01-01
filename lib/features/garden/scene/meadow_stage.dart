@@ -17,6 +17,7 @@ import 'package:field_notes/design/tokens/typography.dart';
 import 'package:field_notes/domain/settings/season_pick.dart';
 import 'package:field_notes/features/garden/engine/meadow_engine.dart';
 import 'package:field_notes/features/garden/engine/meadow_frame.dart';
+import 'package:field_notes/features/garden/engine/meadow_kept_background.dart';
 import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/model/garden_motion.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
@@ -220,6 +221,7 @@ class MeadowStageState extends State<MeadowStage>
   MeadowPrograms? _programs;
   MeadowFrame? _lastFrame;
   SharedBackdropState? _backdrop;
+  late final MeadowScreen _screen = MeadowScreen(_place);
 
   @visibleForTesting
   int get debugImageBytes =>
@@ -776,7 +778,31 @@ class MeadowStageState extends State<MeadowStage>
     }
   }
 
+  bool get _rolls => switch (_platform) {
+    TargetPlatform.android || TargetPlatform.iOS => true,
+    _ => false,
+  };
+
+  MeadowPlacement? _place() {
+    final RenderObject? box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached) {
+      return null;
+    }
+    final List<double> at = box.getTransformTo(null).storage;
+    final double scale = at[0];
+    final bool upright =
+        scale > 0 && at[5] == scale && at[1] == 0 && at[4] == 0;
+    return upright
+        ? (
+            ratio: scale * _ratio,
+            origin: Offset(at[12], at[13]) * _ratio,
+            rolls: _rolls,
+          )
+        : null;
+  }
+
   void _drop(_SceneImages scene) {
+    scene.engine.release(_screen);
     _scenes.release(scene.key, scene);
   }
 
@@ -1329,7 +1355,7 @@ class MeadowStageState extends State<MeadowStage>
     if (identical(scene, _scene)) {
       _lastFrame = frame;
     }
-    return _EnginePainter(engine: scene.engine, frame: frame);
+    return _EnginePainter(engine: scene.engine, frame: frame, screen: _screen);
   }
 
   Widget _tooltip(
@@ -1730,14 +1756,19 @@ class _Build {
 }
 
 class _EnginePainter extends CustomPainter {
-  const _EnginePainter({required this.engine, required this.frame});
+  const _EnginePainter({
+    required this.engine,
+    required this.frame,
+    required this.screen,
+  });
 
   final MeadowEngine engine;
   final MeadowFrame frame;
+  final MeadowScreen screen;
 
   @override
   void paint(Canvas canvas, Size size) {
-    engine.paint(canvas, size, frame);
+    engine.paint(canvas, size, frame, screen: screen);
   }
 
   @override

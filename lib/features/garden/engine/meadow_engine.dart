@@ -4,6 +4,8 @@ import 'dart:ui';
 import 'package:field_notes/features/garden/engine/meadow_atlas.dart';
 import 'package:field_notes/features/garden/engine/meadow_background.dart';
 import 'package:field_notes/features/garden/engine/meadow_frame.dart';
+import 'package:field_notes/features/garden/engine/meadow_item_lights.dart';
+import 'package:field_notes/features/garden/engine/meadow_kept_background.dart';
 import 'package:field_notes/features/garden/engine/meadow_light.dart';
 import 'package:field_notes/features/garden/engine/meadow_lit_plant.dart';
 import 'package:field_notes/features/garden/engine/meadow_masks.dart';
@@ -24,12 +26,21 @@ abstract interface class MeadowDrawingLayer {
 
   int get reflectionsMade;
 
-  void draw(Canvas canvas, MeadowFrame frame, MeadowLight light, Rect visible);
+  void draw(
+    Canvas canvas,
+    MeadowFrame frame,
+    MeadowLight Function(MeadowFrame frame) lightOf,
+    Rect visible,
+    MeadowScreen? screen,
+  );
+
+  void release(MeadowScreen screen);
 
   void dispose();
 }
 
 const int _everyPlantByte = 9007199254740991;
+const int _unseenAfter = 12;
 
 class MeadowEngine {
   MeadowEngine({
@@ -113,7 +124,12 @@ class MeadowEngine {
     while (step()) {}
   }
 
-  void paint(Canvas canvas, Size size, MeadowFrame given) {
+  void paint(
+    Canvas canvas,
+    Size size,
+    MeadowFrame given, {
+    MeadowScreen? screen,
+  }) {
     if (_disposed) {
       return;
     }
@@ -135,12 +151,6 @@ class MeadowEngine {
       canvas.restore();
       return;
     }
-    final MeadowLight light = MeadowLight(
-      palette: frame.palette,
-      now: frame.now,
-      landTop: _masks.mountainRect.top,
-      land: _landAt,
-    );
     (_layer ??= _CanvasLayer(
       terrain: _terrain,
       plants: _plants,
@@ -149,9 +159,11 @@ class MeadowEngine {
       rims: _rims,
       creatures: creatures,
       programs: programs,
-    )).draw(canvas, frame, light, visible);
+    )).draw(canvas, frame, _lightOf, visible, screen);
     canvas.restore();
   }
+
+  void release(MeadowScreen screen) => _layer?.release(screen);
 
   void dispose() {
     if (_disposed) {
@@ -165,6 +177,13 @@ class MeadowEngine {
     _creatures?.dispose();
     _creatures = null;
   }
+
+  MeadowLight _lightOf(MeadowFrame frame) => MeadowLight(
+    palette: frame.palette,
+    now: frame.now,
+    landTop: _masks.mountainRect.top,
+    land: _landAt,
+  );
 
   double _landAt(Offset point) {
     final Rect rect = _masks.mountainRect;
@@ -189,8 +208,10 @@ class _CanvasLayer implements MeadowDrawingLayer {
          sky: programs.sky,
          land: programs.land,
          reflection: programs.reflection,
+         clouds: programs.clouds,
          terrain: terrain,
        ),
+       _rays = programs.rays,
        _sprites = MeadowSprites(
          terrain: terrain,
          plants: plants,
@@ -206,52 +227,141 @@ class _CanvasLayer implements MeadowDrawingLayer {
   final MeadowMasks _masks;
   final MeadowBackground _background;
   final MeadowSprites _sprites;
+  final MeadowProgram _rays;
+  final MeadowItemLights _lights = MeadowItemLights();
+  final Map<MeadowScreen, MeadowKeptBackground> _kept =
+      <MeadowScreen, MeadowKeptBackground>{};
+  final Map<MeadowScreen, int> _drawnAt = <MeadowScreen, int>{};
+  int _draws = 0;
 
   @override
-  int get heldBytes => _background.heldBytes;
+  int get heldBytes => _kept.values.fold(
+    _background.heldBytes,
+    (int sum, MeadowKeptBackground kept) => sum + kept.heldBytes,
+  );
 
   @override
   int get reflectionsMade => _background.reflectionsMade;
 
   @override
-  void draw(Canvas canvas, MeadowFrame frame, MeadowLight light, Rect visible) {
+  void draw(
+    Canvas canvas,
+    MeadowFrame frame,
+    MeadowLight Function(MeadowFrame frame) lightOf,
+    Rect visible,
+    MeadowScreen? screen,
+  ) {
     final List<double> transform = canvas.getTransform();
     final double pixel =
         1 /
         math.sqrt(transform[0] * transform[0] + transform[1] * transform[1]);
-    _sprites.beginFrame();
-    _background.paint(
-      canvas,
-      part: MeadowBackgroundPart.sky,
-      masks: _masks,
-      frame: frame,
-      light: light,
-      pixel: pixel,
-      visible: visible,
-    );
-    _sprites.paintFalls(canvas, frame, light, pixel);
-    _background.paint(
-      canvas,
-      part: MeadowBackgroundPart.land,
-      masks: _masks,
-      frame: frame,
-      light: light,
-      pixel: pixel,
-      visible: visible,
-    );
+    final MeadowPlacement? placement = frame.animate ? screen?.placement : null;
+    _forgetUnseen(screen);
+    final MeadowKeptBackground? kept = _keptFor(screen, placement);
+    _sprites.beginFrame(visible);
+    final MeadowLook look =
+        (placement == null
+            ? null
+            : kept?.paint(
+                canvas,
+                frame: frame,
+                lightOf: lightOf,
+                placement: placement,
+                pixel: pixel,
+                visible: visible,
+                falls: (MeadowLook look) =>
+                    _sprites.paintFalls(canvas, look.frame, look.light, pixel),
+                feet: _sprites.fallFeet,
+              )) ??
+        _paintWhole(
+          canvas,
+          (frame: frame, light: lightOf(frame)),
+          pixel,
+          visible,
+        );
+    final MeadowFrame shown = look.frame;
+    final MeadowLight light = look.light;
+    final MeadowItemLights lights = (kept?.lights ?? _lights)
+      ..take((
+        palette: shown.palette,
+        light: light,
+        turn: MeadowSeasonTurn(shown.season),
+      ), eased: placement?.rolls ?? false);
     _sprites
-      ..paintWaterMarks(canvas, frame, light)
-      ..paintMist(canvas, frame, light)
-      ..paintItems(canvas, frame, light)
-      ..paintFalling(canvas, frame, light)
-      ..paintFlyers(canvas, frame, light)
-      ..paintFireflies(canvas, frame, light)
-      ..paintSpot(canvas, frame, light)
-      ..paintCaption(canvas, frame);
+      ..paintWaterMarks(canvas, shown, light)
+      ..paintMist(canvas, shown, light)
+      ..paintItems(canvas, shown, light, lights)
+      ..paintFalling(canvas, shown, light)
+      ..paintFlyers(canvas, shown, light)
+      ..paintFireflies(canvas, shown, light)
+      ..paintSpot(canvas, shown, light)
+      ..paintCaption(canvas, shown);
+  }
+
+  void _forgetUnseen(MeadowScreen? screen) {
+    _draws++;
+    if (screen != null) {
+      _drawnAt[screen] = _draws;
+    }
+    _kept.forEach((MeadowScreen each, MeadowKeptBackground kept) {
+      if (_draws - (_drawnAt[each] ?? 0) == _unseenAfter) {
+        kept.forget();
+      }
+    });
+  }
+
+  MeadowKeptBackground? _keptFor(
+    MeadowScreen? screen,
+    MeadowPlacement? placement,
+  ) {
+    if (screen == null) {
+      return null;
+    }
+    if (placement == null) {
+      return _kept[screen]?..forget();
+    }
+    return _kept.putIfAbsent(
+      screen,
+      () => MeadowKeptBackground(
+        background: _background,
+        masks: _masks,
+        rays: _rays,
+      ),
+    );
+  }
+
+  MeadowLook _paintWhole(
+    Canvas canvas,
+    MeadowLook look,
+    double pixel,
+    Rect visible,
+  ) {
+    _background
+      ..prepare(
+        masks: _masks,
+        frame: look.frame,
+        light: look.light,
+        pixel: pixel,
+        visible: visible,
+      )
+      ..drawPart(canvas, MeadowBackgroundPart.sky, _masks, visible);
+    _sprites.paintFalls(canvas, look.frame, look.light, pixel);
+    _background.drawPart(canvas, MeadowBackgroundPart.land, _masks, visible);
+    return look;
+  }
+
+  @override
+  void release(MeadowScreen screen) {
+    _drawnAt.remove(screen);
+    _kept.remove(screen)?.dispose();
   }
 
   @override
   void dispose() {
+    for (final MeadowKeptBackground kept in _kept.values) {
+      kept.dispose();
+    }
+    _kept.clear();
     _background.dispose();
     _sprites.dispose();
   }

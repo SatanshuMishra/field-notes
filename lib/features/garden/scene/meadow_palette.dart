@@ -380,6 +380,20 @@ class MeadowPalette {
     captionColour,
   ];
 
+  bool isNear(MeadowPalette other, {double steps = 1}) {
+    if (identical(this, other)) {
+      return true;
+    }
+    final List<Object> mine = _values;
+    final List<Object> theirs = other._values;
+    for (int i = 0; i < mine.length; i++) {
+      if (!_near(mine[i], theirs[i], steps)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -390,3 +404,18 @@ class MeadowPalette {
   @override
   int get hashCode => Object.hashAll(_values);
 }
+
+const double _nearColour = 4 / 255;
+const double _nearShare = 0.04;
+const double _nearReach = 8;
+
+bool _near(Object a, Object b, double steps) => switch ((a, b)) {
+  (final Color a, final Color b) =>
+    (a.r - b.r).abs() <= _nearColour * steps &&
+        (a.g - b.g).abs() <= _nearColour * steps &&
+        (a.b - b.b).abs() <= _nearColour * steps &&
+        (a.a - b.a).abs() <= _nearColour * steps,
+  (final Offset a, final Offset b) => (a - b).distance <= _nearReach * steps,
+  (final double a, final double b) => (a - b).abs() <= _nearShare * steps,
+  _ => a == b,
+};

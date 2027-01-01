@@ -9,7 +9,27 @@ import 'package:field_notes/features/garden/engine/meadow_snow_rim.dart';
 import 'package:flutter/foundation.dart';
 
 const double _litCell = 48;
+const double _swayReach = 24;
 const BlendMode meadowTintMode = BlendMode.dstATop;
+
+typedef _Columns = ({int first, int end});
+
+_Columns _columnsIn(Rect rect, int columns, Rect? visible) {
+  if (visible == null) {
+    return (first: 0, end: columns);
+  }
+  final double width = rect.width / columns;
+  return (
+    first: ((visible.left - _swayReach - rect.left) / width).floor().clamp(
+      0,
+      columns,
+    ),
+    end: ((visible.right + _swayReach - rect.left) / width).ceil().clamp(
+      0,
+      columns,
+    ),
+  );
+}
 
 class MeadowLitPiece {
   MeadowLitPiece(
@@ -46,7 +66,12 @@ class MeadowLitPiece {
     MeadowSeasonShift shift = MeadowSeasonShift.identity,
     double snow = 0,
     Float64List? matrix,
+    Rect? visible,
   }) {
+    final _Columns columns = _columnsIn(piece.rect, _columns, visible);
+    if (columns.first >= columns.end) {
+      return;
+    }
     canvas.save();
     if (matrix != null) {
       canvas.transform(matrix);
@@ -55,9 +80,9 @@ class MeadowLitPiece {
       _snow?.draw(canvas, light, opacity, snow, piece.rect);
     }
     if (shift.isIdentity) {
-      _mesh.draw(canvas, light, opacity, shaderOf(piece.image));
+      _mesh.draw(canvas, light, opacity, shaderOf(piece.image), columns);
     } else {
-      _cells.draw(canvas, light, opacity, shift);
+      _cells.draw(canvas, light, opacity, shift, columns);
     }
     canvas.restore();
   }
@@ -86,6 +111,7 @@ class _LitCells {
   MeadowLight? _light;
   MeadowSeasonShift? _shift;
   double _opacity = 1;
+  _Columns _seen = (first: 0, end: 0);
   List<MeadowTint> _tints = const <MeadowTint>[];
   List<_LitSpan> _spans = const <_LitSpan>[];
 
@@ -94,15 +120,19 @@ class _LitCells {
     MeadowLight light,
     double opacity,
     MeadowSeasonShift shift,
+    _Columns seen,
   ) {
-    final bool relit = _light?.shadesLike(light, piece.rect) != true;
-    final List<MeadowTint> tints = relit ? _tintsIn(light) : _tints;
+    final bool moved = seen != _seen;
+    _seen = seen;
+    final bool relit = moved || _light?.shadesLike(light, piece.rect) != true;
+    final List<MeadowTint> tints = relit ? _tintsIn(light, seen) : _tints;
     final bool same =
+        !moved &&
         opacity == _opacity &&
         (identical(shift, _shift) || shift == _shift) &&
         (!relit || _sameTints(tints));
     if (!same) {
-      _spans = _spansOf(tints, opacity, shift);
+      _spans = _spansOf(tints, seen, opacity, shift);
       _tints = tints;
       _shift = shift;
       _opacity = opacity;
@@ -127,13 +157,13 @@ class _LitCells {
     return true;
   }
 
-  List<MeadowTint> _tintsIn(MeadowLight light) {
+  List<MeadowTint> _tintsIn(MeadowLight light, _Columns seen) {
     final Rect rect = piece.rect;
     final double width = rect.width / columns;
     final double height = rect.height / rows;
     return List<MeadowTint>.unmodifiable(<MeadowTint>[
       for (int row = 0; row < rows; row++)
-        for (int column = 0; column < columns; column++)
+        for (int column = seen.first; column < seen.end; column++)
           light.onLand(
             Offset(
               rect.left + width * (column + 0.5),
@@ -145,26 +175,38 @@ class _LitCells {
 
   List<_LitSpan> _spansOf(
     List<MeadowTint> tints,
+    _Columns seen,
     double opacity,
     MeadowSeasonShift shift,
   ) {
+    final int across = seen.end - seen.first;
     if (tints.every((MeadowTint tint) => tint.sameAs(tints.first))) {
       return <_LitSpan>[
-        _span(0, columns, 0, rows, tints.first, opacity, shift),
+        _span(seen.first, seen.end, 0, rows, tints.first, opacity, shift),
       ];
     }
     final List<_LitSpan> spans = <_LitSpan>[];
     for (int row = 0; row < rows; row++) {
       int first = 0;
-      while (first < columns) {
-        final MeadowTint tint = tints[row * columns + first];
+      while (first < across) {
+        final MeadowTint tint = tints[row * across + first];
         int end = first + 1;
         while (joins &&
-            end < columns &&
-            tints[row * columns + end].sameAs(tint)) {
+            end < across &&
+            tints[row * across + end].sameAs(tint)) {
           end++;
         }
-        spans.add(_span(first, end, row, row + 1, tint, opacity, shift));
+        spans.add(
+          _span(
+            seen.first + first,
+            seen.first + end,
+            row,
+            row + 1,
+            tint,
+            opacity,
+            shift,
+          ),
+        );
         first = end;
       }
     }
@@ -216,22 +258,21 @@ class _LitMesh {
   MeadowLight? _light;
   Int32List? _colours;
   Vertices? _vertices;
-  late final Float32List _positions = _grid(
-    piece.rect.topLeft,
-    piece.rect.size,
-  );
-  late final Float32List _texture = _grid(
-    Offset.zero,
-    Size(piece.image.width.toDouble(), piece.image.height.toDouble()),
-  );
-  late final Uint16List _indices = meadowGridIndices(columns, rows, 1);
+  _Columns _seen = (first: 0, end: 0);
+  Float32List _positions = Float32List(0);
+  Float32List _texture = Float32List(0);
+  Uint16List _indices = Uint16List(0);
 
   void draw(
     Canvas canvas,
     MeadowLight light,
     double opacity,
     ImageShader shader,
+    _Columns seen,
   ) {
+    if (seen != _seen) {
+      _look(seen);
+    }
     canvas.drawVertices(
       _verticesIn(light),
       meadowTintMode,
@@ -245,6 +286,18 @@ class _LitMesh {
     _vertices?.dispose();
     _vertices = null;
     _light = null;
+    _colours = null;
+  }
+
+  void _look(_Columns seen) {
+    dispose();
+    _seen = seen;
+    _positions = _grid(piece.rect.topLeft, piece.rect.size);
+    _texture = _grid(
+      Offset.zero,
+      Size(piece.image.width.toDouble(), piece.image.height.toDouble()),
+    );
+    _indices = meadowGridIndices(seen.end - seen.first, rows, 1);
   }
 
   Vertices _verticesIn(MeadowLight light) {
@@ -273,7 +326,7 @@ class _LitMesh {
 
   Float32List _grid(Offset origin, Size size) => Float32List.fromList(<double>[
     for (int row = 0; row <= rows; row++)
-      for (int column = 0; column <= columns; column++) ...<double>[
+      for (int column = _seen.first; column <= _seen.end; column++) ...<double>[
         origin.dx + size.width * column / columns,
         origin.dy + size.height * row / rows,
       ],
