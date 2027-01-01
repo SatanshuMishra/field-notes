@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2027-01-01T00:15:29.214Z
+Updated: 2027-01-01T00:26:36.894Z
 Next ids: c7 D16 R10 S3
 
 ## Goal
@@ -18,11 +18,11 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 3e668ea7, assigned to the owner, with Auto-fix on and CI running; only the owner merges it. The full suite passes on this Mac except the four text pictures S2 explains. Speed was measured on this M4 Pro Mac only: 116 to 120 of 120 frames a second against 115 to 120 on main, and longest gaps of 57 ms against 168 ms, still over the 16.7 ms limit of check 5.15. No physical phone or Windows PC has run the final build.
+Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 3e668ea7, assigned to the owner, with Auto-fix on and CI running; only the owner merges it. The full suite passes on this Mac except the four text pictures S2 explains. Speed was measured on this M4 Pro Mac only: 116 to 120 of 120 frames a second against 115 to 120 on main, and longest gaps of 57 ms against 168 ms, still over the 16.7 ms limit of check 5.15. No physical phone or Windows PC has run the final build; the owner asked for a Note10+ test before merging, the phone is connected, and the test apps are being built from the worktrees phone-new and phone-main.
 
 ## Next step
 
-Read CI on pull request 442 at 3e668ea7 when Auto-fix reports a failure, and fix it on the branch. Once the owner merges it, tick c1, remove the worktrees under ~/.mitosis/fireplace/meadow-fixes, and time the meadow on the Note10+ if the owner connects it.
+Run the phone speed test on the Note10+ with run.py in the scratch phone folder, alternating phone-main and phone-new, then look at the seasons app on it, and tell the owner whether pull request 442 is good to merge.
 
 ## Decisions in force
 
@@ -48,5 +48,5 @@ Read CI on pull request 442 at 3e668ea7 when Auto-fix reports a failure, and fix
 
 - Spec files: docs/specs/meadow-engine-flutter-upgrade.md, .decisions.md, .record.json and .items.json in this repository
 - Run home: ~/.mitosis/fireplace/meadow-engine-flutter-upgrade
-- Fanout fixes: ~/.mitosis/fireplace/meadow-fixes holds the work items, agent rules, shader prototypes, check-metal.sh, worktrees and results; its base folder is main with the bench added, for before and after figures
+- Fanout fixes: ~/.mitosis/fireplace/meadow-fixes holds the work items, agent rules, shader prototypes, check-metal.sh, worktrees and results; its base folder is main with the bench added, for before and after figures, and phone-new and phone-main hold the phone speed test, lib/phone_bench.dart, under their own app ids
 - Interview history: the thread of the same slug in the logbook of /Users/satanshumishra/Documents/DevLabs/pipeline, where the session that ran the interview was started, holds the interview's state, risks R1 to R3 and where the investigation and prototype files are
