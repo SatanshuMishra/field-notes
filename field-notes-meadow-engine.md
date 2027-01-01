@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2027-01-01T08:46:59.477Z
+Updated: 2027-01-01T08:47:20.067Z
 Next ids: c7 D17 R11 S4
 
 ## Goal
@@ -22,7 +22,7 @@ Pull request 442 is merged and main equals the tested commit. No release holds i
 
 ## Next step
 
-Wait for the owner's choice under D16: tag and release main as it is (recommended), or make the glass change anyway. A release starts with the release notes pull request.
+Wait for the owner's choice under D16: prepare the release of main as it is (recommended; starts with the release notes pull request), repeat the third timed round after the owner restarts the Mac, or halve the glass copies anyway.
 
 ## Decisions in force
 
