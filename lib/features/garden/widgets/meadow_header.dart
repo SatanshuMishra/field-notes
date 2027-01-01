@@ -6,7 +6,7 @@ import 'package:field_notes/design/tokens/field_notes_colors.dart';
 import 'package:field_notes/design/tokens/typography.dart';
 import 'package:field_notes/features/garden/scene/meadow_view.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const String meadowBackLabel = 'Your meadow this year';
 const String meadowBackCompactLabel = 'This year';
@@ -162,17 +162,47 @@ class MeadowTitle extends StatelessWidget {
   }
 }
 
-class MeadowBackLink extends StatelessWidget {
+class MeadowBackLink extends StatefulWidget {
   const MeadowBackLink({super.key, required this.onPressed});
 
   final VoidCallback onPressed;
 
   @override
+  State<MeadowBackLink> createState() => _MeadowBackLinkState();
+}
+
+class _MeadowBackLinkState extends State<MeadowBackLink> {
+  final FocusNode _focus = FocusNode(debugLabel: 'meadow back link');
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.passthrough,
+      children: <Widget>[
+        _link(),
+        Positioned.fill(
+          child: MeadowFocusHalo(
+            focusNode: _focus,
+            borderRadius: _backLinkRadius,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _link() {
     return Pressable(
       label: meadowBackLabel,
       iconOnly: true,
-      onPressed: onPressed,
+      onPressed: widget.onPressed,
+      focusNode: _focus,
       surface: FocusRingSurface.dark,
       shape: HoverShape.circle,
       borderRadius: _backLinkRadius,

@@ -7,6 +7,7 @@ import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/notes/markdown/markdown.dart'
     show MdPhotoSize;
+import 'package:field_notes/domain/settings/season_pick.dart';
 import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/calendar/calendar.dart';
 import 'package:field_notes/features/calendar/widgets/calendar_chevron_button.dart';
@@ -20,6 +21,8 @@ import 'package:field_notes/features/garden/scene/meadow_stage.dart';
 import 'package:field_notes/features/garden/sky/sky_location.dart';
 import 'package:field_notes/features/garden/sky/sky_location_provider.dart';
 import 'package:field_notes/features/garden/sky/sky_time.dart';
+import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart'
+    show meadowSeasonButtonKey;
 import 'package:field_notes/features/garden/widgets/meadow_header.dart';
 import 'package:field_notes/features/search/find_desktop_page.dart';
 import 'package:field_notes/features/search/find_phone_page.dart';
@@ -34,7 +37,7 @@ import 'package:field_notes/features/today/today_mood_dock.dart';
 import 'package:field_notes/features/today/today_providers.dart';
 import 'package:field_notes/features/today/today_screen.dart';
 import 'package:field_notes/state/state.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,9 +68,11 @@ final int _nineThirty = _now.millisecondsSinceEpoch;
 DateTime _clock() => _now;
 
 final DateTime _skyNow = DateTime.utc(2026, 9, 25, 15, 30);
+final DateTime _skyNoon = DateTime.utc(2026, 9, 25, 18);
+final DateTime _firstSnowNoon = DateTime.utc(2026, 12, 2, 19);
 
-List<Override> _skyOverrides() => <Override>[
-  skyClockProvider.overrideWithValue(() => _skyNow),
+List<Override> _skyOverrides({DateTime? sky}) => <Override>[
+  skyClockProvider.overrideWithValue(() => sky ?? _skyNow),
   skyLocationProvider.overrideWith(
     (Ref ref) async =>
         resolveSkyLocation('America/Edmonton', const Duration(hours: -6)),
@@ -279,6 +284,8 @@ List<Override> _emptyShellOverrides() => <Override>[
 List<Override> _gardenOverrides({
   required List<Day> days,
   required List<String> journaled,
+  required SeasonPick season,
+  DateTime? sky,
 }) => <Override>[
   journaledDatesProvider.overrideWith(
     (Ref ref) => Stream<List<String>>.value(journaled),
@@ -288,9 +295,13 @@ List<Override> _gardenOverrides({
       for (final String date in journaled) date: 1,
     }),
   ),
-  settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+  settingsRepositoryProvider.overrideWithValue(
+    FakeSettingsRepository(
+      initial: AppSettings.defaults.copyWith(meadowSeasonPick: season),
+    ),
+  ),
   allDaysProvider.overrideWith((Ref ref) => Stream<List<Day>>.value(days)),
-  ..._skyOverrides(),
+  ..._skyOverrides(sky: sky),
 ];
 
 List<Override> _searchOverrides() => <Override>[
@@ -413,12 +424,19 @@ Future<void> _pumpGarden(
   A11yVariant variant, {
   required List<Day> days,
   required List<String> journaled,
+  SeasonPick season = SeasonPick.followsYear,
+  DateTime? sky,
 }) async {
   await _pumpApp(
     tester,
     variant,
     const Scaffold(body: GardenScreen()),
-    overrides: _gardenOverrides(days: days, journaled: journaled),
+    overrides: _gardenOverrides(
+      days: days,
+      journaled: journaled,
+      season: season,
+      sky: sky,
+    ),
   );
   await tester.pump();
   await tester.pump();
@@ -558,6 +576,30 @@ Future<void> _pumpGardenTab(WidgetTester tester, A11yVariant variant) async {
   await _waitForMeadow(tester);
 }
 
+A11yState _seasonGarden(String id, SeasonPick season, DateTime sky) =>
+    A11yState(
+      id: id,
+      pump: (WidgetTester tester, A11yVariant variant) async {
+        await _pumpGarden(
+          tester,
+          variant,
+          days: <Day>[
+            dayOf('2026-09-23'),
+            dayOf('2026-09-24', mood: Mood.grateful),
+          ],
+          journaled: const <String>['2026-09-23', '2026-09-24'],
+          season: season,
+          sky: sky,
+        );
+        await _waitForMeadow(tester);
+      },
+      proof: <A11yProof>[
+        A11yProof(find.byType(MeadowStage)),
+        A11yProof(find.byKey(meadowTimeButtonKey)),
+        A11yProof(find.byKey(meadowSeasonButtonKey)),
+      ],
+    );
+
 final A11yPumpBody _searchResults = _searchFor('peonies', show: true);
 
 final A11yPumpBody _searchNoMatch = _searchFor('zzz');
@@ -678,6 +720,9 @@ final List<A11yState> shellStates = <A11yState>[
       A11yProof(find.byKey(meadowDetailsButtonKey)),
     ],
   ),
+  _seasonGarden('a7-garden-spring', SeasonPick.spring, _skyNoon),
+  _seasonGarden('a7-garden-winter', SeasonPick.winter, _skyNoon),
+  _seasonGarden('a7-garden-first-snow', SeasonPick.followsYear, _firstSnowNoon),
   ...a11yInBothLayouts(
     id: 'a8-garden-phone',
     desktopId: 'a8-garden-sidebar',

@@ -2,11 +2,9 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:math' as math;
 
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart' show Theme;
+import 'package:material_ui/material_ui.dart' show Theme;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -16,14 +14,14 @@ import 'package:field_notes/design/tokens/palette.dart';
 import 'package:field_notes/design/tokens/shapes.dart';
 import 'package:field_notes/design/tokens/theme_context.dart';
 import 'package:field_notes/design/tokens/typography.dart';
+import 'package:field_notes/domain/settings/season_pick.dart';
+import 'package:field_notes/features/garden/engine/meadow_engine.dart';
+import 'package:field_notes/features/garden/engine/meadow_frame.dart';
+import 'package:field_notes/features/garden/engine/meadow_kept_background.dart';
+import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/model/garden_motion.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
-import 'package:field_notes/features/garden/render/meadow_creature_art.dart';
-import 'package:field_notes/features/garden/render/meadow_layers.dart';
 import 'package:field_notes/features/garden/render/meadow_motion.dart';
-import 'package:field_notes/features/garden/render/meadow_plant_atlas.dart';
-import 'package:field_notes/features/garden/render/meadow_rays.dart';
-import 'package:field_notes/features/garden/render/meadow_stage_painter.dart';
 import 'package:field_notes/features/garden/scene/meadow_ambience.dart';
 import 'package:field_notes/features/garden/scene/meadow_grass.dart';
 import 'package:field_notes/features/garden/scene/meadow_pacer.dart';
@@ -36,6 +34,8 @@ import 'package:field_notes/features/garden/scene/meadow_terrain.dart'
     hide MeadowRange;
 import 'package:field_notes/features/garden/scene/meadow_view.dart';
 import 'package:field_notes/features/garden/scene/meadow_world.dart';
+import 'package:field_notes/features/garden/season/season.dart';
+import 'package:field_notes/features/garden/season/season_player.dart';
 import 'package:field_notes/features/garden/sky/sky_scene.dart';
 
 const String meadowLoadingMessage = 'Growing your meadow…';
@@ -57,8 +57,8 @@ const Cubic meadowFocusPanCurve = Cubic(0.33, 0, 0.2, 1);
 const Duration _fadeIn = Duration(milliseconds: 300);
 const Duration _sharpenIn = Duration(milliseconds: 300);
 const Duration _behindWait = Duration(milliseconds: 1);
+const double meadowStageDefaultLatitude = 40;
 const int _frameFreeShare = 8;
-const int _unlimitedPlantBytes = 9007199254740991;
 const double _dragSlop = 5;
 const double _headReach = 5;
 const double _headSpread = 24;
@@ -74,13 +74,14 @@ const double _settleSeconds = 6;
 const double _settleStep = 1 / 20;
 const double _revealWindow = meadowRevealSeconds;
 const Color _hintFill = Color.fromRGBO(30, 24, 18, 0.5);
+const BorderRadius _hintRadius = BorderRadius.all(Radius.circular(20));
 const Color _hintInk = Color(0xFFFFFFFF);
 const Color _glassTipFill = Color.fromRGBO(28, 22, 16, 0.5);
 const Color _glassTipEdge = Color.fromRGBO(255, 250, 240, 0.24);
 const Color _glassTipHighlight = Color.fromRGBO(255, 255, 255, 0.14);
 const Color _glassTipInk = Color.fromRGBO(251, 243, 228, 1);
 const Color _glassTipSubInk = Color.fromRGBO(251, 243, 228, 0.8);
-const double _glassTipBlur = 16;
+const SharedBackdropLook meadowGlassTipLook = SharedBackdropLook(sigma: 16);
 const double _glassTipInset = 12;
 const BorderRadius _glassTipRadius = BorderRadius.all(Radius.circular(14));
 const List<BoxShadow> _glassTipShadows = <BoxShadow>[
@@ -120,6 +121,8 @@ class MeadowStage extends StatefulWidget {
     this.overlayBottom,
     this.panTo,
     this.pausesWhenInactive = true,
+    this.seasonPick = SeasonPick.followsYear,
+    this.latitude = meadowStageDefaultLatitude,
   });
 
   final MeadowYear year;
@@ -141,8 +144,16 @@ class MeadowStage extends StatefulWidget {
   final double? overlayBottom;
   final MeadowRange? panTo;
   final bool pausesWhenInactive;
+  final SeasonPick seasonPick;
+  final double latitude;
 
   int get resolvedGrowthPoint => growthPoint ?? year.limit;
+
+  DateTime get shownDay =>
+      DateTime.utc(year.year, 1, 1 + math.max(0, resolvedGrowthPoint - 1));
+
+  SeasonMoment get shownSeason =>
+      seasonShown(pick: seasonPick, day: shownDay, latitude: latitude);
 
   bool get covers => cover ?? (compact || mode == MeadowSceneMode.full);
 
@@ -160,6 +171,9 @@ class MeadowStageState extends State<MeadowStage>
   late final AnimationController _panMotion;
   late final AnimationController _sharpen;
   late final AppLifecycleListener _lifecycle;
+  late final SeasonPlayer _seasons;
+  late SeasonMoment _season;
+  late SeasonMoment _seasonTarget;
   final ValueNotifier<int> _frame = ValueNotifier<int>(0);
 
   int _generation = 0;
@@ -169,8 +183,6 @@ class MeadowStageState extends State<MeadowStage>
   _Build? _build;
   int _buildSteps = 0;
   int _buildFrames = 0;
-  int _recolourPieces = 0;
-  int _recolourFrames = 0;
   int _opening = 0;
   int _openingBatches = 0;
   int _openingWaited = 0;
@@ -206,6 +218,10 @@ class MeadowStageState extends State<MeadowStage>
   MeadowRange? _pendingPan;
   double _panFrom = 0;
   double _panTarget = 0;
+  MeadowPrograms? _programs;
+  MeadowFrame? _lastFrame;
+  SharedBackdropState? _backdrop;
+  late final MeadowScreen _screen = MeadowScreen(_place);
 
   @visibleForTesting
   int get debugImageBytes =>
@@ -223,13 +239,15 @@ class MeadowStageState extends State<MeadowStage>
   int get debugBuildFrames => _buildFrames;
 
   @visibleForTesting
-  int get debugRecolourPieces => _recolourPieces;
+  bool get debugIsRecolouring => false;
 
   @visibleForTesting
-  int get debugRecolourFrames => _recolourFrames;
+  MeadowEngine? get debugEngine => _scene?.engine;
 
   @visibleForTesting
-  bool get debugIsRecolouring => _recolouring(_scene);
+  MeadowFrame? get debugFrame => _lastFrame;
+
+  SeasonMoment get season => _season;
 
   @visibleForTesting
   int get debugOpeningBatches => _openingBatches;
@@ -267,6 +285,13 @@ class MeadowStageState extends State<MeadowStage>
   void initState() {
     super.initState();
     _palette = _paletteOf(widget);
+    _season = widget.shownSeason;
+    _seasonTarget = _season;
+    _seasons = SeasonPlayer(
+      vsync: this,
+      onMoment: _seasonMoved,
+      start: _season,
+    );
     _lifecycleState = WidgetsBinding.instance.lifecycleState;
     _awake = _isAwake(_lifecycleState, widget.pausesWhenInactive);
     _lifecycle = AppLifecycleListener(onStateChange: _lifecycleChanged);
@@ -292,7 +317,18 @@ class MeadowStageState extends State<MeadowStage>
     }
     _syncCover();
     _syncMotion();
+    if (_reducesMotion && _seasons.isTurning) {
+      _seasons.show(_seasonTarget, reduceMotion: true);
+    }
+    final SharedBackdropState? backdrop = SharedBackdrop.findOf(context);
+    if (!identical(backdrop, _backdrop)) {
+      _backdrop = backdrop;
+      _shadeGlass();
+    }
   }
+
+  bool get _reducesMotion =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   @override
   void didUpdateWidget(MeadowStage oldWidget) {
@@ -308,6 +344,7 @@ class MeadowStageState extends State<MeadowStage>
     }
     _syncPalette();
     _syncGrowth(oldWidget.resolvedGrowthPoint);
+    _syncSeason(oldWidget);
     if (oldWidget.highlight != widget.highlight) {
       _previousHighlight = oldWidget.highlight;
       _highlightSince = _time;
@@ -340,6 +377,7 @@ class MeadowStageState extends State<MeadowStage>
     _stepTimer = null;
     _pacer.leave(this);
     _lifecycle.dispose();
+    _seasons.dispose();
     _ticker.dispose();
     _panMotion.dispose();
     _sharpen.dispose();
@@ -358,8 +396,40 @@ class MeadowStageState extends State<MeadowStage>
     super.dispose();
   }
 
+  void _loadPrograms() {
+    if (_programs != null) {
+      return;
+    }
+    final MeadowPrograms? loaded = MeadowPrograms.loaded;
+    if (loaded != null) {
+      _programs = loaded;
+      return;
+    }
+    final int generation = _generation;
+    MeadowPrograms.load().then(
+      (MeadowPrograms programs) {
+        if (!mounted || generation != _generation) {
+          return;
+        }
+        _programs = programs;
+        _scheduleStep();
+      },
+      onError: (Object error, StackTrace stack) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'meadow stage',
+            context: ErrorDescription('while loading the meadow shaders'),
+          ),
+        );
+      },
+    );
+  }
+
   void _generate() {
     final int generation = ++_generation;
+    _loadPrograms();
     final MeadowYear year = widget.year;
     final int seed = widget.seed;
     final MeadowSceneKey key = MeadowSceneKey(seed: seed, year: year);
@@ -480,26 +550,6 @@ class MeadowStageState extends State<MeadowStage>
 
   void _run({required bool onFrame}) {
     final Duration frame = _frameInterval;
-    final _SceneImages? scene = _scene;
-    if (scene != null && _recolouring(scene)) {
-      if (_covered) {
-        _pacer.waitTurn(this, _takeTurn);
-        _scheduleStep();
-        return;
-      }
-      _redrawRays(scene.rays);
-      final MeadowPacer pacer = _pacer;
-      if (scene.layers.isRecolouring &&
-          pacer.snapshotRoom > 0 &&
-          !pacer.isBehind &&
-          pacer.takeFrame()) {
-        _sendPieces(scene.layers, frame);
-      }
-      if (_recolouring(scene) || _build != null || _wantsBuild) {
-        _scheduleStep();
-      }
-      return;
-    }
     final _ImageKey? wanted = _wanted();
     if (wanted != null && _leaving == null && _scene?.key != wanted) {
       final _SceneImages? shared = _scenes.acquire(wanted);
@@ -513,7 +563,7 @@ class MeadowStageState extends State<MeadowStage>
         return;
       }
       if (_build == null) {
-        _build = _Build(_scene == null ? wanted.within(_budget) : wanted);
+        _build = _Build(wanted);
         _buildSteps = 0;
         _buildFrames = 0;
         _opening++;
@@ -555,44 +605,7 @@ class MeadowStageState extends State<MeadowStage>
     return wanted != null && _leaving == null && _scene?.key != wanted;
   }
 
-  bool get _hasWork => _recolouring(_scene) || _build != null;
-
-  bool _recolouring(_SceneImages? scene) =>
-      scene != null && (scene.layers.isRecolouring || scene.rays.isRecolouring);
-
-  void _redrawRays(MeadowRays rays) {
-    if (!rays.isRecolouring || _pacer.snapshotRoom == 0) {
-      return;
-    }
-    while (rays.isRecolouring && _pacer.snapshotRoom > 0) {
-      rays.step();
-    }
-    _frame.value++;
-  }
-
-  void _sendPieces(MeadowLayers shown, Duration frame) {
-    final MeadowPacer pacer = _pacer;
-    final int started = pacer.nowMicros();
-    final MeadowBatch batch = pacer.begin(MeadowWork.piece, frame: frame);
-    int drawn = 0;
-    try {
-      while (shown.isRecolouring &&
-          pacer.snapshotRoom > 0 &&
-          MeadowPacer.keepBuilding(
-            spent: Duration(microseconds: pacer.nowMicros() - started),
-            advanced: drawn,
-            frame: frame,
-          )) {
-        shown.step();
-        drawn++;
-        _recolourPieces++;
-      }
-    } finally {
-      pacer.end(batch, steps: drawn);
-    }
-    _recolourFrames++;
-    _frame.value++;
-  }
+  bool get _hasWork => _build != null;
 
   void _sendBuild(_Build running, Duration frame, {required bool onFrame}) {
     final MeadowPacer pacer = _pacer;
@@ -607,22 +620,19 @@ class MeadowStageState extends State<MeadowStage>
     _buildFrames++;
     int advances = 0;
     int steps = 0;
-    int pieces = 0;
     _Advance advanced = _Advance.step;
     try {
       do {
         _buildSteps++;
         advances++;
-        advanced = running.advance(_palette);
+        advanced = running.advance();
         if (advanced != _Advance.created) {
           steps++;
         }
-        if (advanced == _Advance.piece) {
-          pieces++;
-        }
       } while (advanced != _Advance.finished &&
-          advanced != _Advance.layersBuilt &&
-          (allowed == null ? pacer.snapshotRoom > 0 : steps < allowed) &&
+          (allowed == null
+              ? pacer.snapshotRoom > 0 && steps < MeadowPacer.snapshotsPerGap
+              : steps < allowed) &&
           running.nextWork == kind &&
           MeadowPacer.keepBuilding(
             spent: Duration(microseconds: pacer.nowMicros() - started),
@@ -636,18 +646,14 @@ class MeadowStageState extends State<MeadowStage>
         answered: (Duration? cost) => _openingAnswered(opening, cost),
       );
     }
-    if (pieces > 0) {
-      _recolourPieces += pieces;
-      _recolourFrames++;
-    }
     if (advanced != _Advance.finished) {
       _scheduleStep();
       return;
     }
     _build = null;
-    final _SceneImages next = _share(running.finish());
+    final _SceneImages next = _scenes.share(running.key, running.finish());
     _show(next);
-    if (_recolouring(next) || _wantsBuild) {
+    if (_wantsBuild) {
       _scheduleStep();
     }
   }
@@ -670,16 +676,9 @@ class MeadowStageState extends State<MeadowStage>
       return false;
     }
     final Duration frame = _frameInterval;
-    final _SceneImages? scene = _scene;
     final _Build? running = _build;
     bool sent = false;
-    if (scene != null && _recolouring(scene)) {
-      _redrawRays(scene.rays);
-      if (scene.layers.isRecolouring && _pacer.snapshotRoom > 0) {
-        _sendPieces(scene.layers, frame);
-        sent = true;
-      }
-    } else if (running != null && _pacer.snapshotRoom > 0) {
+    if (running != null && _pacer.snapshotRoom > 0) {
       _sendBuild(running, frame, onFrame: true);
       sent = true;
     }
@@ -698,8 +697,6 @@ class MeadowStageState extends State<MeadowStage>
     if (covered) {
       return;
     }
-    _scene?.layers.recolour(_palette);
-    _scene?.rays.recolour(_palette);
     if (_hasWork) {
       _scheduleStep();
     }
@@ -709,11 +706,16 @@ class MeadowStageState extends State<MeadowStage>
     final _Geometry? geometry = _geometry;
     final Size? box = _box;
     final TargetPlatform? platform = _platform;
-    if (geometry == null || box == null || platform == null) {
+    final MeadowPrograms? programs = _programs;
+    if (geometry == null ||
+        box == null ||
+        platform == null ||
+        programs == null) {
       return null;
     }
     return _ImageKey(
       geometry: geometry,
+      programs: programs,
       density: meadowSceneDensity(
         box: box,
         devicePixelRatio: _ratio,
@@ -723,20 +725,12 @@ class MeadowStageState extends State<MeadowStage>
     );
   }
 
-  _Budget get _budget => widget.mode == MeadowSceneMode.full
-      ? (layers: meadowLayerBudget, plants: meadowPlantSpriteBudget)
-      : (layers: meadowLayerPageBudget, plants: meadowPlantSpritePageBudget);
-
   void _show(_SceneImages next) {
     final _SceneImages? previous = _scene;
     final _SceneImages? leaving = _leaving;
     final bool sameGeometry =
         previous != null && identical(previous.key.geometry, next.key.geometry);
     final bool crossfade = sameGeometry && !_ticker.muted;
-    if (next.shared && !_covered) {
-      next.layers.recolour(_palette);
-      next.rays.recolour(_palette);
-    }
     setState(() {
       _scene = next;
       _leaving = crossfade ? previous : null;
@@ -784,18 +778,32 @@ class MeadowStageState extends State<MeadowStage>
     }
   }
 
-  _SceneImages _share(_SceneImages scene) =>
-      scene.shared ? _scenes.share(scene.key, scene) : scene;
+  bool get _rolls => switch (_platform) {
+    TargetPlatform.android || TargetPlatform.iOS => true,
+    _ => false,
+  };
 
-  bool _heldElsewhere(_SceneImages scene) =>
-      scene.shared && _scenes.holdersOf(scene.key) > 1;
+  MeadowPlacement? _place() {
+    final RenderObject? box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached) {
+      return null;
+    }
+    final List<double> at = box.getTransformTo(null).storage;
+    final double scale = at[0];
+    final bool upright =
+        scale > 0 && at[5] == scale && at[1] == 0 && at[4] == 0;
+    return upright
+        ? (
+            ratio: scale * _ratio,
+            origin: Offset(at[12], at[13]) * _ratio,
+            rolls: _rolls,
+          )
+        : null;
+  }
 
   void _drop(_SceneImages scene) {
-    if (scene.shared) {
-      _scenes.release(scene.key, scene);
-    } else {
-      scene.dispose();
-    }
+    scene.engine.release(_screen);
+    _scenes.release(scene.key, scene);
   }
 
   void _settleAmbience() {
@@ -819,15 +827,6 @@ class MeadowStageState extends State<MeadowStage>
       return;
     }
     _palette = next;
-    final _SceneImages? scene = _scene;
-    if (scene != null && !(_covered && _heldElsewhere(scene))) {
-      scene.layers.recolour(next);
-      scene.rays.recolour(next);
-    }
-    _build?.recolour(next);
-    if (_recolouring(_scene)) {
-      _scheduleStep();
-    }
     if (!_animate) {
       _ambience?.step(
         0,
@@ -857,6 +856,30 @@ class MeadowStageState extends State<MeadowStage>
     }
     _syncTargets();
   }
+
+  void _syncSeason(MeadowStage oldWidget) {
+    final SeasonMoment target = widget.shownSeason;
+    final bool picked = oldWidget.seasonPick != widget.seasonPick;
+    if (!picked && target == _seasonTarget) {
+      return;
+    }
+    _seasonTarget = target;
+    _seasons.show(
+      target,
+      reduceMotion: _reducesMotion || (!picked && !_seasons.isTurning),
+    );
+  }
+
+  void _seasonMoved(SeasonMoment moment) {
+    if (moment == _season) {
+      return;
+    }
+    _season = moment;
+    _frame.value++;
+    _shadeGlass();
+  }
+
+  void _shadeGlass() => _backdrop?.shadeScene(seasonGlassShade(_season));
 
   void _syncTargets() {
     final _Geometry? geometry = _scene?.key.geometry;
@@ -1188,7 +1211,7 @@ class MeadowStageState extends State<MeadowStage>
           : MouseCursor.defer,
       child: FadeTransition(
         opacity: _fade,
-        child: RepaintBoundary(
+        child: SharedBackdropSource(
           child: ListenableBuilder(
             listenable: _frame,
             builder: (BuildContext context, Widget? child) {
@@ -1285,7 +1308,7 @@ class MeadowStageState extends State<MeadowStage>
     };
   }
 
-  MeadowStagePainter _painter(
+  _EnginePainter _painter(
     _SceneImages scene,
     MeadowViewport viewport,
     _Hit? hit,
@@ -1293,15 +1316,9 @@ class MeadowStageState extends State<MeadowStage>
     final _Geometry geometry = scene.key.geometry;
     final MeadowAmbience? ambience = _ambience;
     final int growthPoint = widget.resolvedGrowthPoint;
-    return MeadowStagePainter(
-      layers: scene.layers,
-      layersRevision: scene.layers.revision,
-      atlas: scene.atlas,
-      creatures: scene.creatures,
-      rays: scene.rays,
-      raysRevision: scene.rays.revision,
-      terrain: geometry.terrain,
-      plants: geometry.plants,
+    final SeasonMoment season = _season;
+    final SeasonLife life = seasonLife(season, night: _palette.fireflies > 0);
+    final MeadowFrame frame = MeadowFrame(
       palette: _palette,
       viewport: viewport,
       time: _time,
@@ -1309,9 +1326,19 @@ class MeadowStageState extends State<MeadowStage>
       growthPoint: growthPoint,
       mode: widget.mode,
       heaviest: geometry.year.heaviest,
-      bees: ambience?.bees ?? const <MeadowFlyerPose>[],
-      butterflies: ambience?.butterflies ?? const <MeadowFlyerPose>[],
-      fireflies: ambience?.fireflies ?? const <MeadowFireflyPose>[],
+      bees: meadowCreatureShare(
+        ambience?.bees ?? const <MeadowFlyerPose>[],
+        life.bees,
+      ),
+      butterflies: meadowCreatureShare(
+        ambience?.butterflies ?? const <MeadowFlyerPose>[],
+        life.butterflies,
+      ),
+      fireflies: meadowCreatureShare(
+        ambience?.fireflies ?? const <MeadowFireflyPose>[],
+        life.fireflies,
+      ),
+      season: season,
       growAnimated: widget.growAnimated,
       reveals: _reveals,
       highlight: widget.highlight,
@@ -1325,6 +1352,10 @@ class MeadowStageState extends State<MeadowStage>
         mode: widget.mode,
       ),
     );
+    if (identical(scene, _scene)) {
+      _lastFrame = frame;
+    }
+    return _EnginePainter(engine: scene.engine, frame: frame, screen: _screen);
   }
 
   Widget _tooltip(
@@ -1375,19 +1406,23 @@ class MeadowHintPill extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: _hintFill,
-        borderRadius: BorderRadius.all(Radius.circular(20)),
+        borderRadius: _hintRadius,
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Text(
-          text,
-          maxLines: 1,
-          softWrap: false,
-          style: TextStyle(
-            fontFamily: TypographyTokens.sans,
-            fontSize: fontSize,
-            fontWeight: FontWeight.w600,
-            color: _hintInk,
+      child: SceneShade(
+        color: _hintFill.withValues(alpha: 1),
+        borderRadius: _hintRadius,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: Text(
+            text,
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              fontFamily: TypographyTokens.sans,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w600,
+              color: _hintInk,
+            ),
           ),
         ),
       ),
@@ -1409,19 +1444,19 @@ class MeadowGlassTip extends StatelessWidget {
         shadows: _glassTipShadows,
         borderRadius: _glassTipRadius,
       ),
-      child: ClipRRect(
+      child: SharedBackdropPane(
         borderRadius: _glassTipRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: _glassTipBlur,
-            sigmaY: _glassTipBlur,
+        look: meadowGlassTipLook,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: _glassTipFill,
+            border: edge,
+            borderRadius: _glassTipRadius,
           ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: _glassTipFill,
-              border: edge,
-              borderRadius: _glassTipRadius,
-            ),
+          child: SceneShade(
+            color: _glassTipFill.withValues(alpha: 1),
+            borderRadius: _glassTipRadius,
+            inset: glassBorderWidth,
             child: CustomPaint(
               painter: GlassHighlightPainter(
                 color: _glassTipHighlight,
@@ -1639,166 +1674,105 @@ class _Geometry {
   MeadowSceneKey get cacheKey => MeadowSceneKey(seed: seed, year: year);
 }
 
-typedef _Budget = ({int layers, int plants});
-
 class _ImageKey {
-  const _ImageKey({required this.geometry, required this.density, this.budget});
+  const _ImageKey({
+    required this.geometry,
+    required this.programs,
+    required this.density,
+  });
 
   final _Geometry geometry;
+  final MeadowPrograms programs;
   final double density;
-  final _Budget? budget;
-
-  _ImageKey get sharp => _ImageKey(geometry: geometry, density: density);
-
-  _ImageKey within(_Budget budget) =>
-      _ImageKey(geometry: geometry, density: density, budget: budget);
 
   @override
   bool operator ==(Object other) =>
       other is _ImageKey &&
       identical(other.geometry, geometry) &&
-      other.density == density &&
-      other.budget == budget;
+      identical(other.programs, programs) &&
+      other.density == density;
 
   @override
-  int get hashCode => Object.hash(identityHashCode(geometry), density, budget);
+  int get hashCode => Object.hash(
+    identityHashCode(geometry),
+    identityHashCode(programs),
+    density,
+  );
 }
 
 class _SceneImages {
-  const _SceneImages({
-    required this.key,
-    required this.layers,
-    required this.atlas,
-    required this.creatures,
-    required this.rays,
-  });
+  const _SceneImages({required this.key, required this.engine});
 
   final _ImageKey key;
-  final MeadowLayers layers;
-  final MeadowPlantAtlas atlas;
-  final MeadowCreatureArt creatures;
-  final MeadowRays rays;
+  final MeadowEngine engine;
 
-  bool get shared => key.budget == null;
-
-  int get imageBytes =>
-      layers.imageBytes +
-      atlas.imageBytes +
-      creatures.imageBytes +
-      rays.imageBytes;
+  int get imageBytes => engine.heldBytes;
 
   void dispose() {
-    layers.dispose();
-    atlas.dispose();
-    creatures.dispose();
-    rays.dispose();
+    engine.dispose();
   }
 }
 
-enum _Advance { created, step, layersBuilt, piece, finished }
+enum _Advance { created, step, finished }
 
 class _Build {
   _Build(this.key);
 
   final _ImageKey key;
-  MeadowLayers? _layers;
-  MeadowPlantAtlas? _atlas;
-  MeadowCreatureArt? _creatures;
-  MeadowRays? _rays;
+  MeadowEngine? _engine;
 
-  int get imageBytes =>
-      (_layers?.imageBytes ?? 0) +
-      (_atlas?.imageBytes ?? 0) +
-      (_creatures?.imageBytes ?? 0) +
-      (_rays?.imageBytes ?? 0);
+  int get imageBytes => _engine?.heldBytes ?? 0;
 
   MeadowWork get nextWork {
-    final MeadowLayers? layers = _layers;
-    if (layers == null || !layers.isBuilt) {
+    final MeadowEngine? engine = _engine;
+    if (engine == null || !engine.ready) {
       return MeadowWork.layers;
-    }
-    if (!layers.isReady) {
-      return MeadowWork.piece;
-    }
-    final MeadowPlantAtlas? atlas = _atlas;
-    if (atlas == null || !atlas.isReady) {
-      return MeadowWork.plants;
     }
     return MeadowWork.finish;
   }
 
-  _Advance advance(MeadowPalette palette) {
-    final _Geometry geometry = key.geometry;
-    final _Budget? budget = key.budget;
-    final MeadowLayers? layers = _layers;
-    if (layers == null) {
-      _layers = MeadowLayers(
+  _Advance advance() {
+    final MeadowEngine? engine = _engine;
+    if (engine == null) {
+      final _Geometry geometry = key.geometry;
+      _engine = MeadowEngine(
         terrain: geometry.terrain,
+        plants: geometry.plants,
         grass: geometry.grass,
-        density: budget == null
-            ? key.density
-            : MeadowLayers.fitDensity(
-                terrain: geometry.terrain,
-                grass: geometry.grass,
-                density: key.density,
-                maxBytes: budget.layers,
-              ),
-      )..recolour(palette);
-      return _Advance.created;
-    }
-    if (!layers.isBuilt) {
-      layers.step();
-      return layers.isBuilt ? _Advance.layersBuilt : _Advance.step;
-    }
-    if (!layers.isReady) {
-      layers.step();
-      return _Advance.piece;
-    }
-    final MeadowPlantAtlas? atlas = _atlas;
-    if (atlas == null) {
-      _atlas = MeadowPlantAtlas(
-        geometry.plants,
         density: key.density,
-        maxBytes: budget?.plants ?? _unlimitedPlantBytes,
+        programs: key.programs,
+        handDrawn: true,
       );
       return _Advance.created;
     }
-    if (!atlas.isReady) {
-      atlas.step();
-      return _Advance.step;
-    }
-    if (_creatures == null) {
-      _creatures = MeadowCreatureArt.build(density: key.density);
-      return _Advance.step;
-    }
-    final MeadowRays rays = _rays ??= MeadowRays(palette);
-    rays.step();
-    return rays.isReady ? _Advance.finished : _Advance.step;
+    return engine.step() ? _Advance.step : _Advance.finished;
   }
 
-  void recolour(MeadowPalette palette) {
-    _layers?.recolour(palette);
-    _rays?.recolour(palette);
-  }
-
-  _SceneImages finish() {
-    final MeadowLayers layers = _layers!;
-    final MeadowPlantAtlas atlas = _atlas!;
-    final bool sharp =
-        layers.density == key.density && atlas.density == key.density;
-    return _SceneImages(
-      key: sharp ? key.sharp : key,
-      layers: layers,
-      atlas: atlas,
-      creatures: _creatures!,
-      rays: _rays!,
-    );
-  }
+  _SceneImages finish() => _SceneImages(key: key, engine: _engine!);
 
   void dispose() {
-    _layers?.dispose();
-    _atlas?.dispose();
-    _creatures?.dispose();
-    _rays?.dispose();
+    _engine?.dispose();
   }
+}
+
+class _EnginePainter extends CustomPainter {
+  const _EnginePainter({
+    required this.engine,
+    required this.frame,
+    required this.screen,
+  });
+
+  final MeadowEngine engine;
+  final MeadowFrame frame;
+  final MeadowScreen screen;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    engine.paint(canvas, size, frame, screen: screen);
+  }
+
+  @override
+  bool shouldRepaint(_EnginePainter oldDelegate) =>
+      !identical(oldDelegate.engine, engine) ||
+      !identical(oldDelegate.frame, frame);
 }

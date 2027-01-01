@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:field_notes/app/app.dart';
 import 'package:field_notes/app/shell/app_shell.dart';
 import 'package:field_notes/app/shell/shell_destination.dart';
-import 'package:field_notes/features/garden/render/meadow_stage_painter.dart';
 import 'package:field_notes/features/garden/scene/meadow_scene_density.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage.dart';
 import 'package:field_notes/features/garden/sky/sky_location.dart';
@@ -12,7 +11,7 @@ import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/today/today_providers.dart';
 import 'package:field_notes/state/shell_navigation.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -87,19 +86,6 @@ MeadowStageState? _readyStage(WidgetTester tester) {
   return null;
 }
 
-List<MeadowStagePainter> _painters(WidgetTester tester) {
-  return <MeadowStagePainter>[
-    for (final CustomPaint paint in tester.widgetList<CustomPaint>(
-      find.descendant(
-        of: find.byType(MeadowStage, skipOffstage: false),
-        matching: find.byType(CustomPaint, skipOffstage: false),
-      ),
-    ))
-      if (paint.painter is MeadowStagePainter)
-        paint.painter! as MeadowStagePainter,
-  ];
-}
-
 double _screenDensity(WidgetTester tester) {
   final MeadowStage stage = tester.widget<MeadowStage>(
     find.byType(MeadowStage, skipOffstage: false).last,
@@ -113,12 +99,9 @@ double _screenDensity(WidgetTester tester) {
 }
 
 bool _isSharp(WidgetTester tester) {
-  final List<MeadowStagePainter> painters = _painters(tester);
-  if (painters.length != 1) {
-    return false;
-  }
-  return painters.single.layers.density >=
-      _screenDensity(tester) * _densityTolerance;
+  final double? density = _readyStage(tester)?.debugSceneDensity;
+  return density != null &&
+      density >= _screenDensity(tester) * _densityTolerance;
 }
 
 Future<bool> _until(

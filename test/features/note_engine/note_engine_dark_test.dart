@@ -16,7 +16,7 @@ import 'package:field_notes/features/note_engine/render/note_view.dart';
 import 'package:field_notes/features/note_engine/render/photo_figure.dart';
 import 'package:field_notes/features/note_engine/render/render_note_view.dart';
 import 'package:field_notes/features/note_engine/toolbars/table_toolbar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/theme_harness.dart';

@@ -12,7 +12,7 @@ import 'package:field_notes/features/note_engine/layout/note_layout.dart';
 import 'package:field_notes/features/note_engine/projection/active_line.dart';
 import 'package:field_notes/features/note_engine/projection/atomic_objects.dart';
 import 'package:field_notes/features/note_engine/projection/visible_text.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/text_input_messages.dart';

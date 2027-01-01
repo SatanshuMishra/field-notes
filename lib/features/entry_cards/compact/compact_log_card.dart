@@ -12,7 +12,7 @@ import 'package:field_notes/domain/repositories/journal_repository.dart';
 import 'package:field_notes/features/today/today_providers.dart'
     show todayVideoPlayerFactoryProvider;
 import 'package:field_notes/state/state.dart' show journalRepositoryProvider;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart'

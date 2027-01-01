@@ -4,7 +4,7 @@ import 'package:field_notes/design/settings_fields/settings_text_field.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/features/sync/ui/pairing_word_fields.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const Size _phone = Size(384, 832);

@@ -2,7 +2,7 @@ import 'package:field_notes/app/shell/shell_content.dart';
 import 'package:field_notes/app/shell/shell_destination.dart';
 import 'package:field_notes/features/calendar/calendar.dart';
 import 'package:field_notes/features/today/today.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/page_opacity.dart';

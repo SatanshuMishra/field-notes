@@ -23,7 +23,7 @@ import 'package:field_notes/features/today/today.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
 import 'package:field_notes/state/shell_navigation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +31,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../app/support/app_shell_harness.dart';
 import '../day_detail/support/day_detail_harness.dart' show FakeMediaResolver;
 import '../sound/support/fake_sound_player.dart';
+import '../../support/tooltip_finder.dart';
 
 const Size _phone = Size(384, 832);
 const double _statusBar = 34;
@@ -361,9 +362,9 @@ void main() {
         openedToday: openedToday,
       );
 
-      expect(find.byTooltip('Previous month'), findsOneWidget);
-      expect(find.byTooltip('Jump to a month'), findsOneWidget);
-      expect(find.byTooltip('Next month'), findsOneWidget);
+      expect(findTooltip('Previous month'), findsOneWidget);
+      expect(findTooltip('Jump to a month'), findsOneWidget);
+      expect(findTooltip('Next month'), findsOneWidget);
       expect(_thisMonth, findsNothing);
       _expectMonth('July 2026');
 

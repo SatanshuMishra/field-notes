@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:field_notes/design/icons/meadow_glyphs.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:field_notes/app/shell/window_chrome.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
@@ -9,9 +10,11 @@ import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/hover_style.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
+import 'package:field_notes/domain/settings/season_pick.dart';
 import 'package:field_notes/features/garden/model/meadow_time_of_day.dart';
 import 'package:field_notes/features/garden/widgets/garden_header.dart';
 import 'package:field_notes/features/garden/widgets/garden_view.dart';
+import 'package:field_notes/features/garden/widgets/meadow_dock_fit.dart';
 import 'package:field_notes/features/garden/widgets/meadow_details_panel.dart';
 import 'package:field_notes/features/garden/widgets/meadow_focus_stepper.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
@@ -76,6 +79,7 @@ class MeadowDesktopPage extends StatefulWidget {
 class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
   final LayerLink _yearLink = LayerLink();
   final LayerLink _timeLink = LayerLink();
+  final LayerLink _seasonLink = LayerLink();
   final OverlayPortalController _dropUps = OverlayPortalController();
 
   @override
@@ -91,6 +95,12 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
   );
 
   void _close() => _chrome.onPopover(MeadowPopover.none);
+
+  void _closeSeasonMenuLeftBehind() {
+    if (mounted && _chrome.popover == MeadowPopover.season) {
+      _close();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +127,7 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
             fit: StackFit.expand,
             children: <Widget>[
               const ColoredBox(color: meadowLoadingBackdrop),
-              Positioned.fill(child: chrome.scene),
+              Positioned.fill(child: chrome.scene()),
               const Positioned(
                 left: 0,
                 right: 0,
@@ -211,7 +221,7 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
   Widget _dock(MeadowStudyParts? parts) {
     final MeadowChrome chrome = _chrome;
     final Widget? clock = chrome.clock;
-    final List<Widget> items = <Widget>[
+    final List<Widget> lead = <Widget>[
       CompositedTransformTarget(
         link: _yearLink,
         child: MeadowDockPill(
@@ -241,6 +251,8 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
           ),
         ),
       ] else ...<Widget>[parts.play, parts.replay],
+    ];
+    final List<Widget> tail = <Widget>[
       const _Divider(),
       _DockRound(
         key: meadowDetailsButtonKey,
@@ -281,9 +293,22 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            for (int index = 0; index < items.length; index++) ...<Widget>[
+            for (int index = 0; index < lead.length; index++) ...<Widget>[
               if (index > 0) const SizedBox(width: _dockGap),
-              items[index],
+              lead[index],
+            ],
+            Flexible(
+              child: _SeasonDockControl(
+                link: _seasonLink,
+                pick: chrome.seasonPick,
+                open: chrome.popover == MeadowPopover.season,
+                onPressed: () => _toggle(MeadowPopover.season),
+                onLeftOpen: _closeSeasonMenuLeftBehind,
+              ),
+            ),
+            for (final Widget item in tail) ...<Widget>[
+              const SizedBox(width: _dockGap),
+              item,
             ],
           ],
         ),
@@ -299,7 +324,32 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
     }
     final bool year = popover == MeadowPopover.year;
     final MeadowTimeOfDay? current = meadowTimeOfDayAt(chrome.shownMinutes);
-    final Widget content = year
+    final LayerLink link = switch (popover) {
+      MeadowPopover.year => _yearLink,
+      MeadowPopover.time => _timeLink,
+      MeadowPopover.season => _seasonLink,
+      MeadowPopover.none => throw StateError('No drop-up is open.'),
+    };
+    final Widget content = popover == MeadowPopover.season
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 2),
+                child: Semantics(
+                  header: true,
+                  child: Text(meadowSeasonHeading, style: meadowHandStyle(15)),
+                ),
+              ),
+              MeadowSeasonChoices(
+                pick: chrome.seasonPick,
+                compact: false,
+                onPick: (SeasonPick pick) => chrome.onSeasonPick?.call(pick),
+              ),
+            ],
+          )
+        : year
         ? ConstrainedBox(
             constraints: const BoxConstraints(
               maxHeight: meadowDeskYearDropHeight - 14,
@@ -363,7 +413,7 @@ class _MeadowDesktopPageState extends State<MeadowDesktopPage> {
           left: 0,
           top: 0,
           child: CompositedTransformFollower(
-            link: year ? _yearLink : _timeLink,
+            link: link,
             showWhenUnlinked: false,
             targetAnchor: year ? Alignment.topLeft : Alignment.topCenter,
             followerAnchor: year
@@ -422,6 +472,92 @@ class _Divider extends StatelessWidget {
       width: 1,
       height: 22,
       child: ColoredBox(color: meadowGlassWhite(0.22)),
+    );
+  }
+}
+
+class _SeasonDockControl extends StatelessWidget {
+  const _SeasonDockControl({
+    required this.link,
+    required this.pick,
+    required this.open,
+    required this.onPressed,
+    required this.onLeftOpen,
+  });
+
+  final LayerLink link;
+  final SeasonPick pick;
+  final bool open;
+  final VoidCallback onPressed;
+  final VoidCallback onLeftOpen;
+
+  static const int _pill = 0;
+
+  Widget _spaced(Widget control) => Padding(
+    padding: const EdgeInsets.only(left: _dockGap),
+    child: control,
+  );
+
+  Widget _pillForm({Key? key}) => SizedBox(
+    height: meadowSeasonTarget,
+    child: MeadowDockPill(
+      key: key,
+      label: meadowSeasonControlLabel(pick),
+      text: meadowSeasonChoiceLabel(pick),
+      tooltip: meadowSeasonTooltip,
+      caret: true,
+      onPressed: onPressed,
+    ),
+  );
+
+  Widget _leafForm({Key? key}) => _DockRound(
+    key: key,
+    label: meadowSeasonControlLabel(pick),
+    tooltip: meadowSeasonTooltip,
+    selected: open,
+    onPressed: onPressed,
+    child: MeadowGlyph(
+      color: meadowCream,
+      path: meadowSeasonLeaf,
+      size: 18,
+      stroke: 1.8,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return MeadowDockFitBuilder(
+      items: <MeadowDockItem>[
+        MeadowDockItem(
+          forms: <Widget>[_spaced(_pillForm()), _spaced(_leafForm())],
+          priority: meadowDockGivesWayFirst,
+          leaves: true,
+        ),
+      ],
+      builder:
+          (
+            BuildContext context,
+            BoxConstraints constraints,
+            MeadowDockFit fit,
+          ) {
+            final int? form = fit.formOf(0);
+            if (form == null) {
+              if (open) {
+                SchedulerBinding.instance.addPostFrameCallback(
+                  (Duration _) => onLeftOpen(),
+                );
+              }
+              return const SizedBox.shrink();
+            }
+            return _spaced(
+              CompositedTransformTarget(
+                link: link,
+                child: form == _pill
+                    ? _pillForm(key: meadowSeasonButtonKey)
+                    : _leafForm(key: meadowSeasonButtonKey),
+              ),
+            );
+          },
     );
   }
 }

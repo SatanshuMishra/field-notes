@@ -22,7 +22,7 @@ import 'package:field_notes/features/reminders/reminder_schedule_labels.dart';
 import 'package:field_notes/features/reminders/reminder_scheduler.dart';
 import 'package:field_notes/features/settings/sections/reminders_sound_section.dart'
     show TimeOfDayPicker, showSettingsTimePicker;
-import 'package:flutter/material.dart' show TimeOfDay;
+import 'package:material_ui/material_ui.dart' show TimeOfDay;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

@@ -1,18 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/design/tokens/field_notes_colors.dart';
 import 'package:field_notes/design/tokens/typography.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/capture/core/capture_date.dart';
-import 'package:field_notes/features/garden/model/garden_motion.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
-import 'package:field_notes/features/garden/render/meadow_layers.dart';
-import 'package:field_notes/features/garden/render/meadow_stage_painter.dart';
-import 'package:field_notes/features/garden/scene/meadow_grass.dart';
 import 'package:field_notes/features/garden/scene/meadow_pacer.dart';
+import 'package:field_notes/features/garden/scene/meadow_palette.dart';
 import 'package:field_notes/features/garden/scene/meadow_plants.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage_tooltip.dart';
@@ -20,16 +16,14 @@ import 'package:field_notes/features/garden/scene/meadow_terrain.dart'
     hide MeadowRange;
 import 'package:field_notes/features/garden/scene/meadow_view.dart';
 import 'package:field_notes/features/garden/scene/meadow_world.dart';
-import 'package:field_notes/features/garden/sky/sky_scene.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/garden_harness.dart';
 import '../support/meadow_stage_harness.dart';
 
-const int _megabyte = 1000 * 1000;
 const Size _bottomBarCard = Size(400, 300);
 const Size _phoneScreen = Size(411.4, 868.6);
 const Size _macWindow = Size(1100, 700);
@@ -127,41 +121,6 @@ double _opacity(WidgetTester tester) => tester
     )
     .opacity
     .value;
-
-final Finder _stagePaints = find.byWidgetPredicate(
-  (Widget widget) =>
-      widget is CustomPaint && widget.painter is MeadowStagePainter,
-);
-
-MeadowStagePainter _stagePainter(WidgetTester tester) =>
-    tester.widget<CustomPaint>(_stagePaints).painter! as MeadowStagePainter;
-
-int _sceneBytes(MeadowStagePainter painter) =>
-    painter.layers.imageBytes +
-    painter.atlas.imageBytes +
-    painter.creatures.imageBytes +
-    painter.rays.imageBytes;
-
-Future<MeadowStagePainter> _sharpen(WidgetTester tester, double screen) async {
-  bool sharp() {
-    final Iterable<CustomPaint> paints = tester.widgetList<CustomPaint>(
-      _stagePaints,
-    );
-    return paints.length == 1 &&
-        ((paints.single.painter! as MeadowStagePainter).layers.density - screen)
-                .abs() <
-            1e-9;
-  }
-
-  for (int i = 0; i < meadowBuildFrames && !sharp(); i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 2)),
-    );
-    await tester.pump(const Duration(milliseconds: 16));
-  }
-  expect(sharp(), isTrue, reason: 'the meadow never sharpened');
-  return _stagePainter(tester);
-}
 
 BoxDecoration _tooltipDecoration(WidgetTester tester) =>
     tester
@@ -710,22 +669,16 @@ void main() {
             () => Future<void>.delayed(const Duration(milliseconds: 2)),
           );
           final int steps = state.debugBuildSteps;
-          final int pieces = state.debugRecolourPieces;
           final int batches = gpu.sent.length;
           tester.binding.scheduleFrame();
           await tester.pump(const Duration(milliseconds: 1));
           final int stepped = state.debugBuildSteps - steps;
-          final int drawn = state.debugRecolourPieces - pieces;
           final List<StageBatch> sent = gpu.sent.sublist(batches);
           final String reason = '$stepMs ms a step, frame $i';
-          if (drawn > 0) {
-            expect(stepped, drawn, reason: '$reason drew a piece');
-          }
           if (stepMs == 40) {
             final bool creates = sent.any(
               (StageBatch batch) =>
-                  (batch.kind == MeadowWork.layers ||
-                      batch.kind == MeadowWork.plants) &&
+                  batch.kind == MeadowWork.layers &&
                   gpu.sent
                       .take(batches)
                       .every(
@@ -743,71 +696,13 @@ void main() {
           most = math.max(most, stepped);
         }
         expect(state.debugIsReady, isTrue, reason: '$stepMs ms a step');
-        expect(state.debugRecolourPieces, greaterThan(1));
         if (stepMs == 40) {
-          expect(
-            creations,
-            2,
-            reason: 'the terrain layers and the plant atlas are created',
-          );
+          expect(creations, 1, reason: 'the engine is created once');
           expect(most, 5);
         } else {
           expect(most, greaterThan(4));
         }
       }
-    },
-  );
-
-  testWidgets(
-    'pieces fill the snapshot room while the scene loads and once it is open',
-    (WidgetTester tester) async {
-      useStageGpu(stepMs: 6);
-      const Key key = ValueKey<String>('shared stage');
-      MeadowStageState state = await pumpMeadowStage(
-        tester,
-        tickers: false,
-        stageKey: key,
-      );
-      final List<int> opening = <int>[];
-      for (int i = 0; i < meadowBuildFrames && !state.debugIsReady; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 2)),
-        );
-        final int pieces = state.debugRecolourPieces;
-        tester.binding.scheduleFrame();
-        await tester.pump(const Duration(milliseconds: 1));
-        final int drawn = state.debugRecolourPieces - pieces;
-        if (drawn > 0) {
-          opening.add(drawn);
-        }
-      }
-      expect(state.debugIsReady, isTrue);
-      expect(opening, isNotEmpty);
-      expect(opening, everyElement(lessThanOrEqualTo(4)), reason: '$opening');
-      expect(
-        opening.sublist(0, opening.length - 1),
-        everyElement(4),
-        reason: '$opening',
-      );
-
-      state = await pumpMeadowStage(
-        tester,
-        tickers: false,
-        stageKey: key,
-        sky: meadowMidnight,
-      );
-      expect(state.debugIsRecolouring, isTrue);
-      final int before = state.debugRecolourPieces;
-      final List<int> open = <int>[];
-      while (state.debugIsRecolouring && open.length < 64) {
-        final int pieces = state.debugRecolourPieces;
-        await tester.pump();
-        open.add(state.debugRecolourPieces - pieces);
-      }
-      expect(state.debugIsRecolouring, isFalse);
-      expect(open, everyElement(lessThanOrEqualTo(4)), reason: '$open');
-      expect(open, contains(4), reason: '$open');
-      expect(state.debugRecolourPieces - before, greaterThan(1));
     },
   );
 
@@ -846,9 +741,8 @@ void main() {
       await growMeadow(tester, state);
       expect(
         _countedSteps(gpu.sent),
-        state.debugBuildSteps - 2,
-        reason:
-            'creating the terrain layers and the plant atlas counts nothing',
+        state.debugBuildSteps - 1,
+        reason: 'creating the engine counts nothing',
       );
       expect(
         gpu.sent
@@ -856,51 +750,8 @@ void main() {
             .steps,
         1,
       );
-      expect(
-        gpu.sent
-            .firstWhere((StageBatch batch) => batch.kind == MeadowWork.plants)
-            .steps,
-        1,
-      );
     },
   );
-
-  testWidgets("an open meadow's recolour work stops at half the frame "
-      'interval', (WidgetTester tester) async {
-    final StageGpu gpu = useStageGpu(stepMs: 0.1);
-    const Key key = ValueKey<String>('busy recolour stage');
-    MeadowStageState state = await pumpMeadowStage(
-      tester,
-      tickers: false,
-      stageKey: key,
-    );
-    await growMeadow(tester, state);
-    gpu.busyStage = state;
-    final int before = state.debugRecolourPieces;
-
-    state = await pumpMeadowStage(
-      tester,
-      tickers: false,
-      stageKey: key,
-      sky: meadowMidnight,
-    );
-    expect(state.debugIsRecolouring, isTrue);
-    int threes = 0;
-    int frames = 0;
-    while (state.debugIsRecolouring && frames < 64) {
-      final int drawn = state.debugRecolourPieces;
-      await tester.pump();
-      frames++;
-      final int pieces = state.debugRecolourPieces - drawn;
-      expect(pieces, lessThanOrEqualTo(3), reason: 'frame $frames');
-      if (pieces == 3) {
-        threes++;
-      }
-    }
-    expect(state.debugIsRecolouring, isFalse);
-    expect(threes, greaterThan(0));
-    expect(state.debugRecolourPieces - before, greaterThan(3));
-  });
 
   testWidgets('a meadow sends nothing while the pacer is behind', (
     WidgetTester tester,
@@ -915,7 +766,6 @@ void main() {
     }
     expect(gpu.isBehind, isTrue, reason: 'a batch carried behind a marker');
     final int steps = state.debugBuildSteps;
-    final int pieces = state.debugRecolourPieces;
     final int waited = state.debugOpeningWaited;
     final int begun = gpu.phases.length;
     expect(steps, greaterThan(0));
@@ -923,7 +773,6 @@ void main() {
       tester.binding.scheduleFrame();
       await tester.pump(const Duration(milliseconds: 1));
       expect(state.debugBuildSteps, steps, reason: 'frame $i while behind');
-      expect(state.debugRecolourPieces, pieces, reason: 'frame $i');
     }
     expect(
       state.debugOpeningWaited,
@@ -954,84 +803,6 @@ void main() {
   });
 
   testWidgets(
-    'a sky change on an open meadow is paced, repaints each frame it draws '
-    'and finishes with motion off',
-    (WidgetTester tester) async {
-      useStageGpu(stepMs: 12);
-      const Key key = ValueKey<String>('recolour stage');
-      MeadowStageState state = await pumpMeadowStage(
-        tester,
-        tickers: false,
-        stageKey: key,
-      );
-      await growMeadow(tester, state);
-      expect(state.debugIsRecolouring, isFalse);
-      final int before = state.debugRecolourPieces;
-
-      state = await pumpMeadowStage(
-        tester,
-        tickers: false,
-        stageKey: key,
-        sky: meadowMidnight,
-      );
-
-      expect(state.debugIsRecolouring, isTrue);
-      int frames = 0;
-      int widest = 0;
-      while (state.debugIsRecolouring && frames < 64) {
-        final int drawn = state.debugRecolourPieces;
-        final MeadowStagePainter painted = _stagePainter(tester);
-        await tester.pump();
-        frames++;
-        expect(
-          state.debugRecolourPieces - drawn,
-          lessThanOrEqualTo(4),
-          reason: 'frame $frames',
-        );
-        widest = math.max(widest, state.debugRecolourPieces - drawn);
-        final MeadowStagePainter now = _stagePainter(tester);
-        if (now.layersRevision != painted.layersRevision ||
-            now.raysRevision != painted.raysRevision) {
-          expect(
-            now.shouldRepaint(painted),
-            isTrue,
-            reason: 'repaint after frame $frames',
-          );
-        }
-      }
-      expect(state.debugIsRecolouring, isFalse);
-      expect(state.debugRecolourPieces - before, greaterThan(1));
-      expect(widest, greaterThan(1), reason: 'a frame drew several pieces');
-
-      useStageGpu(stepMs: 0.1);
-      final int midnight = state.debugRecolourPieces;
-      state = await pumpMeadowStage(tester, tickers: false, stageKey: key);
-      expect(state.debugIsRecolouring, isTrue);
-      int most = 0;
-      frames = 0;
-      while (state.debugIsRecolouring && frames < 64) {
-        final int drawn = state.debugRecolourPieces;
-        final MeadowStagePainter painted = _stagePainter(tester);
-        await tester.pump();
-        frames++;
-        most = math.max(most, state.debugRecolourPieces - drawn);
-        final MeadowStagePainter now = _stagePainter(tester);
-        if (now.layersRevision != painted.layersRevision ||
-            now.raysRevision != painted.raysRevision) {
-          expect(
-            now.shouldRepaint(painted),
-            isTrue,
-            reason: 'repaint after frame $frames back to noon',
-          );
-        }
-      }
-      expect(state.debugIsRecolouring, isFalse);
-      expect(state.debugRecolourPieces, greaterThan(midnight));
-      expect(most, greaterThan(1));
-    },
-  );
-
-  testWidgets(
     'a sky change while the meadow opens is finished once it appears',
     (WidgetTester tester) async {
       useStageGpu(stepMs: 40);
@@ -1043,11 +814,11 @@ void main() {
         tickers: false,
         stageKey: key,
       );
-      int last = -1;
-      int still = 0;
       for (
         int i = 0;
-        i < meadowBuildFrames && !state.debugIsReady && still < 2;
+        i < meadowBuildFrames &&
+            !state.debugIsReady &&
+            state.debugBuildSteps < 8;
         i++
       ) {
         await tester.runAsync(
@@ -1055,15 +826,9 @@ void main() {
         );
         tester.binding.scheduleFrame();
         await tester.pump(const Duration(milliseconds: 1));
-        final int pieces = state.debugRecolourPieces;
-        still = pieces > 0 && pieces == last ? still + 1 : 0;
-        last = pieces;
       }
-      expect(
-        state.debugIsReady,
-        isFalse,
-        reason: 'first colours done, still opening',
-      );
+      expect(state.debugBuildSteps, greaterThan(0));
+      expect(state.debugIsReady, isFalse, reason: 'still opening');
 
       state = await pumpMeadowStage(
         tester,
@@ -1073,203 +838,16 @@ void main() {
         sky: meadowMidnight,
       );
       await growMeadow(tester, state);
-      expect(
-        state.debugIsRecolouring,
-        isTrue,
-        reason: 'the scene appeared with pieces still to redraw',
-      );
-      expect(
-        state.debugRecolourPieces,
-        last,
-        reason: 'the build drew only the first colours',
-      );
-      int frames = 0;
-      while (state.debugIsRecolouring && frames < 64) {
-        await tester.pump();
-        frames++;
-      }
+      await tester.pump();
       expect(state.debugIsRecolouring, isFalse);
-      expect(state.debugRecolourPieces, greaterThan(last));
+      expect(
+        state.debugFrame!.palette,
+        MeadowPalette.from(
+          sky: meadowMidnight,
+          morning: false,
+          heavyShare: leap.heavyShare,
+        ),
+      );
     },
   );
-
-  testWidgets(
-    'two meadows share one pacer and the covered one waits for the visible one',
-    (WidgetTester tester) async {
-      useStageGpu(stepMs: 12);
-      final ValueNotifier<SkyScene> coveredSky = ValueNotifier<SkyScene>(
-        meadowNoon,
-      );
-      addTearDown(coveredSky.dispose);
-      final ValueNotifier<SkyScene> visibleSky = ValueNotifier<SkyScene>(
-        meadowNoon,
-      );
-      addTearDown(visibleSky.dispose);
-      final MeadowYear shown = meadowSampleYear();
-      final GlobalKey<NavigatorState> navigator = GlobalKey<NavigatorState>();
-      const Key coveredKey = ValueKey<String>('covered meadow');
-      const Key visibleKey = ValueKey<String>('visible meadow');
-      final int coveredSeed = meadowSeed(meadowStageKey, shown.year);
-      final int visibleSeed = meadowSeed(meadowStageKey + 1, shown.year);
-      Widget meadow(Key key, ValueNotifier<SkyScene> sky, int seed) => Scaffold(
-        body: Center(
-          child: SizedBox.fromSize(
-            size: meadowSidebarCard,
-            child: ValueListenableBuilder<SkyScene>(
-              valueListenable: sky,
-              builder: (BuildContext context, SkyScene value, Widget? child) =>
-                  MeadowStage(
-                    key: key,
-                    year: shown,
-                    seed: seed,
-                    sky: value,
-                    morning: false,
-                    mode: MeadowSceneMode.page,
-                    compact: false,
-                    motion: GardenMotionProfile.reduced,
-                  ),
-            ),
-          ),
-        ),
-      );
-      tester.view.physicalSize = Size(
-        meadowSidebarCard.width + 2 * meadowStageMargin,
-        meadowSidebarCard.height + 2 * meadowStageMargin,
-      );
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorKey: navigator,
-          debugShowCheckedModeBanner: false,
-          theme: fieldNotesTheme(
-            platform: TargetPlatform.macOS,
-            brightness: Brightness.light,
-          ),
-          home: meadow(coveredKey, coveredSky, coveredSeed),
-        ),
-      );
-      final MeadowStageState covered = tester.state<MeadowStageState>(
-        find.byKey(coveredKey),
-      );
-      await growMeadow(tester, covered);
-      navigator.currentState!.push(
-        PageRouteBuilder<void>(
-          pageBuilder: (
-            BuildContext context,
-            Animation<double> animation,
-            Animation<double> secondary,
-          ) => meadow(visibleKey, visibleSky, visibleSeed),
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-        ),
-      );
-      await tester.pump();
-      final MeadowStageState visible = tester.state<MeadowStageState>(
-        find.byKey(visibleKey),
-      );
-      await growMeadow(tester, visible);
-      final int coveredBefore = covered.debugRecolourPieces;
-      final int visibleBefore = visible.debugRecolourPieces;
-
-      coveredSky.value = meadowMidnight;
-      await tester.pump();
-      expect(covered.debugIsRecolouring, isTrue);
-      visibleSky.value = meadowMidnight;
-
-      int frames = 0;
-      bool visibleWaiting = false;
-      do {
-        final int coveredDrawn = covered.debugRecolourPieces;
-        final int visibleDrawn = visible.debugRecolourPieces;
-        await tester.pump();
-        frames++;
-        final int byCovered = covered.debugRecolourPieces - coveredDrawn;
-        final int byVisible = visible.debugRecolourPieces - visibleDrawn;
-        if (byVisible > 0) {
-          expect(
-            byCovered,
-            0,
-            reason: 'frame $frames, the visible meadow sent the batch',
-          );
-        }
-        if (visibleWaiting) {
-          expect(
-            byCovered,
-            0,
-            reason: 'frame $frames, the visible meadow still had pieces',
-          );
-        }
-        visibleWaiting = visible.debugIsRecolouring;
-      } while ((visible.debugIsRecolouring || covered.debugIsRecolouring) &&
-          frames < 96);
-      expect(visible.debugIsRecolouring, isFalse);
-      expect(covered.debugIsRecolouring, isFalse);
-      expect(visible.debugRecolourPieces, greaterThan(visibleBefore));
-      expect(covered.debugRecolourPieces, greaterThan(coveredBefore));
-    },
-  );
-
-  testWidgets('the whole scene fits the memory ceiling', (
-    WidgetTester tester,
-  ) async {
-    final MeadowYear leap = meadowLeapYear();
-    expect(leap.blooms + leap.sprouts, 366);
-    final int seed = meadowSeed(meadowStageKey, leap.year);
-    final MeadowTerrain terrain = buildMeadowTerrain(seed: seed, year: leap);
-    final List<MeadowGrassBand> grass = buildMeadowGrass(
-      seed: seed,
-      terrain: terrain,
-    );
-    for (final (
-          Size box,
-          double ratio,
-          bool compact,
-          MeadowSceneMode mode,
-          int ceiling,
-        )
-        in <(Size, double, bool, MeadowSceneMode, int)>[
-          (_phoneScreen, 2.625, true, MeadowSceneMode.full, 96 * _megabyte),
-          (meadowSidebarCard, 2, false, MeadowSceneMode.page, 48 * _megabyte),
-          (_bottomBarCard, 2.625, true, MeadowSceneMode.page, 48 * _megabyte),
-        ]) {
-      final String reason = '$box at $ratio';
-      final double screen =
-          MeadowViewport.resolve(
-            box: box,
-            cover: compact || mode == MeadowSceneMode.full,
-            focusX: 0,
-          ).scale *
-          ratio;
-      final MeadowStageState state = await pumpMeadowStage(
-        tester,
-        year: leap,
-        box: box,
-        ratio: ratio,
-        compact: compact,
-        mode: mode,
-        stageKey: ValueKey<String>(reason),
-      );
-      await growMeadow(tester, state);
-      final MeadowStagePainter quick = _stagePainter(tester);
-      expect(quick.layers.density, lessThan(screen), reason: reason);
-      expect(state.debugImageBytes, _sceneBytes(quick), reason: reason);
-      expect(
-        state.debugImageBytes,
-        allOf(greaterThan(0), lessThanOrEqualTo(ceiling)),
-        reason: reason,
-      );
-
-      final MeadowStagePainter sharp = await _sharpen(tester, screen);
-      expect(sharp.atlas.density, closeTo(screen, 1e-9), reason: reason);
-      expect(
-        state.debugImageBytes,
-        MeadowLayers.bytesAt(terrain: terrain, grass: grass, density: screen) +
-            sharp.atlas.imageBytes +
-            sharp.creatures.imageBytes +
-            sharp.rays.imageBytes,
-        reason: reason,
-      );
-    }
-  });
 }

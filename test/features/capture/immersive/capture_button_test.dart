@@ -1,6 +1,6 @@
 import 'package:field_notes/features/capture/immersive/capture_button.dart';
 import 'package:field_notes/features/capture/immersive/stage_phase.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const Duration _fade = Duration(milliseconds: 260);

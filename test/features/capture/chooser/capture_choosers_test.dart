@@ -5,11 +5,10 @@ import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/app/shell/shell_layout.dart';
 import 'package:field_notes/domain/models/models.dart';
-import 'package:field_notes/features/capture/chooser/capture_chooser_sheet.dart';
 import 'package:field_notes/features/capture/core/capture.dart';
 import 'package:field_notes/features/today/today_capture_buttons.dart';
 import 'package:field_notes/features/today/today_layout.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 

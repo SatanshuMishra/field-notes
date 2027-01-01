@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:field_notes/design/icons/glyph_cross_fade.dart';
 import 'package:field_notes/design/icons/meadow_glyphs.dart';
@@ -28,7 +27,7 @@ import 'package:field_notes/features/garden/sky/sky_location.dart';
 import 'package:field_notes/features/garden/sky/sky_location_provider.dart';
 import 'package:field_notes/features/garden/sky/sky_scene.dart';
 import 'package:field_notes/features/garden/widgets/meadow_full_screen.dart'
-    show meadowFullScreenBackdrop;
+    show meadowFullScreenBackdrop, meadowSeasonPickOf;
 import 'package:field_notes/features/garden/widgets/meadow_study_controls.dart'
     show meadowReplayLabel;
 import 'package:field_notes/features/onboarding/chapters/sample_year.dart';
@@ -100,8 +99,8 @@ const double _glassBorder = 1.5;
 const double _phoneReplay = 52;
 const double _phoneReplayGlyph = 18;
 const int _balanceSteps = 12;
-const double _boxBlurSigma = 4;
-const double _buttonBlurSigma = 3;
+const SharedBackdropLook yearBoxLook = SharedBackdropLook(sigma: 4);
+const SharedBackdropLook yearButtonLook = SharedBackdropLook(sigma: 3);
 const double _boxMaxWidth = 460;
 const double _rowGap = 20;
 const double _stackGap = 8;
@@ -403,64 +402,71 @@ class _YearChapterState extends ConsumerState<YearChapter>
     return SizedBox.expand(
       child: ColoredBox(
         color: meadowFullScreenBackdrop,
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            NoSwipe(
-              child: MeadowStage(
-                year: _year,
-                seed: land,
-                sky: sky,
-                morning:
-                    sunPosition(
-                      instant,
-                      location.latitude,
-                      location.longitude,
-                    ).azimuth <
-                    0,
-                mode: MeadowSceneMode.full,
-                compact: false,
-                growthPoint: yearDay,
-                growAnimated: _growAnimated,
-                semanticLabel: yearMeadowLabel,
-                onDragged: _meadowDragged,
-                readyOverlay: _ReadySignal(
-                  onShown: _shown,
-                  child: _Controls(
-                    key: yearControlsKey,
-                    layout: layout,
-                    metrics: metrics,
-                    day: yearDay,
-                    hinted: !_dragged,
-                    onScrub: _scrub,
-                    onReplay: _play,
+        child: SharedBackdrop(
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              NoSwipe(
+                child: MeadowStage(
+                  year: _year,
+                  seed: land,
+                  sky: sky,
+                  morning:
+                      sunPosition(
+                        instant,
+                        location.latitude,
+                        location.longitude,
+                      ).azimuth <
+                      0,
+                  mode: MeadowSceneMode.full,
+                  compact: false,
+                  growthPoint: yearDay,
+                  growAnimated: _growAnimated,
+                  seasonPick: meadowSeasonPickOf(ref),
+                  latitude: location.latitude,
+                  semanticLabel: yearMeadowLabel,
+                  onDragged: _meadowDragged,
+                  readyOverlay: _ReadySignal(
+                    onShown: _shown,
+                    child: _Controls(
+                      key: yearControlsKey,
+                      layout: layout,
+                      metrics: metrics,
+                      day: yearDay,
+                      hinted: !_dragged,
+                      onScrub: _scrub,
+                      onReplay: _play,
+                    ),
                   ),
                 ),
               ),
-            ),
-            _TopShade(metrics: metrics),
-            Positioned(
-              left: 0,
-              top: 0,
-              right: 0,
-              child: OnboardingSwipeLayer(
-                child: _Rise(
-                  rises: !_picked,
-                  child: _Heading(
-                    metrics: metrics,
-                    kicker: yearKicker,
-                    title: yearTitle,
-                    night: sky.night,
+              _TopShade(metrics: metrics),
+              Positioned(
+                left: 0,
+                top: 0,
+                right: 0,
+                child: OnboardingSwipeLayer(
+                  child: _Rise(
+                    rises: !_picked,
+                    child: _Heading(
+                      metrics: metrics,
+                      kicker: yearKicker,
+                      title: yearTitle,
+                      night: sky.night,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
+
+bool _blursItsOwnBackdrop(BuildContext context) =>
+    !(SharedBackdrop.maybeOf(context)?.holdsCopy ?? false);
 
 class _TopShade extends StatelessWidget {
   const _TopShade({required this.metrics});
@@ -786,50 +792,54 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
     return SizedBox.expand(
       child: ColoredBox(
         color: meadowFullScreenBackdrop,
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            if (shown != null) ...<Widget>[
-              NoSwipe(
-                child: MeadowStage(
-                  year: _sample,
-                  seed: shown,
-                  sky: sky,
-                  morning:
-                      sunPosition(
-                        instant,
-                        location.latitude,
-                        location.longitude,
-                      ).azimuth <
-                      0,
-                  mode: MeadowSceneMode.full,
-                  compact: false,
-                  growthPoint: 0,
-                  semanticLabel: meadowPickingLabel,
+        child: SharedBackdrop(
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              if (shown != null) ...<Widget>[
+                NoSwipe(
+                  child: MeadowStage(
+                    year: _sample,
+                    seed: shown,
+                    sky: sky,
+                    morning:
+                        sunPosition(
+                          instant,
+                          location.latitude,
+                          location.longitude,
+                        ).azimuth <
+                        0,
+                    mode: MeadowSceneMode.full,
+                    compact: false,
+                    growthPoint: 0,
+                    seasonPick: meadowSeasonPickOf(ref),
+                    latitude: location.latitude,
+                    semanticLabel: meadowPickingLabel,
+                  ),
                 ),
-              ),
-              _TopShade(metrics: metrics),
-            ] else if (lands.hasError && !lands.isLoading)
-              const _PickingFailed(),
-            Positioned(
-              left: 0,
-              top: 0,
-              right: 0,
-              child: OnboardingSwipeLayer(
-                child: _Rise(
-                  rises: true,
-                  child: _Heading(
-                    metrics: metrics,
-                    kicker: widget.kicker,
-                    title: widget.title,
-                    night: sky.night,
-                    look: _HeadingLook.cream,
+                _TopShade(metrics: metrics),
+              ] else if (lands.hasError && !lands.isLoading)
+                const _PickingFailed(),
+              Positioned(
+                left: 0,
+                top: 0,
+                right: 0,
+                child: OnboardingSwipeLayer(
+                  child: _Rise(
+                    rises: true,
+                    child: _Heading(
+                      metrics: metrics,
+                      kicker: widget.kicker,
+                      title: widget.title,
+                      night: sky.night,
+                      look: _HeadingLook.cream,
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (shown != null) _pickControls(context, metrics),
-          ],
+              if (shown != null) _pickControls(context, metrics),
+            ],
+          ),
         ),
       ),
     );
@@ -910,18 +920,20 @@ class _MeadowPickingStageState extends ConsumerState<MeadowPickingStage>
       bottom: row ? _macRowBottom : gesture + metrics.controls.bottom,
       child: OnboardingSwipeLayer(
         child: Center(
-          child: GlassSamplingRegion(
-            enabled: !locked,
-            child: Column(
-              key: meadowPickingControlsKey,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (!locked) ...<Widget>[
-                  _PickHint(phone: phone, lead: widget.hintLead),
-                  SizedBox(height: phone ? 12 : 14),
+          child: Builder(
+            builder: (BuildContext scoped) => GlassSamplingRegion(
+              enabled: !locked && _blursItsOwnBackdrop(scoped),
+              child: Column(
+                key: meadowPickingControlsKey,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (!locked) ...<Widget>[
+                    _PickHint(phone: phone, lead: widget.hintLead),
+                    SizedBox(height: phone ? 12 : 14),
+                  ],
+                  group,
                 ],
-                group,
-              ],
+              ),
             ),
           ),
         ),
@@ -1267,6 +1279,7 @@ class _Controls extends StatelessWidget {
           bottom: gesture + metrics.controls.bottom,
           child: OnboardingSwipeLayer(
             child: GlassSamplingRegion(
+              enabled: _blursItsOwnBackdrop(context),
               child: switch (layout) {
                 ShellLayout.sidebar => Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1391,23 +1404,18 @@ class _GlassBox extends StatelessWidget {
     final BorderRadius radius = BorderRadius.all(
       Radius.circular(metrics.boxRadius),
     );
-    return ClipRRect(
+    return SharedBackdropPane(
       borderRadius: radius,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(
-          sigmaX: _boxBlurSigma,
-          sigmaY: _boxBlurSigma,
+      look: yearBoxLook,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: _glassFill,
+          border: Border.all(color: _boxEdge, width: _glassBorder),
+          borderRadius: radius,
         ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: _glassFill,
-            border: Border.all(color: _boxEdge, width: _glassBorder),
-            borderRadius: radius,
-          ),
-          child: Padding(
-            padding: metrics.boxPadding + const EdgeInsets.all(_glassBorder),
-            child: child,
-          ),
+        child: Padding(
+          padding: metrics.boxPadding + const EdgeInsets.all(_glassBorder),
+          child: child,
         ),
       ),
     );
@@ -1430,23 +1438,26 @@ class _Caption extends StatelessWidget {
     return Semantics(
       container: true,
       child: _FadeIn(
-        child: Text(
-          text,
-          textAlign: layout == ShellLayout.sidebar
-              ? TextAlign.end
-              : TextAlign.center,
-          style: TextStyle(
-            fontFamily: TypographyTokens.accent,
-            fontSize: size,
-            fontWeight: FontWeight.w600,
-            color: FieldNotesColors.light.composerPaper,
-            shadows: <Shadow>[
-              Shadow(
-                color: _textShadow.withValues(alpha: 0.5),
-                offset: const Offset(0, 1),
-                blurRadius: 10,
-              ),
-            ],
+        child: _Backing(
+          color: _textShadow.withValues(alpha: _backingAlpha),
+          child: Text(
+            text,
+            textAlign: layout == ShellLayout.sidebar
+                ? TextAlign.end
+                : TextAlign.center,
+            style: TextStyle(
+              fontFamily: TypographyTokens.accent,
+              fontSize: size,
+              fontWeight: FontWeight.w600,
+              color: FieldNotesColors.light.composerPaper,
+              shadows: <Shadow>[
+                Shadow(
+                  color: _textShadow.withValues(alpha: 0.5),
+                  offset: const Offset(0, 1),
+                  blurRadius: 10,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1494,23 +1505,18 @@ class _ReplayButton extends StatelessWidget {
             hovered: hovered,
             borderRadius: radius,
             surface: FocusRingSurface.dark,
-            child: ClipRRect(
+            child: SharedBackdropPane(
               borderRadius: radius,
-              child: BackdropFilter(
-                filter: ui.ImageFilter.blur(
-                  sigmaX: _buttonBlurSigma,
-                  sigmaY: _buttonBlurSigma,
+              look: yearButtonLook,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: _glassFill,
+                  border: Border.all(color: _buttonEdge, width: _glassBorder),
+                  borderRadius: radius,
                 ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: _glassFill,
-                    border: Border.all(color: _buttonEdge, width: _glassBorder),
-                    borderRadius: radius,
-                  ),
-                  child: const Padding(
-                    padding: EdgeInsets.all(10 + _glassBorder),
-                    child: _ReplayGlyph(size: 16),
-                  ),
+                child: const Padding(
+                  padding: EdgeInsets.all(10 + _glassBorder),
+                  child: _ReplayGlyph(size: 16),
                 ),
               ),
             ),

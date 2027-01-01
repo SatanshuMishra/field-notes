@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -17,8 +17,6 @@ import 'package:field_notes/features/entry_cards/cards/video_controls_overlay.da
 import 'package:field_notes/features/entry_cards/cards/video_scrubber.dart';
 import 'package:field_notes/features/entry_cards/cards/voice_waveform.dart';
 import 'package:field_notes/features/entry_cards/entry_cards.dart';
-import 'package:field_notes/features/log_viewer/video_viewer_view.dart'
-    show videoAspectProvider;
 import 'package:field_notes/features/notes/notes.dart'
     show notesMediaResolverProvider;
 import 'package:field_notes/features/search/find_filter.dart';

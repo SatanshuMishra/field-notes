@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:field_notes/features/garden/render/meadow_stage_painter.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage.dart';
 import 'package:field_notes/features/garden/scene/meadow_world.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,13 +16,7 @@ const Set<SchedulerPhase> _framePhases = <SchedulerPhase>{
   SchedulerPhase.postFrameCallbacks,
 };
 
-final Finder _stagePaints = find.byWidgetPredicate(
-  (Widget widget) =>
-      widget is CustomPaint && widget.painter is MeadowStagePainter,
-);
-
-MeadowStagePainter _stagePainter(WidgetTester tester) =>
-    tester.widget<CustomPaint>(_stagePaints).painter! as MeadowStagePainter;
+const Key _sharpening = ValueKey<String>('sharpening meadow');
 
 ImageCount _countImages() {
   final ImageCount count = ImageCount()..start();
@@ -209,8 +202,10 @@ void main() {
       final StageGpu framed = useStageGpu(stepMs: 0.1);
       MeadowStageState state = await pumpMeadowStage(
         tester,
+        year: meadowLeapYear(),
         sky: meadowNoon,
         tickers: false,
+        stageKey: _sharpening,
       );
       for (int i = 0; i < meadowBuildFrames && !state.debugIsReady; i++) {
         await _wait(tester);
@@ -222,17 +217,17 @@ void main() {
       for (final StageBatch batch in framed.sent) {
         expect(_framePhases, contains(batch.phase), reason: 'first build');
       }
-      await tester.pumpWidget(const SizedBox());
-
       final StageGpu sharpen = useStageGpu(stepMs: 0.1);
       const double ratio = 2;
       state = await pumpMeadowStage(
         tester,
         year: meadowLeapYear(),
+        sky: meadowNoon,
         ratio: ratio,
         tickers: false,
+        stageKey: _sharpening,
       );
-      await growMeadow(tester, state);
+      expect(state.debugIsReady, isTrue);
       final double screen =
           MeadowViewport.resolve(
             box: meadowSidebarCard,
@@ -240,9 +235,8 @@ void main() {
             focusX: 0,
           ).scale *
           ratio;
-      expect(_stagePainter(tester).layers.density, lessThan(screen));
-      bool sharp() =>
-          (_stagePainter(tester).layers.density - screen).abs() < 1e-9;
+      expect(state.debugSceneDensity, lessThan(screen));
+      bool sharp() => (state.debugSceneDensity! - screen).abs() < 1e-9;
       final int shown = sharpen.sent.length;
       final ImageCount count = _countImages();
       final List<int> perPump = <int>[];

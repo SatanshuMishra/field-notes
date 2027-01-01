@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:field_notes/design/icons/meadow_glyphs.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
 import 'package:field_notes/design/focus/focus_ring.dart';

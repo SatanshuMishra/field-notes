@@ -1,7 +1,7 @@
 import 'package:field_notes/features/garden/model/meadow_focus.dart';
 import 'package:field_notes/features/garden/scene/meadow_view.dart';
 import 'package:field_notes/features/garden/widgets/meadow_focus_stepper.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const MeadowFocus _january = MeadowFocus(

@@ -9,7 +9,7 @@ import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/domain/services/reminder_service.dart';
 import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/reminders/reminder_schedule_labels.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Key reminderCustomTimeKey = ValueKey<String>('reminder-custom-time');
 const Key reminderLastCallKey = ValueKey<String>('reminder-last-call');

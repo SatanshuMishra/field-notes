@@ -4,11 +4,12 @@ import 'package:field_notes/app/shell/shell_destination.dart';
 import 'package:field_notes/app/shell/sidebar_shell.dart';
 import 'package:field_notes/design/icons/nav_icons.dart';
 import 'package:field_notes/features/garden/model/year_meadow_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_shell_harness.dart';
+import '../../support/tooltip_finder.dart';
 
 const Size _phone = Size(384, 832);
 const Size _desktop = Size(1280, 800);
@@ -59,7 +60,7 @@ void main() {
       expect(iconCentre.dy, closeTo(tabCentre.dy, 0.5));
     }
 
-    expect(find.byTooltip('Meadow'), findsOneWidget);
+    expect(findTooltip('Meadow'), findsOneWidget);
     expect(find.text('Meadow'), findsNothing);
     await tester.longPress(_tab(ShellDestination.garden));
     await tester.pump(const Duration(milliseconds: 200));

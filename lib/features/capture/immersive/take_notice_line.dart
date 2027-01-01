@@ -4,7 +4,7 @@ import 'package:field_notes/features/capture/audio/hearing_status_line.dart';
 import 'package:field_notes/features/capture/audio/microphone_hearing.dart';
 import 'package:field_notes/features/capture/core/quiet_watch.dart';
 import 'package:field_notes/features/capture/core/take_watch.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'recorder_inks.dart';
 import 'stage_phase.dart';

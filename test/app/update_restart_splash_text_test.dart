@@ -4,7 +4,7 @@ import 'package:field_notes/features/updates/ui/update_restart_splash.dart';
 import 'package:field_notes/features/updates/update_controller.dart';
 import 'package:field_notes/features/updates/update_wording.dart';
 import 'package:field_notes/state/installed_app_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';

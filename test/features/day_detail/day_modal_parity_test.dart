@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +30,7 @@ import 'package:field_notes/state/state.dart';
 import '../capture/core/capture_test_support.dart' show FakeDraftStore;
 import '../notes/support/notes_harness.dart' show photoIdA, photoLine;
 import 'support/day_detail_harness.dart';
+import '../../support/tooltip_finder.dart';
 
 const String _date = '2026-07-19';
 const String _dayTitle = 'Sunday, July 19';
@@ -211,7 +212,7 @@ void main() {
     expect(find.byType(CompactLogCard), findsNWidgets(2));
     for (final String id in <String>['video-1', 'note-1']) {
       expect(_inRow(id, find.byKey(logActionsOpenKey)), findsNothing);
-      expect(_inRow(id, find.byTooltip(logActionsOpenTooltip)), findsNothing);
+      expect(_inRow(id, findTooltip(logActionsOpenTooltip)), findsNothing);
       expect(_inRow(id, find.byKey(logActionsMoreKey)), findsOneWidget);
       expect(_inRow(id, find.byKey(compactLogOpenLabelKey)), findsNothing);
       expect(_inRow(id, find.textContaining('Watch')), findsNothing);

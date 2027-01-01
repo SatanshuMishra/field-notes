@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:field_notes/app/theme/app_theme.dart';
-import 'package:field_notes/design/glass/glass.dart';
 import 'package:field_notes/design/settings_fields/settings_fields.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
@@ -20,7 +19,7 @@ import 'package:field_notes/state/journal_providers.dart';
 import 'package:field_notes/state/repository_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -76,7 +75,6 @@ const List<String> _sublabels = <String>[
 ];
 
 const String _firstSyncRow = 'Start syncing';
-const String _backToSettings = 'Settings';
 
 const Map<String, List<String>> _rowsByTab = <String, List<String>>{
   _journal: <String>[

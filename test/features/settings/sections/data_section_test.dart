@@ -9,7 +9,7 @@ import 'package:field_notes/features/settings/journal_data_controller.dart';
 import 'package:field_notes/features/settings/sections/data_section.dart';
 import 'package:field_notes/features/settings/settings_data_controller.dart';
 import 'package:field_notes/features/settings/settings_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';

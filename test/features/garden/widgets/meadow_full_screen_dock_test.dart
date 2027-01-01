@@ -13,13 +13,14 @@ import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
 import 'package:field_notes/features/garden/widgets/meadow_header.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/garden_harness.dart';
+import '../../../support/tooltip_finder.dart';
 
 const Size _phone = Size(384, 832);
 const Size _window = Size(1140, 820);
@@ -92,6 +93,7 @@ bool _isAncestor(RenderObject ancestor, RenderObject node) {
 
 const List<Key> _circles = <Key>[
   meadowFullScreenPlayKey,
+  meadowSeasonButtonKey,
   meadowFullScreenSaveKey,
   meadowFullScreenCloseKey,
 ];
@@ -108,8 +110,9 @@ void _expectCentredRow(
     expect(circle.size, const Size(48, 48));
     expect(circle.bottom, bottom);
   }
-  expect(circles[1].left, closeTo(circles[0].right + 8, 0.01));
-  expect(circles[2].left, closeTo(circles[1].right + 8, 0.01));
+  for (int index = 1; index < circles.length; index++) {
+    expect(circles[index].left, closeTo(circles[index - 1].right + 8, 0.01));
+  }
   expect(
     (circles.first.left + circles.last.right) / 2,
     closeTo(screen.width / 2, 0.01),
@@ -121,12 +124,15 @@ void _expectCentredRow(
     expect(glass.tone, GlassTone.scene);
     expect(glass.borderRadius, const BorderRadius.all(Radius.circular(24)));
   }
-  expect(tester.widgetList(find.byType(MeadowGlassButton)), hasLength(3));
+  expect(
+    tester.widgetList(find.byType(MeadowGlassButton)),
+    hasLength(_circles.length),
+  );
 }
 
 void main() {
   testWidgets(
-    'full screen puts three glass circles in a centred bottom row on the '
+    'full screen puts four glass circles in a centred bottom row on the '
     'phone and on macOS, with no title or dock',
     (WidgetTester tester) async {
       final ProviderContainer phone = await _pump(
@@ -145,9 +151,9 @@ void main() {
         screen: _phone,
         bottom: _phone.height - _gestureBar - 12,
       );
-      expect(find.byTooltip('Play the day'), findsOneWidget);
-      expect(find.byTooltip('Save a picture'), findsOneWidget);
-      expect(find.byTooltip('Leave full screen'), findsOneWidget);
+      expect(findTooltip('Play the day'), findsOneWidget);
+      expect(findTooltip('Save a picture'), findsOneWidget);
+      expect(findTooltip('Leave full screen'), findsOneWidget);
       expect(find.bySemanticsLabel('Leave full screen'), findsOneWidget);
       expect(find.text('Play the day'), findsNothing);
       expect(find.text('2026'), findsNothing);
@@ -164,7 +170,7 @@ void main() {
         tester,
         platform: TargetPlatform.macOS,
       );
-      expect(find.byTooltip('Full screen (F)'), findsOneWidget);
+      expect(findTooltip('Full screen (F)'), findsOneWidget);
       await _enter(tester);
       expect(mac.read(meadowViewStateProvider).fullScreen, isNotNull);
       final MeadowStage stage = tester.widget<MeadowStage>(
@@ -173,7 +179,7 @@ void main() {
       expect(stage.mode, MeadowSceneMode.full);
       expect(stage.compact, isFalse);
       _expectCentredRow(tester, screen: _window, bottom: _window.height - 20);
-      expect(find.byTooltip('Leave full screen (F)'), findsOneWidget);
+      expect(findTooltip('Leave full screen (F)'), findsOneWidget);
       expect(find.bySemanticsLabel('Leave full screen'), findsOneWidget);
       expect(find.byKey(meadowDockKey), findsNothing);
       expect(find.byKey(meadowTitleBlockKey), findsNothing);
@@ -184,7 +190,7 @@ void main() {
       await tester.pump();
       await tester.pump(meadowFullScreenFade + _frame);
       expect(mac.read(meadowViewStateProvider).fullScreen, isNull);
-      expect(find.byTooltip('Full screen (F)'), findsOneWidget);
+      expect(findTooltip('Full screen (F)'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -193,7 +199,7 @@ void main() {
     (WidgetTester tester) async {
       await _pump(tester, platform: TargetPlatform.android);
       await _enter(tester);
-      expect(find.byType(MeadowGlassButton), findsNWidgets(3));
+      expect(find.byType(MeadowGlassButton), findsNWidgets(_circles.length));
       expect(find.byType(MeadowDockShadows), findsNothing);
       for (final Key key in _circles) {
         expect(

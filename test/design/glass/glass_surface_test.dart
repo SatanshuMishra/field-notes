@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -120,7 +120,20 @@ Future<_Pixels> _paintGlass(
   WidgetTester tester, {
   required Brightness brightness,
   required GlassTone tone,
+  double? sceneShade,
 }) async {
+  final Widget glass = Stack(
+    children: <Widget>[
+      Positioned.fromRect(
+        rect: _glassRect,
+        child: GlassSurface(
+          tone: tone,
+          borderRadius: BorderRadius.circular(20),
+          child: const SizedBox.expand(key: _contentKey),
+        ),
+      ),
+    ],
+  );
   await tester.pumpWidget(
     Directionality(
       textDirection: TextDirection.ltr,
@@ -135,18 +148,9 @@ Future<_Pixels> _paintGlass(
               height: _canvasHeight.toDouble(),
               child: ColoredBox(
                 color: _backdrop,
-                child: Stack(
-                  children: <Widget>[
-                    Positioned.fromRect(
-                      rect: _glassRect,
-                      child: GlassSurface(
-                        tone: tone,
-                        borderRadius: BorderRadius.circular(20),
-                        child: const SizedBox.expand(key: _contentKey),
-                      ),
-                    ),
-                  ],
-                ),
+                child: sceneShade == null
+                    ? glass
+                    : SharedBackdrop(child: glass),
               ),
             ),
           ),
@@ -154,6 +158,13 @@ Future<_Pixels> _paintGlass(
       ),
     ),
   );
+
+  if (sceneShade != null) {
+    tester
+        .state<SharedBackdropState>(find.byType(SharedBackdrop))
+        .shadeScene(sceneShade);
+    await tester.pump();
+  }
 
   final RenderRepaintBoundary boundary = tester
       .renderObject<RenderRepaintBoundary>(find.byKey(_boundaryKey));
@@ -277,6 +288,74 @@ void main() {
 
       _expectLook(pixels, look);
     }
+  });
+
+  testWidgets('scene glass over a meadow lays its own tint deeper by the '
+      'scene shade, inside its border, and other glass ignores it', (
+    WidgetTester tester,
+  ) async {
+    const _Look scene = (
+      name: 'scene glass at no shade',
+      brightness: Brightness.light,
+      tone: GlassTone.scene,
+      tint: _sceneTint,
+      border: _sceneBorder,
+      highlight: _sceneHighlight,
+    );
+    const _Look paper = (
+      name: 'paper glass under a shaded meadow',
+      brightness: Brightness.light,
+      tone: GlassTone.paper,
+      tint: _paperLightTint,
+      border: _paperLightBorder,
+      highlight: _paperLightHighlight,
+    );
+    _expectLook(
+      await _paintGlass(
+        tester,
+        brightness: Brightness.light,
+        tone: GlassTone.scene,
+        sceneShade: 0,
+      ),
+      scene,
+    );
+    _expectLook(
+      await _paintGlass(
+        tester,
+        brightness: Brightness.light,
+        tone: GlassTone.paper,
+        sceneShade: 0.45,
+      ),
+      paper,
+    );
+
+    final _Pixels shaded = await _paintGlass(
+      tester,
+      brightness: Brightness.light,
+      tone: GlassTone.scene,
+      sceneShade: 0.45,
+    );
+    final Color tinted = _over(_sceneTint, _backdrop);
+    final Color deeper = _over(const Color.fromRGBO(28, 22, 16, 0.45), tinted);
+    final int middleX = _glassRect.center.dx.toInt();
+    final int middleY = _glassRect.center.dy.toInt();
+    final int left = _glassRect.left.toInt();
+    final int top = _glassRect.top.toInt();
+    _expectNear(
+      shaded.at(middleX, middleY),
+      deeper,
+      'the middle lays the scene tint again at the shade',
+    );
+    _expectNear(
+      shaded.at(left, middleY),
+      _over(_sceneBorder, tinted),
+      'the border keeps its own colour',
+    );
+    _expectNear(
+      shaded.at(middleX, top + 1),
+      _over(_sceneHighlight, deeper),
+      'the highlight sits over the deeper tint',
+    );
   });
 
   testWidgets('toast glass is the dark smoked tint in either theme', (

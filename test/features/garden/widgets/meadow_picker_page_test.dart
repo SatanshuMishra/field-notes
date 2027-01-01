@@ -9,11 +9,12 @@ import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/garden/widgets/meadow_picker_page.dart';
 import 'package:field_notes/state/repository_providers.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../settings/support/fake_settings_repository.dart';
+import '../../../support/tooltip_finder.dart';
 
 const Size _phone = Size(384, 832);
 const int _meadowKey = 24601;
@@ -153,7 +154,7 @@ void main() {
         settings: settings,
       );
       expect(_sceneSeed(tester), land);
-      await tester.tap(find.byTooltip('A random meadow'));
+      await tester.tap(findTooltip('A random meadow'));
       await _settle(tester);
       final int next = _sceneSeed(tester);
       expect(next, isNot(land));
@@ -177,7 +178,7 @@ void main() {
         now: DateTime(2026, 12, 26, 10),
         settings: settings,
       );
-      await tester.tap(find.byTooltip('A random meadow'));
+      await tester.tap(findTooltip('A random meadow'));
       await _settle(tester);
       final int next = _sceneSeed(tester);
       await tester.tap(find.byKey(meadowPickerKeepKey));
@@ -224,7 +225,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Keep for 2027'), findsNothing);
-      await tester.tap(find.byTooltip('A random meadow'));
+      await tester.tap(findTooltip('A random meadow'));
       await _settle(tester);
       expect(find.text('Keep for 2027'), findsOneWidget);
       expect(find.text('Kept for 2027'), findsNothing);

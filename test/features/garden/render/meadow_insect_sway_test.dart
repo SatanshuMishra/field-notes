@@ -3,14 +3,14 @@ import 'dart:ui';
 
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/capture/core/capture_date.dart';
+import 'package:field_notes/features/garden/engine/meadow_engine.dart';
+import 'package:field_notes/features/garden/engine/meadow_frame.dart';
+import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
 import 'package:field_notes/features/garden/render/meadow_creature_art.dart';
-import 'package:field_notes/features/garden/render/meadow_layers.dart';
 import 'package:field_notes/features/garden/render/meadow_motion.dart';
 import 'package:field_notes/features/garden/render/meadow_plant_atlas.dart';
-import 'package:field_notes/features/garden/render/meadow_rays.dart';
-import 'package:field_notes/features/garden/render/meadow_stage_painter.dart';
 import 'package:field_notes/features/garden/scene/meadow_ambience.dart';
 import 'package:field_notes/features/garden/scene/meadow_grass.dart';
 import 'package:field_notes/features/garden/scene/meadow_palette.dart';
@@ -44,6 +44,14 @@ class _RecordingCanvas implements Canvas {
   final List<_Call> calls = <_Call>[];
 
   @override
+  Float64List getTransform() => Float64List.fromList(<double>[
+    1, 0, 0, 0, //
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    0, 0, 0, 1,
+  ]);
+
+  @override
   dynamic noSuchMethod(Invocation invocation) {
     final String symbol = invocation.memberName.toString();
     calls.add(
@@ -70,7 +78,7 @@ MeadowYear _fullYear() => MeadowYear.build(
 );
 
 class _Scene {
-  _Scene() {
+  _Scene(MeadowPrograms programs) {
     year = _fullYear();
     seed = meadowSeed(_meadowKey, _leapYear);
     terrain = buildMeadowTerrain(seed: seed, year: year);
@@ -84,12 +92,15 @@ class _Scene {
       morning: false,
       heavyShare: year.heavyShare,
     );
-    layers = MeadowLayers(terrain: terrain, grass: grass, density: _density)
-      ..recolour(noon)
-      ..buildAll();
+    engine = MeadowEngine(
+      terrain: terrain,
+      plants: plants,
+      grass: grass,
+      density: _density,
+      programs: programs,
+    )..buildAll();
     atlas = MeadowPlantAtlas(plants, density: _density)..buildAll();
     creatures = MeadowCreatureArt.build(density: _density);
-    rays = MeadowRays(noon)..buildAll();
   }
 
   late final MeadowYear year;
@@ -97,10 +108,9 @@ class _Scene {
   late final MeadowTerrain terrain;
   late final MeadowPlants plants;
   late final MeadowPalette noon;
-  late final MeadowLayers layers;
+  late final MeadowEngine engine;
   late final MeadowPlantAtlas atlas;
   late final MeadowCreatureArt creatures;
-  late final MeadowRays rays;
 
   List<MeadowPlant> get targets => <MeadowPlant>[
     for (final MeadowPlant plant in plants.plants)
@@ -113,54 +123,42 @@ class _Scene {
     List<MeadowFlyerPose> butterflies = const <MeadowFlyerPose>[],
   }) {
     final _RecordingCanvas canvas = _RecordingCanvas();
-    MeadowStagePainter(
-      layers: layers,
-      layersRevision: layers.revision,
-      atlas: atlas,
-      creatures: creatures,
-      rays: rays,
-      raysRevision: rays.revision,
-      terrain: terrain,
-      plants: plants,
-      palette: noon,
-      viewport: const MeadowViewport(scale: 1, offset: Offset.zero, pan: 0),
-      time: time,
-      animate: true,
-      growthPoint: year.limit,
-      mode: MeadowSceneMode.full,
-      bees: bees,
-      butterflies: butterflies,
-    ).paint(canvas, const Size(meadowWorldWidth, meadowWorldHeight));
+    engine.paint(
+      canvas,
+      const Size(meadowWorldWidth, meadowWorldHeight),
+      MeadowFrame(
+        palette: noon,
+        viewport: const MeadowViewport(scale: 1, offset: Offset.zero, pan: 0),
+        time: time,
+        animate: true,
+        growthPoint: year.limit,
+        mode: MeadowSceneMode.full,
+        bees: bees,
+        butterflies: butterflies,
+      ),
+    );
     return canvas;
   }
 
-  Offset drawnHead(_RecordingCanvas canvas, MeadowPlant plant, Offset head) {
+  Offset drawnHead(double time, MeadowPlant plant, Offset head) {
     final MeadowPlantSprite sprite = atlas.spriteOf(plant.dayIndex)!;
     final RSTransform rest = atlas.placement(sprite);
+    final RSTransform swayed = atlas.placement(
+      sprite,
+      rotation: meadowSwayAngle(time - plant.swayPhase),
+    );
     final double x = (head.dx - rest.tx) / rest.scos;
     final double y = (head.dy - rest.ty) / rest.scos;
-    for (final _Call call in canvas.calls) {
-      if (call.name != 'drawRawAtlas') {
-        continue;
-      }
-      final Float32List transforms = call.arguments[1]! as Float32List;
-      final Float32List rects = call.arguments[2]! as Float32List;
-      for (int i = 0; i < rects.length ~/ 4; i++) {
-        if (rects[i * 4] == sprite.source.left &&
-            rects[i * 4 + 1] == sprite.source.top &&
-            rects[i * 4 + 2] == sprite.source.right &&
-            rects[i * 4 + 3] == sprite.source.bottom) {
-          final double scos = transforms[i * 4];
-          final double ssin = transforms[i * 4 + 1];
-          return Offset(
-            scos * x - ssin * y + transforms[i * 4 + 2],
-            ssin * x + scos * y + transforms[i * 4 + 3],
-          );
-        }
-      }
-    }
-    throw StateError('flower ${plant.dayIndex} was not drawn');
+    return Offset(
+      swayed.scos * x - swayed.ssin * y + swayed.tx,
+      swayed.ssin * x + swayed.scos * y + swayed.ty,
+    );
   }
+
+  bool _isCreatureSheet(Object? image) =>
+      image is Image &&
+      image.width == creatures.image.width &&
+      image.height == creatures.image.height;
 
   List<Offset> flyerPositions(_RecordingCanvas canvas) {
     final List<Offset> positions = <Offset>[];
@@ -175,7 +173,7 @@ class _Scene {
         );
         if (draw >= 0 &&
             canvas.calls[draw].name == 'drawImageRect' &&
-            identical(canvas.calls[draw].arguments[0], creatures.image)) {
+            _isCreatureSheet(canvas.calls[draw].arguments[0])) {
           final List<Object?> at = canvas.calls[i + 1].arguments;
           positions.add(Offset(at[0]! as double, at[1]! as double));
         }
@@ -197,7 +195,7 @@ class _Scene {
       );
       if (draw < 0 ||
           canvas.calls[draw].name != 'drawImageRect' ||
-          !identical(canvas.calls[draw].arguments[0], creatures.image)) {
+          !_isCreatureSheet(canvas.calls[draw].arguments[0])) {
         continue;
       }
       final List<Object?> at = canvas.calls[i + 1].arguments;
@@ -219,7 +217,7 @@ class _Scene {
         );
         if (draw >= 0 &&
             canvas.calls[draw].name == 'drawImageRect' &&
-            identical(canvas.calls[draw].arguments[0], creatures.image)) {
+            _isCreatureSheet(canvas.calls[draw].arguments[0])) {
           return canvas.calls[i + 2].name == 'rotate'
               ? canvas.calls[i + 2].arguments[0]! as double
               : 0;
@@ -230,10 +228,9 @@ class _Scene {
   }
 
   void dispose() {
-    layers.dispose();
+    engine.dispose();
     atlas.dispose();
     creatures.dispose();
-    rays.dispose();
   }
 }
 
@@ -253,8 +250,8 @@ MeadowFlyerPose _perchedBee(Offset at, int flower) => MeadowFlyerPose(
 void main() {
   late _Scene scene;
 
-  setUpAll(() {
-    scene = _Scene();
+  setUpAll(() async {
+    scene = _Scene(await MeadowPrograms.load());
   });
 
   tearDownAll(() {
@@ -292,7 +289,7 @@ void main() {
           time,
           bees: <MeadowFlyerPose>[_perchedBee(head, plant.dayIndex)],
         );
-        final Offset drawn = scene.drawnHead(frame, plant, head);
+        final Offset drawn = scene.drawnHead(time, plant, head);
         heads.add(drawn);
         final List<Offset> bees = scene.flyerPositions(frame);
         expect(bees, hasLength(1));

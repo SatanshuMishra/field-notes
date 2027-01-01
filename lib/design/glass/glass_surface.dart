@@ -2,9 +2,11 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../tokens/tokens.dart';
+import 'scene_shade.dart';
+import 'shared_backdrop.dart';
 
 @immutable
 final class GlassColors {
@@ -154,7 +156,7 @@ const double glassSaturation = 1.6;
 const double glassBorderWidth = 1;
 const double glassHighlightWidth = 1;
 
-List<double> _saturationMatrix(double saturation) => <double>[
+List<double> glassSaturationMatrix(double saturation) => <double>[
   0.213 + 0.787 * saturation,
   0.715 - 0.715 * saturation,
   0.072 - 0.072 * saturation,
@@ -180,12 +182,18 @@ List<double> _saturationMatrix(double saturation) => <double>[
 ui.ImageFilter glassBackdropFilterAt(
   double strength, {
   double saturation = glassSaturation,
+  double blurScale = 1,
+  TileMode? tileMode,
 }) {
-  final double sigma = glassBlurSigma * strength;
+  final double sigma = glassBlurSigma * strength * blurScale;
   return ui.ImageFilter.compose(
-    outer: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+    outer: ui.ImageFilter.blur(
+      sigmaX: sigma,
+      sigmaY: sigma,
+      tileMode: tileMode,
+    ),
     inner: ColorFilter.matrix(
-      _saturationMatrix(1 + (saturation - 1) * strength),
+      glassSaturationMatrix(1 + (saturation - 1) * strength),
     ),
   );
 }
@@ -228,11 +236,23 @@ class GlassSurface extends StatelessWidget {
         Directionality.maybeOf(context) ?? TextDirection.ltr;
     final BoxBorder edge =
         border ?? Border.all(color: colors.border, width: glassBorderWidth);
+    final EdgeInsets insets = edge.dimensions.resolve(direction);
+    final Widget highlighted = CustomPaint(
+      painter: GlassHighlightPainter(
+        color: colors.highlight,
+        borderRadius: borderRadius,
+        insets: insets,
+      ),
+      child: Padding(padding: padding, child: child),
+    );
 
-    final ui.ImageFilter filter =
-        shown < 1 || colors.saturation != glassSaturation
-        ? glassBackdropFilterAt(shown, saturation: colors.saturation)
-        : glassBackdropFilter;
+    final bool full = shown >= 1 && colors.saturation == glassSaturation;
+    final ui.ImageFilter filter = full
+        ? glassBackdropFilter
+        : glassBackdropFilterAt(shown, saturation: colors.saturation);
+    final SharedBackdropState? shared = full
+        ? SharedBackdrop.maybeOf(context)
+        : null;
     final Widget face = Opacity(
       opacity: shown,
       child: DecoratedBox(
@@ -241,17 +261,23 @@ class GlassSurface extends StatelessWidget {
           border: edge,
           borderRadius: borderRadius,
         ),
-        child: CustomPaint(
-          painter: GlassHighlightPainter(
-            color: colors.highlight,
-            borderRadius: borderRadius,
-            insets: edge.dimensions.resolve(direction),
-          ),
-          child: Padding(padding: padding, child: child),
-        ),
+        child: tone == GlassTone.scene
+            ? SceneShade(
+                color: (tint ?? colors.tint).withValues(alpha: 1),
+                borderRadius: borderRadius,
+                inset: insets.top,
+                child: highlighted,
+              )
+            : highlighted,
       ),
     );
-    Widget blurBehind(Widget front) => grouped
+    Widget blurBehind(Widget front) => shared != null && shared.holdsCopy
+        ? SharedBackdropPaint(
+            scope: shared,
+            look: glassSurfaceLook,
+            child: front,
+          )
+        : grouped
         ? BackdropFilter.grouped(
             enabled: shown > 0,
             filter: filter,

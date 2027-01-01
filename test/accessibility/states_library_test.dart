@@ -1,6 +1,6 @@
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/design/widgets/widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'states/capture_states.dart';
@@ -121,6 +121,9 @@ void main() {
       'a5-calendar-picker-sidebar',
       'a6-garden-empty',
       'a7-garden-blooms',
+      'a7-garden-spring',
+      'a7-garden-winter',
+      'a7-garden-first-snow',
       'a8-garden-phone',
       'a8-garden-sidebar',
       'a9-search-results',

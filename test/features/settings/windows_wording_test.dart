@@ -1,6 +1,6 @@
 import 'package:field_notes/features/reminders/notifications_off_notice.dart';
 import 'package:field_notes/features/settings/sections/sync_storage_section.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

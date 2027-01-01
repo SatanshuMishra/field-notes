@@ -19,13 +19,14 @@ import 'package:field_notes/features/garden/widgets/meadow_year_picker.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:field_notes/state/repository_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../settings/support/fake_settings_repository.dart';
 import 'support/garden_harness.dart';
+import '../../support/tooltip_finder.dart';
 
 const int _meadowKey = 24601;
 const Size _window = Size(1140, 900);
@@ -244,7 +245,7 @@ void main() {
 
     expect(container.read(meadowViewStateProvider).studyYear, 2025);
     expect(find.text('your 2025 meadow'), findsOneWidget);
-    expect(find.byTooltip(meadowBackLabel), findsOneWidget);
+    expect(findTooltip(meadowBackLabel), findsOneWidget);
     expect(find.byType(MeadowStudyControls), findsOneWidget);
     MeadowStage stage = _stage(tester);
     expect(stage.mode, MeadowSceneMode.study);
@@ -286,7 +287,7 @@ void main() {
     expect(full.seed, meadowSeed(_meadowKey, 2025));
     expect(full.sky, _skyAt(morning));
 
-    expect(find.byTooltip(meadowFullScreenCloseTooltip), findsOneWidget);
+    expect(findTooltip(meadowFullScreenCloseTooltip), findsOneWidget);
     await tester.tap(find.byKey(meadowFullScreenCloseKey));
     await tester.pump();
     await tester.pump(meadowFullScreenFade + _frame);
@@ -296,7 +297,7 @@ void main() {
     expect(_stage(tester).mode, MeadowSceneMode.study);
     expect(_stage(tester).growthPoint, 183);
 
-    await tester.tap(find.byTooltip(meadowBackLabel));
+    await tester.tap(findTooltip(meadowBackLabel));
     await tester.pumpAndSettle();
     expect(container.read(meadowViewStateProvider).studyYear, isNull);
     expect(find.text('your meadow'), findsOneWidget);

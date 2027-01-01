@@ -137,7 +137,7 @@ void main() {
       expect(upload, steps.length - 1);
 
       final String flutter = steps[setup];
-      expect(flutter, contains("flutter-version: '3.47.5'"));
+      expect(flutter, contains("flutter-version: '3.50.4'"));
       expect(flutter, contains('\n          architecture: x64\n'));
       final RegExpMatch? cacheKey = RegExp(
         r'^          cache-key: (.+)$',

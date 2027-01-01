@@ -14,7 +14,7 @@ import 'package:field_notes/features/note_engine/render/note_view.dart'
 import 'package:field_notes/features/note_engine/render/render_note_view.dart'
     show NoteViewBody, RenderNoteView;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart' show TextField;
+import 'package:material_ui/material_ui.dart' show TextField;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

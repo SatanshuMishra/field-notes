@@ -8,7 +8,7 @@ import 'package:field_notes/domain/settings/settings.dart';
 import 'package:field_notes/features/capture/core/capture_date.dart';
 import 'package:field_notes/features/garden/garden.dart';
 import 'package:field_notes/features/garden/model/meadow_key_provider.dart';
-import 'package:field_notes/features/garden/render/meadow_night_overlay.dart';
+import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage.dart';
 import 'package:field_notes/features/garden/sky/sky_location.dart';
 import 'package:field_notes/features/garden/sky/sky_location_provider.dart';
@@ -17,7 +17,7 @@ import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
 import 'package:field_notes/state/repository_providers.dart';
 import 'package:field_notes/state/settings_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -81,7 +81,7 @@ Future<void> _renderMeadow(
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = _board;
   addTearDown(tester.view.reset);
-  await tester.runAsync(loadMeadowNightOverlay);
+  await tester.runAsync(MeadowPrograms.load);
   await tester.pumpWidget(
     ProviderScope(
       retry: (int retryCount, Object error) => null,

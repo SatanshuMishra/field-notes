@@ -11,8 +11,8 @@ list(APPEND FLUTTER_PLUGIN_LIST
   flutter_timezone
   just_audio_windows
   record_windows
-  share_plus
   url_launcher_windows
+  share_plus
   video_player_win
 )
 

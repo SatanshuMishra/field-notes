@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/domain/repositories/journal_repository.dart';
 import 'package:field_notes/domain/services/media_store.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const int benchPhotoWidth = 2048;
 const int benchPhotoHeight = 1536;

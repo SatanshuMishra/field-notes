@@ -4,6 +4,7 @@ import 'input_profile.dart';
 import 'onboarding_status.dart';
 import 'reminder_schedule.dart';
 import 'reminder_time.dart';
+import 'season_pick.dart';
 import 'storage_mode.dart';
 import 'text_size.dart';
 import 'week_start.dart';
@@ -38,6 +39,8 @@ abstract interface class SettingsRepository {
   Future<void> setSidebarCollapsed(bool value);
 
   Future<void> setMeadowPausesWhenInactive(bool value);
+
+  Future<void> setMeadowSeasonPick(SeasonPick value);
 
   Future<void> setKeepAllMediaOnDevice(bool value);
 

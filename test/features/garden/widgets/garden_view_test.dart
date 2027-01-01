@@ -17,7 +17,7 @@ import 'package:field_notes/features/garden/widgets/meadow_study_controls.dart';
 import 'package:field_notes/features/garden/widgets/meadow_year_picker.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +27,7 @@ import '../support/garden_harness.dart';
 import 'package:field_notes/state/repository_providers.dart';
 
 import '../../settings/support/fake_settings_repository.dart';
+import '../../../support/tooltip_finder.dart';
 
 const int _buildFrames = 6000;
 const Size _desk = Size(1140, 900);
@@ -252,7 +253,7 @@ void main() {
 
       await _pickYear(tester, 2025);
       expect(find.byType(MeadowStudyControls), findsOneWidget);
-      expect(find.byTooltip(meadowBackCompactLabel), findsOneWidget);
+      expect(findTooltip(meadowBackCompactLabel), findsOneWidget);
       expect(find.byType(GardenSkyClock), findsNothing);
 
       await tester.drag(find.byKey(meadowHourSliderKey), const Offset(-400, 0));

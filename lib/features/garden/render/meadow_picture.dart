@@ -5,13 +5,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:field_notes/features/garden/engine/meadow_engine.dart';
+import 'package:field_notes/features/garden/engine/meadow_frame.dart';
+import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
-import 'package:field_notes/features/garden/render/meadow_creature_art.dart';
-import 'package:field_notes/features/garden/render/meadow_layers.dart';
-import 'package:field_notes/features/garden/render/meadow_night_overlay.dart';
-import 'package:field_notes/features/garden/render/meadow_plant_atlas.dart';
-import 'package:field_notes/features/garden/render/meadow_rays.dart';
-import 'package:field_notes/features/garden/render/meadow_stage_painter.dart';
 import 'package:field_notes/features/garden/scene/meadow_grass.dart';
 import 'package:field_notes/features/garden/scene/meadow_palette.dart';
 import 'package:field_notes/features/garden/scene/meadow_plants.dart';
@@ -19,6 +16,7 @@ import 'package:field_notes/features/garden/scene/meadow_terrain.dart'
     hide MeadowRange;
 import 'package:field_notes/features/garden/scene/meadow_view.dart';
 import 'package:field_notes/features/garden/scene/meadow_world.dart';
+import 'package:field_notes/features/garden/season/season.dart';
 import 'package:field_notes/features/garden/sky/sky_scene.dart';
 
 const int meadowPictureWidth = 4200;
@@ -30,7 +28,6 @@ const ui.Size _pictureSize = ui.Size(
   meadowWorldHeight * meadowPictureDensity,
 );
 const int _snapshotsPerFrame = 4;
-const int _everyPlantByte = 9007199254740991;
 const MeadowViewport _wholeLand = MeadowViewport(
   scale: meadowPictureDensity,
   offset: ui.Offset.zero,
@@ -61,6 +58,8 @@ final class MeadowPictureRenderer {
     required SkyScene sky,
     required bool morning,
     int? growthPoint,
+    SeasonMoment? season,
+    bool handDrawn = true,
   }) {
     final Future<Uint8List> picture = _rendering.then(
       (void _) => meadowPicture(
@@ -69,6 +68,8 @@ final class MeadowPictureRenderer {
         sky: sky,
         morning: morning,
         growthPoint: growthPoint,
+        season: season,
+        handDrawn: handDrawn,
       ),
     );
     _rendering = picture.then<void>((Uint8List _) {}, onError: (Object _) {});
@@ -85,12 +86,16 @@ Future<Uint8List> meadowPicture({
   required SkyScene sky,
   required bool morning,
   int? growthPoint,
+  SeasonMoment? season,
+  bool handDrawn = true,
 }) => _render(
   year: year,
   seed: seed,
   sky: sky,
   morning: morning,
   growthPoint: growthPoint ?? year.limit,
+  season: season ?? const SeasonMoment.settled(Season.summer),
+  handDrawn: handDrawn,
 );
 
 _Land _landOf(int seed, MeadowYear year) {
@@ -120,68 +125,45 @@ Future<Uint8List> _render({
   required SkyScene sky,
   required bool morning,
   required int growthPoint,
+  required SeasonMoment season,
+  required bool handDrawn,
 }) async {
   final _Land land = await Isolate.run<_Land>(() => _landOf(seed, year));
-  final ui.FragmentProgram nightOverlay =
-      meadowNightOverlayProgram ??
-      await ui.FragmentProgram.fromAsset(meadowNightOverlayAsset);
-  final MeadowPalette palette = MeadowPalette.from(
-    sky: sky,
-    morning: morning,
-    heavyShare: year.heavyShare,
-  );
-  final MeadowLayers layers = MeadowLayers(
+  final MeadowEngine engine = MeadowEngine(
     terrain: land.terrain,
+    plants: land.plants,
     grass: land.grass,
     density: meadowPictureDensity,
-  )..recolour(palette);
-  MeadowPlantAtlas? atlas;
-  MeadowCreatureArt? creatures;
-  MeadowRays? rays;
+    programs: await MeadowPrograms.load(),
+    handDrawn: handDrawn,
+  );
   try {
-    await _stepPaced(layers.step);
-    final MeadowPlantAtlas plantArt = atlas = MeadowPlantAtlas(
-      land.plants,
-      density: meadowPictureDensity,
-      maxBytes: _everyPlantByte,
-    );
-    await _stepPaced(plantArt.step);
-    final MeadowCreatureArt creatureArt = creatures = MeadowCreatureArt.build(
-      density: meadowPictureDensity,
-    );
-    final MeadowRays sunRays = rays = MeadowRays(palette);
-    await _stepPaced(sunRays.step);
+    await _stepPaced(engine.step);
     return await _encode(
-      MeadowStagePainter(
-        layers: layers,
-        layersRevision: layers.revision,
-        atlas: plantArt,
-        creatures: creatureArt,
-        rays: sunRays,
-        raysRevision: sunRays.revision,
-        terrain: land.terrain,
-        plants: land.plants,
-        palette: palette,
+      engine,
+      MeadowFrame(
+        palette: MeadowPalette.from(
+          sky: sky,
+          morning: morning,
+          heavyShare: year.heavyShare,
+        ),
         viewport: _wholeLand,
         time: 0,
         animate: false,
         growthPoint: growthPoint,
         mode: MeadowSceneMode.full,
         heaviest: year.heaviest,
-        nightOverlay: nightOverlay,
+        season: season,
       ),
     );
   } finally {
-    layers.dispose();
-    atlas?.dispose();
-    creatures?.dispose();
-    rays?.dispose();
+    engine.dispose();
   }
 }
 
-Future<Uint8List> _encode(MeadowStagePainter painter) async {
+Future<Uint8List> _encode(MeadowEngine engine, MeadowFrame frame) async {
   final ui.PictureRecorder recorder = ui.PictureRecorder();
-  painter.paint(ui.Canvas(recorder), _pictureSize);
+  engine.paint(ui.Canvas(recorder), _pictureSize, frame);
   final ui.Picture picture = recorder.endRecording();
   final ui.Image image;
   try {

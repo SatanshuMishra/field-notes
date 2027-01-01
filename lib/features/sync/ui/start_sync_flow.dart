@@ -12,7 +12,7 @@ import 'package:field_notes/design/widgets/widgets.dart';
 import 'package:field_notes/features/reminders/reminder_providers.dart';
 import 'package:field_notes/features/sync/recovery/recovery_copies.dart';
 import 'package:field_notes/state/sync_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

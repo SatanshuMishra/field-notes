@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:field_notes/features/day_detail/day_detail_header.dart';
 
+import '../../support/tooltip_finder.dart';
 import 'support/day_detail_harness.dart';
 
 final DateTime _today = DateTime(2026, 7, 23, 9);
@@ -113,8 +114,8 @@ void main() {
         ),
       );
 
-      expect(find.byTooltip('Earlier day'), findsOneWidget);
-      expect(find.byTooltip('Later day'), findsOneWidget);
+      expect(findTooltip('Earlier day'), findsOneWidget);
+      expect(findTooltip('Later day'), findsOneWidget);
       expect(find.bySemanticsLabel('Earlier day'), findsOneWidget);
       expect(find.bySemanticsLabel('Later day'), findsOneWidget);
       expect(
@@ -135,9 +136,9 @@ void main() {
       expect(laterFace.top, back.top);
       expect(earlierFace.top, back.top);
 
-      await tester.tap(find.byTooltip('Earlier day'));
+      await tester.tap(findTooltip('Earlier day'));
       await tester.pump();
-      await tester.tap(find.byTooltip('Later day'));
+      await tester.tap(findTooltip('Later day'));
       await tester.pump();
 
       expect(earlier, 1);
@@ -165,12 +166,12 @@ void main() {
     );
 
     expect(find.byKey(dayDetailBackKey), findsNothing);
-    expect(find.byTooltip('Earlier day'), findsOneWidget);
-    expect(find.byTooltip('Later day'), findsOneWidget);
+    expect(findTooltip('Earlier day'), findsOneWidget);
+    expect(findTooltip('Later day'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Earlier day'));
+    await tester.tap(findTooltip('Earlier day'));
     await tester.pump();
-    await tester.tap(find.byTooltip('Later day'));
+    await tester.tap(findTooltip('Later day'));
     await tester.pump();
 
     expect(earlier, 1);
@@ -196,7 +197,7 @@ void main() {
       ),
     );
 
-    expect(find.byTooltip('Later day'), findsOneWidget);
+    expect(findTooltip('Later day'), findsOneWidget);
     expect(
       tester.getSemantics(find.bySemanticsLabel('Later day')),
       isSemantics(
@@ -217,7 +218,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Later day'));
+    await tester.tap(findTooltip('Later day'));
     await tester.pump();
 
     expect(earlier, 0);

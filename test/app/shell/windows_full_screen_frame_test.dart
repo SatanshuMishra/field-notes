@@ -2,7 +2,7 @@ import 'package:field_notes/app/shell/window_chrome.dart';
 import 'package:field_notes/app/shell/windows_caption_buttons.dart';
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

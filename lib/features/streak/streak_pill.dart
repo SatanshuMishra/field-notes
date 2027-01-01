@@ -9,7 +9,7 @@ import 'package:field_notes/features/calendar/model/calendar_month.dart'
 import 'package:field_notes/features/capture/core/capture_date.dart';
 import 'package:field_notes/features/day_detail/show_day_detail.dart';
 import 'package:field_notes/features/streak/streak_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum StreakPillForm { header, headerOverScene, sidebar, rail }

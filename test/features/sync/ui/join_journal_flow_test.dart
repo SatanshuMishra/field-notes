@@ -13,7 +13,7 @@ import 'package:field_notes/features/sync/ui/mac_code_scanner.dart';
 import 'package:field_notes/features/sync/ui/qr_frame_decoder.dart';
 import 'package:field_notes/features/sync/ui/start_sync_flow.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';

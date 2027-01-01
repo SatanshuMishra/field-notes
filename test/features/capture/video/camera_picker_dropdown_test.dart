@@ -4,7 +4,7 @@ import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/widgets/anchored_dropdown.dart';
 import 'package:field_notes/features/capture/video/camera_picker.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 

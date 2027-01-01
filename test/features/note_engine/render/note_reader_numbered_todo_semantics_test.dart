@@ -1,7 +1,7 @@
 import 'package:field_notes/features/note_engine/reader/note_reader_view.dart';
 import 'package:field_notes/features/notes/render/note_photo_block.dart'
     show NoteMediaScope;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 

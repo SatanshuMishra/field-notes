@@ -1,16 +1,26 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/domain/models/models.dart';
 import 'package:field_notes/features/capture/core/capture_date.dart';
+import 'package:field_notes/features/garden/engine/meadow_engine.dart';
+import 'package:field_notes/features/garden/engine/meadow_frame.dart';
+import 'package:field_notes/features/garden/engine/meadow_programs.dart';
 import 'package:field_notes/features/garden/model/garden_motion.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
 import 'package:field_notes/features/garden/scene/meadow_pacer.dart';
+import 'package:field_notes/features/garden/scene/meadow_grass.dart';
+import 'package:field_notes/features/garden/scene/meadow_palette.dart';
+import 'package:field_notes/features/garden/scene/meadow_plants.dart';
+import 'package:field_notes/features/garden/scene/meadow_terrain.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage.dart';
 import 'package:field_notes/features/garden/scene/meadow_view.dart';
+import 'package:field_notes/features/garden/scene/meadow_world.dart';
 import 'package:field_notes/features/garden/sky/sky_scene.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -109,9 +119,7 @@ class StageGpu extends MeadowPacer {
   int nowMicros() {
     final MeadowStageState? stage = busyStage;
     return super.nowMicros() +
-        (stage == null
-            ? 0
-            : 3000 * (stage.debugBuildSteps + stage.debugRecolourPieces));
+        (stage == null ? 0 : 3000 * stage.debugBuildSteps);
   }
 
   @override
@@ -245,3 +253,141 @@ Future<void> growMeadow(WidgetTester tester, MeadowStageState state) async {
   }
   expect(state.debugIsReady, isTrue, reason: 'the meadow never finished');
 }
+
+MeadowPalette meadowPaletteWithLight(
+  MeadowPalette palette, {
+  double? raysOpacity,
+  double? overlayAlpha,
+  double? overlayCentreAlpha,
+  double? flowO,
+  double? glintO,
+}) => MeadowPalette(
+  skyTop: palette.skyTop,
+  skyMiddle: palette.skyMiddle,
+  skyHorizon: palette.skyHorizon,
+  warmGlowColour: palette.warmGlowColour,
+  warmGlowCentre: palette.warmGlowCentre,
+  sunColour: palette.sunColour,
+  sunPosition: palette.sunPosition,
+  moonPosition: palette.moonPosition,
+  moonOpacity: palette.moonOpacity,
+  moonGlowColour: palette.moonGlowColour,
+  moonShadeOffset: palette.moonShadeOffset,
+  moonShadeColour: palette.moonShadeColour,
+  starsOpacity: palette.starsOpacity,
+  milkyOpacity: palette.milkyOpacity,
+  raysOpacity: raysOpacity ?? palette.raysOpacity,
+  raysGlowAlpha: palette.raysGlowAlpha,
+  m0: palette.m0,
+  m0b: palette.m0b,
+  m1t: palette.m1t,
+  m1b: palette.m1b,
+  m1d: palette.m1d,
+  r1: palette.r1,
+  r2: palette.r2,
+  rS: palette.rS,
+  rL: palette.rL,
+  scr: palette.scr,
+  fo1: palette.fo1,
+  fo2: palette.fo2,
+  fo3: palette.fo3,
+  wf: palette.wf,
+  wfHi: palette.wfHi,
+  snow: palette.snow,
+  lit: palette.lit,
+  shade: palette.shade,
+  litL: palette.litL,
+  litR: palette.litR,
+  shL: palette.shL,
+  shR: palette.shR,
+  fog: palette.fog,
+  fogV: palette.fogV,
+  fogL: palette.fogL,
+  fogP: palette.fogP,
+  hz: palette.hz,
+  lk1: palette.lk1,
+  lk2: palette.lk2,
+  lkHi: palette.lkHi,
+  st2: palette.st2,
+  wDeep: palette.wDeep,
+  wSh: palette.wSh,
+  flowC: palette.flowC,
+  flowO: flowO ?? palette.flowO,
+  glintC: palette.glintC,
+  glintO: glintO ?? palette.glintO,
+  glintX: palette.glintX,
+  cloudTop: palette.cloudTop,
+  cloudBottom: palette.cloudBottom,
+  overlayColour: palette.overlayColour,
+  overlayAlpha: overlayAlpha ?? palette.overlayAlpha,
+  overlayCentreAlpha: overlayCentreAlpha ?? palette.overlayCentreAlpha,
+  overlayCentre: palette.overlayCentre,
+  dayLife: palette.dayLife,
+  fireflies: palette.fireflies,
+  captionColour: palette.captionColour,
+);
+
+const MeadowViewport _wholeLandAtOne = MeadowViewport(
+  scale: 1,
+  offset: Offset.zero,
+  pan: 0,
+);
+
+Future<MeadowEngine> meadowWholeLandEngine(
+  MeadowTerrain terrain,
+  MeadowYear year,
+  int seed,
+) async => MeadowEngine(
+  terrain: terrain,
+  plants: buildMeadowPlants(seed: seed, year: year, terrain: terrain),
+  grass: buildMeadowGrass(seed: seed, terrain: terrain),
+  density: 1,
+  programs: await MeadowPrograms.load(),
+)..buildAll();
+
+ui.Image meadowEngineCrop(
+  MeadowEngine engine,
+  MeadowPalette palette,
+  MeadowYear year,
+  Rect crop,
+) {
+  final Rect pixels = Rect.fromLTRB(
+    crop.left.floorToDouble(),
+    crop.top.floorToDouble(),
+    crop.right.ceilToDouble(),
+    crop.bottom.ceilToDouble(),
+  );
+  final ui.PictureRecorder recorder = ui.PictureRecorder();
+  final Canvas canvas = Canvas(recorder)..translate(-pixels.left, -pixels.top);
+  engine.paint(
+    canvas,
+    const Size(meadowWorldWidth, meadowWorldHeight),
+    MeadowFrame(
+      palette: palette,
+      viewport: _wholeLandAtOne,
+      time: 0,
+      animate: false,
+      growthPoint: year.limit,
+      mode: MeadowSceneMode.full,
+    ),
+  );
+  final ui.Picture picture = recorder.endRecording();
+  try {
+    return picture.toImageSync(pixels.width.round(), pixels.height.round());
+  } finally {
+    picture.dispose();
+  }
+}
+
+Rect meadowLakeBounds(MeadowTerrain terrain) {
+  final List<Offset> outline = terrain.water.lakeOutline;
+  return Rect.fromLTRB(
+    outline.map((Offset q) => q.dx).reduce(math.min),
+    outline.map((Offset q) => q.dy).reduce(math.min),
+    outline.map((Offset q) => q.dx).reduce(math.max),
+    outline.map((Offset q) => q.dy).reduce(math.max),
+  ).intersect(const Rect.fromLTWH(0, 0, meadowWorldWidth, meadowWorldHeight));
+}
+
+Rect meadowFallBounds(MeadowTerrain terrain) =>
+    terrain.mountains.falls.first.bounds;

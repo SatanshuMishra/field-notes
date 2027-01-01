@@ -1,6 +1,6 @@
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../format/clock_format.dart';
 import '../tokens/tokens.dart';

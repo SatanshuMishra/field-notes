@@ -7,7 +7,7 @@ import 'package:field_notes/domain/updates/updates.dart';
 import 'package:field_notes/features/updates/ui/update_notes_surface.dart';
 import 'package:field_notes/features/updates/update_providers.dart';
 import 'package:field_notes/features/updates/update_wording.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const Key updateRailChipKey = ValueKey<String>('update-rail-chip');

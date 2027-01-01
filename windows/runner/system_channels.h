@@ -7,7 +7,11 @@
 
 #include <memory>
 
+#ifdef FIELD_NOTES_BENCH
+constexpr wchar_t kAppUserModelId[] = L"dev.satanshumishra.FieldNotesBench";
+#else
 constexpr wchar_t kAppUserModelId[] = L"dev.satanshumishra.FieldNotes";
+#endif
 
 class SystemChannels {
  public:

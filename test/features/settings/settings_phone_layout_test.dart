@@ -17,13 +17,14 @@ import 'package:field_notes/features/settings/settings_screen.dart';
 import 'package:field_notes/features/settings/widgets/settings_phone_pages.dart';
 import 'package:field_notes/features/settings/widgets/settings_tabs.dart';
 import 'package:field_notes/state/settings_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:record/record.dart';
 
 import '../../app/support/app_shell_harness.dart';
+import '../../support/tooltip_finder.dart';
 
 const Size _phone = Size(384, 832);
 const Size _note = Size(412, 869);
@@ -432,7 +433,7 @@ void main() {
     expect(
       find.descendant(
         of: _pill,
-        matching: find.byTooltip(settingsBackLabel(settingsListTitle)),
+        matching: findTooltip(settingsBackLabel(settingsListTitle)),
       ),
       findsOneWidget,
     );
@@ -470,7 +471,7 @@ void main() {
     expect(
       find.descendant(
         of: _pill,
-        matching: find.byTooltip(settingsBackLabel(settingsListTitle)),
+        matching: findTooltip(settingsBackLabel(settingsListTitle)),
       ),
       findsOneWidget,
     );

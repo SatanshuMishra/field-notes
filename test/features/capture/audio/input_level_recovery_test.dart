@@ -6,7 +6,7 @@ import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/features/capture/audio/audio_inputs.dart';
 import 'package:field_notes/features/capture/audio/input_level.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:record/record.dart';
 

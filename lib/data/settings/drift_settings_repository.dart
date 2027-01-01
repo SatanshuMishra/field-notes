@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:field_notes/data/database/app_database.dart';
 import 'package:field_notes/data/settings/journal_settings_store.dart';
 import 'package:field_notes/domain/platform/desktop_platform.dart';
+import 'package:field_notes/domain/settings/season_pick.dart';
 import 'package:field_notes/domain/settings/settings.dart';
 import 'package:flutter/foundation.dart';
 
@@ -98,6 +99,10 @@ class DriftSettingsRepository implements SettingsRepository {
     SettingsKeys.meadowPausesWhenInactive,
     value ? _trueValue : _falseValue,
   );
+
+  @override
+  Future<void> setMeadowSeasonPick(SeasonPick value) =>
+      _put(SettingsKeys.meadowSeasonPick, value.name);
 
   @override
   Future<void> setKeepAllMediaOnDevice(bool value) =>
@@ -310,6 +315,9 @@ class DriftSettingsRepository implements SettingsRepository {
         values[SettingsKeys.meadowPausesWhenInactive],
         defaults.meadowPausesWhenInactive,
       ),
+      meadowSeasonPick: _decodeSeasonPick(
+        values[SettingsKeys.meadowSeasonPick],
+      ),
       keepAllMediaOnDevice: _decodeBool(
         values[SettingsKeys.keepAllMediaOnDevice],
         isDesktopPlatform(defaultTargetPlatform),
@@ -328,6 +336,15 @@ class DriftSettingsRepository implements SettingsRepository {
       audioOutputId: _decodeAudioDeviceId(values[SettingsKeys.audioOutputId]),
       outputVolume: _decodeOutputVolume(values[SettingsKeys.outputVolume]),
     );
+  }
+
+  SeasonPick _decodeSeasonPick(String? raw) {
+    for (final SeasonPick pick in SeasonPick.values) {
+      if (pick.name == raw) {
+        return pick;
+      }
+    }
+    return SeasonPick.followsYear;
   }
 
   String? _decodeAudioDeviceId(String? raw) {

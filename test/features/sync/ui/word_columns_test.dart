@@ -2,7 +2,7 @@ import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/design/settings_fields/settings_text_field.dart';
 import 'package:field_notes/features/sync/ui/numbered_words.dart';
 import 'package:field_notes/features/sync/ui/pairing_word_fields.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const double _width = 360;

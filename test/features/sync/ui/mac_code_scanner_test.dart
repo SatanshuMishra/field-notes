@@ -5,7 +5,7 @@ import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/data/sync/pairing/pairing_code.dart';
 import 'package:field_notes/design/tokens/tokens.dart' show FieldNotesColors;
 import 'package:field_notes/features/sync/ui/mac_code_scanner.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

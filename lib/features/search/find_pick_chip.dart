@@ -7,7 +7,7 @@ import 'package:field_notes/design/interaction/pressable.dart';
 import 'package:field_notes/design/log_drawings/log_drawing.dart';
 import 'package:field_notes/design/tokens/tokens.dart';
 import 'package:field_notes/domain/models/models.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const String findWouldFindNothing = 'would find nothing';
 

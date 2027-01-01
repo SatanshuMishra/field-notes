@@ -4,7 +4,7 @@ import 'package:field_notes/features/capture/text/text_composer_sheet.dart';
 import 'package:field_notes/features/entry_cards/media/media_resolver.dart';
 import 'package:field_notes/features/notes/render/note_photo_block.dart'
     show NoteMediaScope;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -62,7 +62,7 @@ class _StubDelivery implements ExportDelivery {
 }
 
 class _StubReclaim {
-  _StubReclaim({this.reclaimed = MediaCollection.none, this.error});
+  _StubReclaim({this.reclaimed = MediaCollection.none}) : error = null;
 
   final MediaCollection reclaimed;
   final Object? error;

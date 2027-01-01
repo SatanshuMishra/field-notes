@@ -4,12 +4,12 @@ import 'package:field_notes/features/capture/core/capture_date.dart';
 import 'package:field_notes/features/garden/model/garden_motion.dart';
 import 'package:field_notes/features/garden/model/meadow_random.dart';
 import 'package:field_notes/features/garden/model/meadow_year.dart';
-import 'package:field_notes/features/garden/render/meadow_stage_painter.dart';
+import 'package:field_notes/features/garden/engine/meadow_engine.dart';
 import 'package:field_notes/features/garden/scene/meadow_stage.dart';
 import 'package:field_notes/features/garden/scene/meadow_view.dart';
 import 'package:field_notes/features/garden/scene/meadow_world.dart';
 import 'package:field_notes/features/garden/sky/sky_scene.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/garden_harness.dart';
@@ -53,22 +53,6 @@ MeadowStage _stage(MeadowYear year, MeadowSceneMode mode, Key key) =>
       cover: true,
     );
 
-List<MeadowStagePainter> _paintersOf(WidgetTester tester, Key key) =>
-    <MeadowStagePainter>[
-      for (final CustomPaint paint in tester.widgetList<CustomPaint>(
-        find.descendant(
-          of: find.byKey(key, skipOffstage: false),
-          matching: find.byWidgetPredicate(
-            (Widget widget) =>
-                widget is CustomPaint && widget.painter is MeadowStagePainter,
-            skipOffstage: false,
-          ),
-          skipOffstage: false,
-        ),
-      ))
-        paint.painter! as MeadowStagePainter,
-    ];
-
 const Key _pageKey = ValueKey<String>('page');
 const Key _fullKey = ValueKey<String>('full');
 
@@ -87,30 +71,27 @@ void main() {
         cover: true,
         focusX: 0,
       ).scale;
-      MeadowStagePainter? sharp(Key key) {
+      MeadowEngine? sharp(Key key) {
         final MeadowStageState state = tester.state<MeadowStageState>(
           find.byKey(key, skipOffstage: false),
         );
-        if (!state.debugIsReady) {
+        final double? density = state.debugSceneDensity;
+        if (!state.debugIsReady ||
+            density == null ||
+            (density - screen).abs() >= 1e-9) {
           return null;
         }
-        for (final MeadowStagePainter painter in _paintersOf(tester, key)) {
-          if ((painter.layers.density - screen).abs() < 1e-9 &&
-              (painter.atlas.density - screen).abs() < 1e-9) {
-            return painter;
-          }
-        }
-        return null;
+        return state.debugEngine;
       }
 
-      Future<MeadowStagePainter> settle(Key key) async {
+      Future<MeadowEngine?> settle(Key key) async {
         for (int i = 0; i < _buildFrames && sharp(key) == null; i++) {
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 2)),
           );
           await tester.pump(const Duration(milliseconds: 16));
         }
-        return sharp(key) ?? _paintersOf(tester, key).last;
+        return sharp(key);
       }
 
       await tester.pumpWidget(
@@ -121,7 +102,8 @@ void main() {
           home: _stage(year, MeadowSceneMode.page, _pageKey),
         ),
       );
-      final MeadowStagePainter page = await settle(_pageKey);
+      final MeadowEngine? page = await settle(_pageKey);
+      expect(page, isNotNull);
 
       navigator.currentState!.push(
         PageRouteBuilder<void>(
@@ -134,17 +116,17 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      final MeadowStagePainter full = await settle(_fullKey);
-      expect(identical(page.layers, full.layers), isTrue);
-      expect(identical(page.atlas, full.atlas), isTrue);
+      final MeadowEngine? full = await settle(_fullKey);
+      expect(full, same(page));
 
       navigator.currentState!.pop();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      final MeadowStagePainter kept = _paintersOf(tester, _pageKey).last;
-      expect(identical(kept.layers, page.layers), isTrue);
-      expect(kept.layers.isReady, isTrue);
-      expect(kept.atlas.isReady, isTrue);
+      final MeadowStageState kept = tester.state<MeadowStageState>(
+        find.byKey(_pageKey, skipOffstage: false),
+      );
+      expect(kept.debugEngine, same(page));
+      expect(page!.ready, isTrue);
     },
   );
 }

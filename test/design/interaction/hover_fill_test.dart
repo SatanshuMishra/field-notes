@@ -2,7 +2,7 @@ import 'package:field_notes/app/theme/app_theme.dart';
 import 'package:field_notes/design/focus/focus_ring.dart';
 import 'package:field_notes/design/interaction/hover_fill.dart';
 import 'package:field_notes/design/interaction/hover_style.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const BorderRadius _radius = BorderRadius.all(Radius.circular(12));

@@ -16,14 +16,16 @@ import 'package:field_notes/features/garden/sky/sky_location.dart';
 import 'package:field_notes/features/garden/sky/sky_location_provider.dart';
 import 'package:field_notes/features/garden/sky/sky_time.dart';
 import 'package:field_notes/features/garden/widgets/meadow_details_sheet.dart';
+import 'package:field_notes/features/garden/widgets/meadow_focus_stepper.dart';
 import 'package:field_notes/features/garden/widgets/meadow_glass_popover.dart';
 import 'package:field_notes/features/garden/widgets/meadow_header.dart';
+import 'package:field_notes/features/garden/widgets/meadow_phone_page.dart';
 import 'package:field_notes/features/garden/widgets/meadow_study_controls.dart';
 import 'package:field_notes/features/garden/widgets/meadow_tabs.dart';
 import 'package:field_notes/features/garden/widgets/meadow_year_picker.dart';
 import 'package:field_notes/features/streak/journaled_dates_provider.dart';
 import 'package:field_notes/state/journal_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -35,6 +37,7 @@ import '../support/garden_harness.dart';
 import 'package:field_notes/state/repository_providers.dart';
 
 import '../../settings/support/fake_settings_repository.dart';
+import '../../../support/tooltip_finder.dart';
 
 const double _phoneHeight = 832;
 const Size _phone = Size(384, _phoneHeight);
@@ -277,6 +280,17 @@ void main() {
         ])
           _rect(tester, key),
       ];
+      expect(
+        find.descendant(
+          of: find.byKey(meadowDockKey),
+          matching: find.byKey(meadowSeasonButtonKey),
+        ),
+        findsNothing,
+      );
+      final Rect raisedSeason = _rect(tester, meadowSeasonButtonKey);
+      expect(raisedSeason.size, const Size(48, 48));
+      expect(raisedSeason.right, dock.right);
+      expect(raisedSeason.bottom, dock.top - 12);
       for (int index = 0; index < buttons.length; index++) {
         expect(buttons[index].height, 48);
         expect(buttons[index].bottom, dock.bottom);
@@ -289,11 +303,18 @@ void main() {
       }
       expect(buttons.first.left, closeTo(dock.left, 0.01));
       expect(buttons.last.right, closeTo(dock.right, 0.01));
-      expect(buttons[2].width, 48);
-      expect(buttons[3].width, 48);
+      for (final Rect circle in buttons.skip(2)) {
+        expect(circle.width, 48);
+      }
       expect(
         buttons[1].width,
-        closeTo(dock.width - buttons[0].width - 48 * 2 - 8 * 3, 0.01),
+        closeTo(
+          dock.width -
+              buttons[0].width -
+              48 * (buttons.length - 2) -
+              8 * (buttons.length - 1),
+          0.01,
+        ),
       );
       expect(
         find.descendant(
@@ -309,8 +330,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.byTooltip(meadowDetailsLabel), findsOneWidget);
-      expect(find.byTooltip(meadowFullScreenLabel), findsOneWidget);
+      expect(findTooltip(meadowDetailsLabel), findsOneWidget);
+      expect(findTooltip(meadowFullScreenLabel), findsOneWidget);
       expect(find.byKey(meadowStudyPanelKey), findsNothing);
       expect(find.byKey(meadowThisYearButtonKey), findsNothing);
 
@@ -341,7 +362,7 @@ void main() {
       expect(study.first.left, greaterThanOrEqualTo(12));
       expect(study.first.width, 48);
       expect(study[2].width, 48);
-      expect(find.byTooltip(meadowBackCompactLabel), findsOneWidget);
+      expect(findTooltip(meadowBackCompactLabel), findsOneWidget);
       expect(
         _fillOf(tester, find.byKey(meadowReplayKey))!.toARGB32(),
         Palette.coral.toARGB32(),
@@ -350,6 +371,10 @@ void main() {
       final Rect panel = _rect(tester, meadowStudyPanelKey);
       expect(panel.left, 12);
       expect(panel.right, _phone.width - 12);
+      final Rect season = _rect(tester, meadowSeasonButtonKey);
+      expect(season.size, const Size(48, 48));
+      expect(season.right, _phone.width - 12);
+      expect(season.bottom, panel.top - 8);
       expect(panel.bottom, _dockBottom - 60);
       expect(find.text('Time of day'), findsOneWidget);
       expect(find.text('Grown through'), findsOneWidget);
@@ -502,7 +527,7 @@ void main() {
           )
           .first,
     );
-    expect(hint.bottom, _dockBottom - 60);
+    expect(hint.bottom, _dockBottom - 60 - meadowPhoneSeasonRise);
 
     for (final Key key in <Key>[
       meadowTimeButtonKey,
@@ -558,7 +583,7 @@ void main() {
     final Rect tip = tester.getRect(find.byType(MeadowGlassTip));
     expect(tip.left, 12);
     expect(tip.right, _phone.width - 12);
-    expect(tip.bottom, _dockBottom - 60);
+    expect(tip.bottom, _dockBottom - 60 - meadowPhoneSeasonRise);
   });
   testWidgets(
     'the Meadow dock buttons blur from one shared backdrop of their own, '
@@ -596,6 +621,91 @@ void main() {
         findsOneWidget,
       );
       _expectGroupedDock(tester, shell: shell, glassButtons: 4);
+    },
+  );
+
+  testWidgets(
+    'the flower tip and stage hint sit just above the focus stepper and '
+    'come down to the dock while the details sheet hides the raised season '
+    'button',
+    (WidgetTester tester) async {
+      for (final double width in <double>[360, 384]) {
+        await _pumpGarden(tester);
+        tester.view.physicalSize = Size(width, _phoneHeight);
+        await tester.pump();
+        final MeadowStageState state = await _grow(tester);
+        final String name = '$width dp';
+        expect(
+          find.descendant(
+            of: find.byKey(meadowDockKey),
+            matching: find.byKey(meadowSeasonButtonKey),
+          ),
+          findsNothing,
+          reason: name,
+        );
+        expect(
+          _stage(tester).overlayBottom,
+          _phoneHeight - _dockBottom + 60 + meadowPhoneSeasonRise,
+          reason: '$name: the raised season button lifts the tip',
+        );
+
+        await tester.tap(find.byKey(meadowDetailsButtonKey));
+        await _settle(tester);
+        expect(find.byKey(meadowSeasonButtonKey), findsNothing, reason: name);
+        expect(
+          _stage(tester).overlayBottom,
+          _phoneHeight - _dockBottom + 60,
+          reason: '$name: the details sheet hides the raised season button',
+        );
+
+        await tester.tap(find.text('Feb').first);
+        await _settle(tester);
+        await tester.pump(const Duration(seconds: 1));
+        final Rect stepper = _rect(tester, meadowFocusStepperKey);
+        expect(find.byKey(meadowSeasonButtonKey), findsNothing, reason: name);
+        final Finder hintText = find.text(meadowStageHint);
+        if (hintText.evaluate().isNotEmpty) {
+          final Rect hint = tester.getRect(
+            find
+                .ancestor(of: hintText, matching: find.byType(DecoratedBox))
+                .first,
+          );
+          expect(hint.bottom, stepper.top - 4, reason: '$name: hint');
+        }
+
+        final MeadowStage stage = _stage(tester);
+        final MeadowTerrain terrain = buildMeadowTerrain(
+          seed: stage.seed,
+          year: stage.year,
+        );
+        final Rect open = Rect.fromLTRB(
+          24,
+          _headerBottom + 140,
+          width - 24,
+          _dockBottom - 200,
+        );
+        final Offset head =
+            buildMeadowPlants(
+                  seed: stage.seed,
+                  year: stage.year,
+                  terrain: terrain,
+                ).plants
+                .where((MeadowPlant plant) => !plant.hidden)
+                .map(
+                  (MeadowPlant plant) =>
+                      state.debugViewport!.toLocal(plant.heads.last),
+                )
+                .firstWhere(open.contains);
+        await tester.tapAt(head);
+        await tester.pump();
+        expect(find.byType(MeadowGlassTip), findsOneWidget, reason: name);
+        expect(
+          tester.getRect(find.byType(MeadowGlassTip)).bottom,
+          stepper.top - 4,
+          reason: '$name: tip',
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
     },
   );
 }
