@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2027-01-01T03:12:06.194Z
+Updated: 2027-01-01T03:53:26.415Z
 Next ids: c7 D16 R10 S3
 
 ## Goal
@@ -18,11 +18,11 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 3e668ea7, assigned to the owner, with Auto-fix on and CI running; only the owner merges it. The full suite passes on this Mac except the four text pictures S2 explains. Speed was measured on this M4 Pro Mac only: 116 to 120 of 120 frames a second against 115 to 120 on main, and longest gaps of 57 ms against 168 ms, still over the 16.7 ms limit of check 5.15. On the Note10+ 3e668ea7 is much slower than main (35 against 60 frames a second in the year replay, 26 against 47 in onboarding), so the owner was told to hold the merge. An uncommitted fix in the feature worktree keeps the drawn background in strips and brings it to main's speed or better, with the seasons seen right on the phone, the Mac's speed unchanged and the Windows lab machine drawing day, night, winter and summer without errors.
+Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 5af52287, assigned to the owner, with Auto-fix on and CI running; only the owner merges it. The full suite passes on this Mac except the four text pictures S2 explains. On the Note10+ it matches or beats main: 59.7 against 59.9 frames a second in the year replay, 53 to 56 against 48 to 50 in onboarding, and 59.8 or more in every season by day and night. This M4 Pro Mac holds 117 to 120 of 120 with about 30% less graphics work at rest than main, but single pauses of up to 128 ms remain, over the 16.7 ms limit of check 5.15. No Windows PC has been timed; the Windows lab machine draws day, night, winter and summer without errors.
 
 ## Next step
 
-Read the code review of the uncommitted phone speed fix in ~/.mitosis/fireplace/meadow-fixes/feature, fix what it proves wrong, commit and push to pull request 442, update its description from ~/.mitosis/fireplace/meadow-fixes/pr/fields.json, and tell the owner whether it is good to merge.
+Once CI on 5af52287 passes the owner can merge pull request 442; after the merge tick c1, and remove the worktrees and fix branches under ~/.mitosis/fireplace/meadow-fixes.
 
 ## Decisions in force
 
