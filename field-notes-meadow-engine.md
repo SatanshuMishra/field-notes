@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2027-01-01T07:31:14.719Z
+Updated: 2027-01-01T07:31:35.372Z
 Next ids: c7 D16 R11 S3
 
 ## Goal
@@ -22,7 +22,7 @@ Pull request 442 is merged and main equals the tested commit. No release holds i
 
 ## Next step
 
-The owner picks what comes next: find and remove the single pauses on the Mac, time the meadow on the Windows PC, or cut a release. c2 closes only with the first two.
+Wait for the owner's pick: find and remove the single pauses on the Mac (recommended), time the meadow on the Windows PC once it is switched on, or write the release notes pull request. c2 closes only with the first two.
 
 ## Decisions in force
 
