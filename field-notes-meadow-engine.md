@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2027-01-01T08:35:27.786Z
-Next ids: c7 D17 R11 S3
+Updated: 2027-01-01T08:46:59.477Z
+Next ids: c7 D17 R11 S4
 
 ## Goal
 
@@ -18,11 +18,11 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-Pull request 442 is merged and main equals the tested commit. No release holds it yet: v1.17.0 is the last tag. The Mac pauses are being studied under D16. The glass header and menu copy the scene into two new images every frame (lib/design/glass/shared_backdrop.dart), and that causes most of the meadow's extra pauses of 17 to 40 ms: 49 slow raster stages with the copies against 2 with the glass held still, over the same seven runs. The app's Dart work, the kept background and the sprites are ruled out. The longest pauses also come to a plain square without the meadow, while this Mac has almost no free memory and its fseventsd service holds 42 GB; that the shortage causes them is not proven. c2 is open for two reasons. This M4 Pro Mac holds 117 to 120 of 120 frames a second at 1280x720 and 1790x1000 points (2560x1440 and 3580x2000 pixels), but single pauses of up to 128 ms remain, over the 16.7 ms limit of check 5.15, against 141 ms on the old main. No real Windows PC has been timed, and the owner's did not answer over SSH when last tried. The Note10+ matches or beats the old main: 59.7 against 59.9 frames a second in the year replay, 53 to 56 against 48 to 50 in onboarding, and 59.8 or more in every season by day and night.
+Pull request 442 is merged and main equals the tested commit. No release holds it yet: v1.17.0 is the last tag. The study D16 ordered is done and changed nothing in the app: the longest pauses on the Mac come from how Flutter hands frames to macOS (S3), and no small change removes them. c2 is open for two reasons. This M4 Pro Mac holds 117 to 120 of 120 frames a second at 1280x720 and 1790x1000 points (2560x1440 and 3580x2000 pixels), but single pauses of up to 128 ms remain, over the 16.7 ms limit of check 5.15, against 141 ms on the old main. No real Windows PC has been timed, and the owner's did not answer over SSH when last tried. The Note10+ matches or beats the old main: 59.7 against 59.9 frames a second in the year replay, 53 to 56 against 48 to 50 in onboarding, and 59.8 or more in every season by day and night.
 
 ## Next step
 
-Read the third timed round with read3.py in the session scratchpad's pauses folder (glass copied every 1, 2 or 4 frames or held still, a plain square, and an app without Flutter), then fix or report as D16 says.
+Wait for the owner's choice under D16: tag and release main as it is (recommended), or make the glass change anyway. A release starts with the release notes pull request.
 
 ## Decisions in force
 
@@ -41,11 +41,12 @@ Read the third timed round with read3.py in the session scratchpad's pauses fold
 
 - S1 Half of today's image memory is out of reach without lower-resolution images: the flower atlas today's meadow already holds (16.0 / 55.7 / 67.3 MB at 1080p / 4K / phone) plus the mountain, fog and ground images (21.0 / 84.0 / 103.7 MB) fill 99% to 109% of half before water, trees, grass, stars and clouds. Two builder attempts reached 74 and then 65.7 MB at 1080p. Baking only the visible part of the world would help the phone most and still miss half on desktops.
 - S2 Text pictures under test/design/goldens are not re-recorded on this Mac: its macOS 27 draws small text differently from CI's macOS 26, so re-recording 15 of them for the Flutter upgrade failed CI, and main's versions match CI exactly.
+- S3 Copying the glass less often is no cure for the Mac pauses: at half and a quarter of the rate slow raster stages fell by about 45%, yet gaps over 25 ms went from 1.29 to 0.64 and 1.60 per 1000 frames. With nobody at the Mac a bare Flutter square paused 9 times over 25 ms in 80 s, the meadow 33 times in 240 s, and a Metal app without Flutter once in 78 s.
 
 ## Where the details live
 
 - Spec files: docs/specs/meadow-engine-flutter-upgrade.md, .decisions.md, .record.json and .items.json in this repository
 - Run home: ~/.mitosis/fireplace/meadow-engine-flutter-upgrade
-- Pause study: ~/.mitosis/fireplace/meadow-fixes/pause-study holds the evidence of the Mac pauses, the test runner and reader, the fanout items and the reports; ~/.mitosis/fireplace/meadow-fixes/pauses is the throwaway worktree of main whose bench logs each stage of a frame and has a plain scene without the meadow
+- Pause study: ~/.mitosis/fireplace/meadow-fixes/pause-study holds REPORT.md, the four investigators' reports, the timed rounds, and the tools with the patch that adds the stage log to the bench
 - Speed tests: ~/.mitosis/fireplace/meadow-fixes/speed-tools holds the phone, Mac and Windows lab speed tests, their results, and a patch that adds the bench to main as it was before 442; ~/.mitosis/fireplace/meadow-fixes also holds check-metal.sh and the evidence pictures
 - Interview history: the thread of the same slug in the logbook of /Users/satanshumishra/Documents/DevLabs/pipeline, where the session that ran the interview was started, holds the interview's state, risks R1 to R3 and where the investigation and prototype files are
