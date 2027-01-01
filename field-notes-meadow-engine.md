@@ -1,7 +1,7 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2027-01-01T00:15:06.750Z
-Next ids: c7 D16 R10 S2
+Updated: 2027-01-01T00:15:29.214Z
+Next ids: c7 D16 R10 S3
 
 ## Goal
 
@@ -18,7 +18,7 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 3e668ea7, assigned to the owner, with Auto-fix on and CI running; only the owner merges it. The full suite passes except four text pictures that only CI's macOS 26 draws as recorded; they fail on this Mac on main too. Speed was measured on this M4 Pro Mac only: 116 to 120 of 120 frames a second against 115 to 120 on main, and longest gaps of 57 ms against 168 ms, still over the 16.7 ms limit of check 5.15. No physical phone or Windows PC has run the final build.
+Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 3e668ea7, assigned to the owner, with Auto-fix on and CI running; only the owner merges it. The full suite passes on this Mac except the four text pictures S2 explains. Speed was measured on this M4 Pro Mac only: 116 to 120 of 120 frames a second against 115 to 120 on main, and longest gaps of 57 ms against 168 ms, still over the 16.7 ms limit of check 5.15. No physical phone or Windows PC has run the final build.
 
 ## Next step
 
@@ -42,6 +42,7 @@ Read CI on pull request 442 at 3e668ea7 when Auto-fix reports a failure, and fix
 ## Settled, do not reopen
 
 - S1 Half of today's image memory is out of reach without lower-resolution images: the flower atlas today's meadow already holds (16.0 / 55.7 / 67.3 MB at 1080p / 4K / phone) plus the mountain, fog and ground images (21.0 / 84.0 / 103.7 MB) fill 99% to 109% of half before water, trees, grass, stars and clouds. Two builder attempts reached 74 and then 65.7 MB at 1080p. Baking only the visible part of the world would help the phone most and still miss half on desktops.
+- S2 Text pictures under test/design/goldens are not re-recorded on this Mac: its macOS 27 draws small text differently from CI's macOS 26, so re-recording 15 of them for the Flutter upgrade failed CI, and main's versions match CI exactly.
 
 ## Where the details live
 
