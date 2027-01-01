@@ -1,6 +1,6 @@
 # field-notes-meadow-engine: Field Notes: upgrade to the latest Flutter and make the meadow smooth at every resolution without changing its look
 Status: parked
-Updated: 2027-01-01T03:54:03.557Z
+Updated: 2027-01-01T07:11:26.089Z
 Next ids: c7 D16 R11 S3
 
 ## Goal
@@ -18,11 +18,11 @@ In /Users/satanshumishra/Documents/DevLabs/fireplace (Field Notes), move the app
 
 ## Where things stand
 
-Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 5af52287, assigned to the owner, with Auto-fix on and CI running; only the owner merges it. The full suite passes on this Mac except the four text pictures S2 explains. On the Note10+ it matches or beats main: 59.7 against 59.9 frames a second in the year replay, 53 to 56 against 48 to 50 in onboarding, and 59.8 or more in every season by day and night. This M4 Pro Mac holds 117 to 120 of 120 with about 30% less graphics work at rest than main, but single pauses of up to 128 ms remain, over the 16.7 ms limit of check 5.15. No Windows PC has been timed; the Windows lab machine draws day, night, winter and summer without errors.
+Pull request 442 to main is open from feat/meadow-engine-flutter-upgrade at 5af52287, assigned to the owner, with Auto-fix on, every CI check passing and no conflict with main; only the owner merges it. The full suite passes on this Mac except the four text pictures S2 explains. On the Note10+ it matches or beats main: 59.7 against 59.9 frames a second in the year replay, 53 to 56 against 48 to 50 in onboarding, and 59.8 or more in every season by day and night. This M4 Pro Mac holds 117 to 120 of 120 with about 30% less graphics work at rest than main, but single pauses of up to 128 ms remain, over the 16.7 ms limit of check 5.15. No Windows PC has been timed; the Windows lab machine draws day, night, winter and summer without errors.
 
 ## Next step
 
-Once CI on 5af52287 passes the owner can merge pull request 442; after the merge tick c1, and remove the worktrees and fix branches under ~/.mitosis/fireplace/meadow-fixes.
+Wait for the owner to merge pull request 442; then tick c1, remove the worktrees under ~/.mitosis/fireplace/meadow-fixes and the fanout/ branches, and prepare release notes only if the owner wants a release.
 
 ## Decisions in force
 
